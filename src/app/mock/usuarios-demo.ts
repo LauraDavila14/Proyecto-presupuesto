@@ -33,6 +33,7 @@ const ENTIDAD = {
   ueSiglas: null,
   unidad: 'Oficina General de Administración',
   unidadSigla: 'OGA',
+  oficina: '111110008001 M. DE RELACIONES EXTERIORES - SECRETARÍA GENERAL',
   unidadId: 'uo-oga',
   procedimiento: 'Registro de cuentas bancarias',
   procedimientoCodigo: 'RCB',

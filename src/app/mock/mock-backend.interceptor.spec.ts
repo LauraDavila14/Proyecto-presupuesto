@@ -79,6 +79,15 @@ describe('mockBackendInterceptor', () => {
     expect(cambio.valor?.perfilActivo.rolCodigo).toBe('APROBADOR');
   }));
 
+  it('todos los perfiles traen la descripción de la oficina que muestra la barra superior', fakeAsync(() => {
+    const { valor } = esperar(http.post<LoginResponse>(`${API}/auth/login`, { dni: '33333333', password: CONTRASENA_DEMO }));
+
+    expect(valor?.perfilesDisponibles.map((p) => p.oficina)).toEqual([
+      '111110008001 M. DE RELACIONES EXTERIORES - SECRETARÍA GENERAL',
+      '111110008001 M. DE RELACIONES EXTERIORES - SECRETARÍA GENERAL',
+    ]);
+  }));
+
   it('la bandeja no muestra solicitudes en NUEVO y pagina si se pide', fakeAsync(() => {
     const headers = entrar('11111111');
     esperar(http.post(`${API}/solicitudes`, { tipoAccion: 'creacion', organoLinea: 'OGA', justificacion: 'Borrador' }, { headers }));

@@ -27,6 +27,9 @@ export interface PerfilItem {
   /** Sigla corta de la Unidad Ejecutora (ej. "HHV") */
   ueSiglas?: string | null;
 
+  /** Descripción de la oficina ya armada; si viene, la barra superior la muestra tal cual en vez de «ENTIDAD - UNIDAD». */
+  oficina?: string | null;
+
   /** Unidad orgánica principal (DGCP, OGTI, etc.) */
   unidad: string | null;
   /** Sigla de la unidad orgánica principal (ej. "OGC") */

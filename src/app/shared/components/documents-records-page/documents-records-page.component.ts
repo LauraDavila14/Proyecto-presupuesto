@@ -368,6 +368,7 @@ type DocumentsRecordsRoleMode = 'creator' | 'approver' | 'readOnly';
                   [minWidthClass]="activeTab === 'documents' ? effectiveConfig.documentTableMinWidthClass : effectiveConfig.recordTableMinWidthClass"
                   [recordTrackKey]="effectiveConfig.recordTrackKey"
                   [selectable]="activeTab === 'records' && !!effectiveConfig.recordSelectable"
+                  [grupoFilas]="activeTab === 'records' ? (effectiveConfig.recordGroupLabel ?? '') : ''"
                   [documentRoute]="documentRoute"
                   [selectionDisabled]="selectionDisabled"
                   (selectionChanged)="toggleRowSelection($event)"
@@ -578,6 +579,8 @@ export class DocumentsRecordsPageComponent implements OnChanges {
     }
 
     const cfg = this.effectiveConfig;
+    // Solo la primera config fija las filas por página iniciales: los refrescos no deben deshacer lo que eligió el usuario.
+    if (changes['config'].firstChange && cfg.recordRowsPerPage) this.rowsPerPage = cfg.recordRowsPerPage;
     // Las bandejas refrescan por polling: cada re-emisión de config reconstruye
     // las filas. Preservar la selección del usuario casando por identidad
     // estable, o el checkbox se "des-selecciona solo" al llegar el refresh.

@@ -41,7 +41,8 @@ const ESTRUCTURA = 'Estructura programática';
 const FUNCIONAL = 'Clasificador funcional';
 const VIGENCIA = 'Vigencia';
 
-const recordColumns: DocumentsRecordsColumn[] = [
+/** Columnas de la consulta del panel «Ver clasificador programático» de la solicitud. */
+const columnasConsulta: DocumentsRecordsColumn[] = [
   { key: 'categoria', label: 'Categ. pres.', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
   { key: 'programa', label: 'Programa', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
   { key: 'producto', label: 'Prod / Proy', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
@@ -52,6 +53,30 @@ const recordColumns: DocumentsRecordsColumn[] = [
   { key: 'grupoFuncional', label: 'Grp_F', visibility: 'visible', group: 'default', widthClass: 'w-[100px]', grupo: FUNCIONAL },
   { key: 'fechaDesde', label: 'Fecha desde', visibility: 'visible', group: 'default', widthClass: 'w-[130px]', grupo: VIGENCIA },
   { key: 'fechaHasta', label: 'Fecha hasta', visibility: 'visible', group: 'default', widthClass: 'w-[130px]', grupo: VIGENCIA },
+];
+
+const PROCESO = 'Vigencia en proceso';
+const DOCUMENTO = 'Documento';
+
+/** Columnas de la pestaña Registros (Figma 4223:204517). */
+const recordColumns: DocumentsRecordsColumn[] = [
+  { key: 'codigo', label: 'Cod. cla. pro.', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'categoria', label: 'Cat. pres.', visibility: 'visible', group: 'default', widthClass: 'w-[85px]', grupo: ESTRUCTURA },
+  { key: 'programa', label: 'Programa', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'producto', label: 'Prod / Proy', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'actividad', label: 'Act / AI / Obr', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'finalidad', label: 'Finalidad', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'funcion', label: 'Func', visibility: 'visible', group: 'default', widthClass: 'w-[50px]', grupo: FUNCIONAL },
+  { key: 'division', label: 'Div_F', visibility: 'visible', group: 'default', widthClass: 'w-[60px]', grupo: FUNCIONAL },
+  { key: 'grupoFuncional', label: 'Grp_F', visibility: 'visible', group: 'default', widthClass: 'w-[68px]', grupo: FUNCIONAL },
+  { key: 'programacion', label: 'Programación', visibility: 'visible', group: 'default', widthClass: 'w-[80px]', grupo: PROCESO },
+  { key: 'gestion', label: 'Gestión', visibility: 'visible', group: 'default', widthClass: 'w-[80px]', grupo: PROCESO },
+  { key: 'evaluacion', label: 'Evaluación', visibility: 'visible', group: 'default', widthClass: 'w-[80px]', grupo: PROCESO },
+  { key: 'fechaDesde', label: 'Fecha desde', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', grupo: VIGENCIA },
+  { key: 'fechaHasta', label: 'Fecha hasta', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', grupo: VIGENCIA },
+  { key: 'estado', label: 'Estado del registro', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', kind: 'record-status', encabezadoDoble: true },
+  { key: 'numeroDocumento', label: 'Número', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', grupo: DOCUMENTO },
+  { key: 'descripcionDocumento', label: 'Descripción', visibility: 'visible', group: 'default', widthClass: 'w-[300px]', grupo: DOCUMENTO },
 ];
 
 const fieldsMenuOptions: DocumentsRecordsMenuOption[] = [
@@ -99,9 +124,15 @@ const registroEjemplo = (
   funcion,
   division,
   grupoFuncional,
+  codigo: String(indice + 1).padStart(6, '0'),
+  programacion: funcion,
+  gestion: division,
+  evaluacion: grupoFuncional,
   fechaDesde: '26/10/2025',
   fechaHasta: '-',
   estado: 'Activo',
+  numeroDocumento: '0001',
+  descripcionDocumento: 'Solicitud de clasificador programático',
 });
 
 const recordRows: DocumentsRecordsRow[] = [
@@ -122,9 +153,9 @@ const recordRows: DocumentsRecordsRow[] = [
  * Registros, con la columna «Estado» (vigente: «Sí») en Vigencia y sin la columna de historial.
  */
 export const VER_CLASIFICADOR_COLUMNAS: DocumentsRecordsColumn[] = [
-  ...recordColumns.slice(0, 8),
+  ...columnasConsulta.slice(0, 8),
   { key: 'vigente', label: 'Estado', visibility: 'visible', group: 'default', widthClass: 'w-[90px]', grupo: VIGENCIA },
-  ...recordColumns.slice(8),
+  ...columnasConsulta.slice(8),
 ];
 export const VER_CLASIFICADOR_FILAS: DocumentsRecordsRow[] = recordRows.map((fila) => ({ ...fila, vigente: 'Sí' }));
 
@@ -156,6 +187,8 @@ export const CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG: DocumentsRecordsConfig 
   documentRows,
   recordRows,
   recordSelectable: true,
+  recordGroupLabel: '111110008001 UE Secretaría General',
+  recordRowsPerPage: 25,
   recordsNotice: {
     title: 'Consolidado de registros del clasificador',
     description: 'Se actualiza con cada nuevo registro de creación o de modificación.',
@@ -171,7 +204,7 @@ export const CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG: DocumentsRecordsConfig 
   documentColumns,
   recordColumns,
   documentTableMinWidthClass: 'min-w-[1250px]',
-  recordTableMinWidthClass: 'min-w-[1150px]',
+  recordTableMinWidthClass: 'min-w-[1950px]',
   recordTrackKey: 'recordId',
   recordHistoryDocumentLabel: NOMBRE_DOCUMENTO,
   recordHistoryKind: 'documento',

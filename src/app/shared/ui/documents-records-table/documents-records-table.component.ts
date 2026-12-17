@@ -74,7 +74,7 @@ export type DocumentsRecordsSelectionChange = {
                 <th class="w-10 rounded-tl-siaf-sm px-siaf-sm py-siaf-sm" rowspan="2"></th>
               }
               @for (grupo of grupos; track $index; let primero = $first) {
-                <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-center" [class.border-l]="!primero" [attr.colspan]="grupo.columnas">{{ grupo.etiqueta }}</th>
+                <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-center" [class.border-l]="!primero" [attr.colspan]="grupo.columnas" [attr.rowspan]="grupo.doble ? 2 : null">{{ grupo.etiqueta }}</th>
               }
               @if (historial) {
                 <th class="sticky right-0 w-14 border-l border-[var(--sys-color-divider-strong)] bg-surface-high px-siaf-sm py-siaf-sm" rowspan="2"></th>
@@ -86,8 +86,10 @@ export type DocumentsRecordsSelectionChange = {
               <th class="w-10 rounded-l-siaf-sm px-siaf-sm py-siaf-sm"></th>
             }
             @for (column of columns; track column.key; let i = $index) {
+              @if (!column.encabezadoDoble) {
               <!-- MFD RF-01: al superponer el mouse se muestra el texto completo de la columna -->
               <th class="truncate px-siaf-md py-siaf-sm" siafTooltip [class.border-l]="iniciaGrupo(i)" [class.border-[var(--sys-color-divider-strong)]]="iniciaGrupo(i)" [ngClass]="[column.widthClass || 'w-[180px]', column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left']">{{ column.label }}</th>
+              }
             }
             @if (grupos.length === 0 && historial) {
               <th class="sticky right-0 w-14 rounded-r-siaf-sm border-l border-[var(--sys-color-divider-strong)] bg-surface-high px-siaf-sm py-siaf-sm"></th>
@@ -95,7 +97,26 @@ export type DocumentsRecordsSelectionChange = {
           </tr>
         </thead>
         <tbody>
-          @for (row of rows; track rowTrackValue(row, $index)) {
+          @if (grupoFilas) {
+            <tr class="h-12 border-b border-[var(--sys-color-divider-default)] bg-surface">
+              @if (conCasillas) {
+                <td class="px-siaf-sm py-siaf-xs">
+                  <button class="inline-flex size-8 items-center justify-center rounded-siaf-md transition hover:bg-surface-muted" type="button" [attr.aria-expanded]="grupoAbierto" [attr.aria-label]="(grupoAbierto ? 'Contraer ' : 'Expandir ') + grupoFilas" (click)="grupoAbierto = !grupoAbierto">
+                    <siaf-icon [name]="grupoAbierto ? 'keyboard_arrow_down' : 'keyboard_arrow_right'" [size]="24" />
+                  </button>
+                </td>
+              }
+              <td class="px-siaf-md py-siaf-sm text-sm font-bold text-text" [attr.colspan]="columns.length + (historial ? 1 : 0)">
+                @if (!conCasillas) {
+                  <button class="mr-siaf-xs inline-flex size-8 items-center justify-center rounded-siaf-md align-middle transition hover:bg-surface-muted" type="button" [attr.aria-expanded]="grupoAbierto" [attr.aria-label]="(grupoAbierto ? 'Contraer ' : 'Expandir ') + grupoFilas" (click)="grupoAbierto = !grupoAbierto">
+                    <siaf-icon [name]="grupoAbierto ? 'keyboard_arrow_down' : 'keyboard_arrow_right'" [size]="24" />
+                  </button>
+                }
+                {{ grupoFilas }}
+              </td>
+            </tr>
+          }
+          @for (row of grupoFilas && !grupoAbierto ? [] : rows; track rowTrackValue(row, $index)) {
             <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.h-12]="activeTab === 'records'">
               @if (conCasillas) {
                 <td class="px-siaf-sm py-siaf-xs" [class.h-[58px]]="activeTab === 'documents'">
@@ -150,6 +171,9 @@ export class DocumentsRecordsTableComponent {
   @Input() selectable = false;
   /** Columna fija con el botón «Historial» al final de cada fila. Apagarla en las consultas sin historial. */
   @Input() historial = true;
+  /** Fila de grupo desplegable sobre las filas (con chevron); vacío = lista plana. */
+  @Input() grupoFilas = '';
+  grupoAbierto = true;
   @Input() rows: DocumentsRecordsRow[] = [];
   @Input() minWidthClass = '';
   @Input() recordTrackKey = '';
@@ -164,13 +188,17 @@ export class DocumentsRecordsTableComponent {
   }
 
   /** Bloques de la cabecera agrupada: columnas seguidas con el mismo `grupo`; vacío si ninguna lo declara. */
-  get grupos(): { etiqueta: string; columnas: number }[] {
+  get grupos(): { etiqueta: string; columnas: number; doble?: boolean }[] {
     if (!this.columns.some((c) => c.grupo)) return [];
-    const bloques: { etiqueta: string; columnas: number }[] = [];
+    const bloques: { etiqueta: string; columnas: number; doble?: boolean }[] = [];
     for (const column of this.columns) {
+      if (column.encabezadoDoble) {
+        bloques.push({ etiqueta: column.label, columnas: 1, doble: true });
+        continue;
+      }
       const etiqueta = column.grupo ?? '';
       const ultimo = bloques[bloques.length - 1];
-      if (ultimo && ultimo.etiqueta === etiqueta) ultimo.columnas++;
+      if (ultimo && !ultimo.doble && ultimo.etiqueta === etiqueta) ultimo.columnas++;
       else bloques.push({ etiqueta, columnas: 1 });
     }
     return bloques;
@@ -178,7 +206,10 @@ export class DocumentsRecordsTableComponent {
 
   /** Primera columna de un bloque que no es el primero: lleva el divisor vertical. */
   iniciaGrupo(indice: number): boolean {
-    return indice > 0 && !!this.columns[indice].grupo && this.columns[indice].grupo !== this.columns[indice - 1].grupo;
+    const columna = this.columns[indice];
+    if (indice === 0 || (!columna.grupo && !columna.encabezadoDoble)) return false;
+    const anterior = this.columns[indice - 1];
+    return columna.encabezadoDoble || anterior.encabezadoDoble || columna.grupo !== anterior.grupo;
   }
 
   rowTrackValue(row: DocumentsRecordsRow, index: number): string | number {

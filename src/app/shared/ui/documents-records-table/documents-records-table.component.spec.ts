@@ -130,4 +130,27 @@ describe('DocumentsRecordsTableComponent — cabecera agrupada y casillas en Reg
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('tbody input[type=checkbox]')).not.toBeNull();
   });
+
+  it('una columna con `encabezadoDoble` ocupa las dos filas de la cabecera y no se repite en la segunda', () => {
+    fixture.componentRef.setInput('columns', [...columnas, { key: 'd', label: 'Estado', visibility: 'visible', group: 'default', encabezadoDoble: true }]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const doble = Array.from(el.querySelectorAll('thead tr:first-child th')).find((th) => th.textContent!.trim() === 'Estado');
+    expect(doble?.getAttribute('rowspan')).toBe('2');
+    expect(Array.from(el.querySelectorAll('thead tr:nth-child(2) th')).some((th) => th.textContent!.trim() === 'Estado')).toBe(false);
+  });
+
+  it('con `grupoFilas` pinta la fila de grupo y el chevron oculta y muestra los registros', () => {
+    fixture.componentRef.setInput('selectable', true);
+    fixture.componentRef.setInput('grupoFilas', 'UE Secretaría General');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('tbody tr').length).toBe(2);
+    expect(el.querySelector('tbody tr')!.textContent).toContain('UE Secretaría General');
+
+    (el.querySelector('tbody button[aria-expanded]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('tbody tr').length).toBe(1);
+    expect(el.querySelector('tbody button[aria-expanded]')!.getAttribute('aria-expanded')).toBe('false');
+  });
 });

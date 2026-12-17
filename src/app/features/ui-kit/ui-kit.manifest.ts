@@ -4992,6 +4992,13 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "descripcion": null
       },
       {
+        "nombre": "grupoFilas",
+        "tipo": "string",
+        "porDefecto": "''",
+        "requerida": false,
+        "descripcion": "Fila de grupo desplegable sobre las filas (con chevron); vacío = lista plana."
+      },
+      {
         "nombre": "historial",
         "tipo": "boolean",
         "porDefecto": "true",
@@ -5054,6 +5061,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "aria": {
       "roles": [],
       "atributos": [
+        "aria-expanded",
         "aria-label"
       ]
     },
@@ -5125,6 +5133,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "token": "--sys-gap-base-xs",
         "via": [
           "gap-siaf-xs",
+          "mr-siaf-xs",
           "py-siaf-xs"
         ]
       },

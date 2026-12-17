@@ -43,6 +43,11 @@ export type DocumentsRecordsColumn = {
    * cada columna.
    */
   grupo?: string;
+  /**
+   * Columna sin bloque que ocupa las dos filas de la cabecera agrupada (p. ej. «Estado del registro»): su título va
+   * en la primera fila con `rowspan` 2 y no se repite en la segunda.
+   */
+  encabezadoDoble?: boolean;
 };
 
 export type DocumentsRecordsFilterOption = {
@@ -94,6 +99,10 @@ export type DocumentsRecordsConfig = {
   recordHistoryDocumentLabel: string;
   /** Pestaña Registros con una casilla por fila y «seleccionar todo» (solo marcan; sin acción asociada). */
   recordSelectable?: boolean;
+  /** Fila de grupo desplegable sobre los registros (p. ej. «111110008001 UE Secretaría General»); sin ella, lista plana. */
+  recordGroupLabel?: string;
+  /** Filas por página con que abre la pestaña Registros (por defecto 10). */
+  recordRowsPerPage?: number;
   /** Aviso informativo bajo el título de la pestaña Registros (título y texto); el usuario lo cierra con la ×. */
   recordsNotice?: { title: string; description: string };
   /** Variante del panel "Historial del registro" de la pestaña Registros:

@@ -110,8 +110,8 @@
 
             <div class="flex flex-col gap-siaf-lg">
               <div class="flex items-center justify-between gap-siaf-md">
-                <h3 class="m-0 text-sm font-bold uppercase text-text">Buscar cadena</h3>
-                <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Buscar cadena" [disabled]="hayCadenasMarcadas()" (click)="abrirCadenas()" />
+                <h3 class="m-0 text-sm font-bold uppercase text-text">{{ tituloCadenas() }}</h3>
+                <siaf-button variant="filled" icon="search" [iconOnly]="true" [ariaLabel]="tituloCadenas()" [disabled]="hayCadenasMarcadas()" (click)="abrirCadenas()" />
               </div>
               @if (cadenasElegidas().length > 0) {
                 <siaf-cadenas-elegidas [cadenas]="cadenasElegidas()" [marcadas]="cadenasMarcadas()" (marcadasChange)="cadenasMarcadas.set($event)" (borrar)="borrarCadenasMarcadas()" />

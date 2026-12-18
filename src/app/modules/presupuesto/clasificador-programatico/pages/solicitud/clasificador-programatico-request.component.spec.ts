@@ -42,6 +42,26 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
     expect(aviso()).not.toBeNull();
   });
 
+  it('el bloque de la lupa dice «Seleccionar cadena» en PP y AC y «Seleccionar cadenas» en APNOP, con tres criterios', () => {
+    const html = () => fixture.nativeElement as HTMLElement;
+    const titulos = () => Array.from(html().querySelectorAll('h3')).map((h) => h.textContent?.trim());
+    fixture.detectChanges();
+    expect(titulos()).toContain('Seleccionar cadena');
+    expect(titulos()).not.toContain('Buscar cadena');
+    expect(html().querySelector('button[aria-label="Seleccionar cadena"]')).not.toBeNull();
+
+    pagina.cambiarCategoria('AC');
+    fixture.detectChanges();
+    expect(titulos()).toContain('Seleccionar cadena');
+
+    pagina.cambiarCategoria('APNOP');
+    fixture.detectChanges();
+    expect(titulos()).toContain('Seleccionar cadenas');
+    expect(html().querySelector('button[aria-label="Seleccionar cadenas"]')).not.toBeNull();
+    expect(pagina.opcionesCriterio.map((o) => o.label)).toEqual(['Seleccionar cadenas', 'Registrar cadena', 'Desde cadenas predeterminadas']);
+    expect(pagina.criterio()).toBe('buscar');
+  });
+
   it('la unidad ejecutora es la del Ministerio de Relaciones Exteriores', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('111110008001 MINISTERIO DE RELACIONES EXTERIORES - SECRETARÍA GENERAL');
   });

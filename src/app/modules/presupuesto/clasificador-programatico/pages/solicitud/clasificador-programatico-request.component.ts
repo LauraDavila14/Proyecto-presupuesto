@@ -285,11 +285,12 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly procesosMarcados = signal<string[]>([]);
   readonly categoria = signal('');
 
-  // «Criterio» (solo APNOP): «Buscar cadena» por defecto; «Registrar cadena» queda marcado sin cambiar el contenido
-  // hasta tener su diseño.
+  // «Criterio» (solo APNOP, Figma 1798:192283): «Seleccionar cadenas» por defecto; «Registrar cadena» y «Desde cadenas
+  // predeterminadas» quedan marcados sin cambiar el contenido hasta tener su diseño.
   readonly opcionesCriterio: RadioOption[] = [
-    { label: 'Buscar cadena', value: 'buscar' },
+    { label: 'Seleccionar cadenas', value: 'buscar' },
     { label: 'Registrar cadena', value: 'registrar' },
+    { label: 'Desde cadenas predeterminadas', value: 'predeterminadas' },
   ];
   readonly criterio = signal('buscar');
 
@@ -316,7 +317,10 @@ export class ClasificadorProgramaticoRequestComponent {
     this.cadenasMarcadas.set([]);
   }
 
-  /** PP, AC y APNOP eligen su estructura con «Buscar cadena». */
+  /** Título del bloque de la lupa: «Seleccionar cadena» en PP y AC, y «Seleccionar cadenas» en APNOP. */
+  readonly tituloCadenas = computed(() => (this.categoria() === 'APNOP' ? 'Seleccionar cadenas' : 'Seleccionar cadena'));
+
+  /** PP, AC y APNOP eligen su estructura con «Seleccionar cadena». */
   usaCadenas(): boolean {
     return this.categoria() === 'PP' || this.categoria() === 'AC' || this.categoria() === 'APNOP';
   }

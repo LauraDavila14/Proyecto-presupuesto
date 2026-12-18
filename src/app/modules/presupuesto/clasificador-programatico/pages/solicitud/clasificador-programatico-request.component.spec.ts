@@ -147,6 +147,61 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
     });
   });
 
+  describe('APNOP con «Desde cadenas predeterminadas»', () => {
+    const html = () => fixture.nativeElement as HTMLElement;
+    const boton = (nombre: string) => html().querySelector(`button[aria-label="${nombre}"]`) as HTMLButtonElement;
+    const elegir = (panel: 'actividad' | 'finalidad', id: string) => {
+      pagina.abrirPanelRegistro(panel);
+      pagina.elegirEnRegistro((panel === 'actividad' ? pagina.actividadesPredeterminadas : pagina.finalidadesPredeterminadas).find((i) => i.id === id)!);
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+      pagina.cambiarCategoria('APNOP');
+      pagina.cambiarCriterio('predeterminadas');
+      fixture.detectChanges();
+    });
+
+    it('vacío: Actividad predeterminada y Finalidad con su lupa, y el funcional con la lupa apagada', () => {
+      expect(html().textContent).toContain('Registro desde cadena predeterminada');
+      expect(html().textContent).toContain('No se ha seleccionado ningún registro. Haga clic en el botón para realizar una selección.');
+      expect(html().textContent).not.toContain('¿Seleccionar finalidad?');
+      expect(boton('Seleccionar actividad predeterminada').disabled).toBe(false);
+      expect(boton('Seleccionar finalidad').disabled).toBe(false);
+      expect(boton('Seleccionar clasificador funcional').disabled).toBe(true);
+      expect(pagina.puedeAceptar()).toBe(false);
+    });
+
+    it('con datos: el funcional se asigna con la actividad, Aceptar agrega el registro y la ✕ de la actividad quita el funcional', () => {
+      elegir('actividad', 'pd-act-1');
+      expect(html().textContent).toContain('5000643');
+      expect(html().textContent).toContain('02 RELACIONES EXTERIORES');
+      expect(boton('Seleccionar actividad predeterminada').disabled).toBe(true);
+      expect(pagina.puedeAceptar()).toBe(false);
+      elegir('finalidad', 'pd-fin-1');
+      expect(html().textContent).toContain('0043204');
+      expect(pagina.puedeAceptar()).toBe(true);
+
+      pagina.quitarDeRegistro('actividad');
+      expect(pagina.funcionalRegistro()).toBeNull();
+      expect(pagina.puedeAceptar()).toBe(false);
+
+      elegir('actividad', 'pd-act-1');
+      pagina.confirmarRegistro();
+      const [registro] = pagina.registros();
+      expect(registro.estructura.actividad['codigo']).toBe('5000643');
+      expect(registro.finalidad?.['codigo']).toBe('0043204');
+      expect(pagina.filasTabla()[0].finalidad).toBe('0043204');
+    });
+
+    it('cambiar de criterio descarta lo elegido', () => {
+      elegir('actividad', 'pd-act-1');
+      pagina.cambiarCriterio('buscar');
+      expect(pagina.actividadRegistro()).toBeNull();
+      expect(pagina.funcionalRegistro()).toBeNull();
+    });
+  });
+
   it('la unidad ejecutora es la del Ministerio de Relaciones Exteriores', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('111110008001 MINISTERIO DE RELACIONES EXTERIORES - SECRETARÍA GENERAL');
   });

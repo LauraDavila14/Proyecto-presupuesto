@@ -186,6 +186,12 @@ export const ACTIVIDADES_REGISTRO: ItemEstructura[] = [
   { id: 'rc-act-6', codigo: '5000037', nombre: 'Conducción y orientación superior' },
 ];
 
+/** Actividades predeterminadas de «Desde cadenas predeterminadas» (APNOP): la 5000643 es la del diseño; llevan el funcional de la actividad. */
+export const ACTIVIDADES_PREDETERMINADAS: ItemEstructura[] = [
+  { id: 'pd-act-1', codigo: '5000643', nombre: 'Desarrollo de acciones de política exterior', funcionalId: 'rc-fun-0' },
+  ...ACTIVIDADES_REGISTRO,
+];
+
 /** Finalidades que ofrece «Seleccionar finalidad» en «Registrar cadena» de APNOP (Figma 2579:118649). */
 export const FINALIDADES_REGISTRO: ItemEstructura[] = [
   { id: 'rc-fin-1', codigo: '0041672', nombre: 'Implementación de los planes de desarrollo fronterizo (Lima)' },
@@ -198,6 +204,12 @@ export const COLUMNAS_FUNCIONAL: { key: string; label: string }[] = [
   { key: 'funcion', label: 'Función' },
   { key: 'division', label: 'División funcional' },
   { key: 'grupo', label: 'Grupo funcional' },
+];
+
+/** Finalidades de «Desde cadenas predeterminadas» (APNOP): la 0043204 es la del diseño. */
+export const FINALIDADES_PREDETERMINADAS: ItemEstructura[] = [
+  { id: 'pd-fin-1', codigo: '0043204', nombre: 'Implementación de los planes de desarrollo fronterizo' },
+  ...FINALIDADES_REGISTRO,
 ];
 
 /** Clasificadores funcionales que ofrece «Seleccionar clasificador funcional» en «Registrar cadena» (Figma 2579:118748). */

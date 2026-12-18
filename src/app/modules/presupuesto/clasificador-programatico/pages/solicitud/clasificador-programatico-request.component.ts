@@ -37,12 +37,14 @@ import { ColumnaSeleccion, SeleccionSimplePanelComponent } from './seleccion-sim
 import { RegistroDetalleComponent } from './registro-detalle/registro-detalle.component';
 import { VerClasificadorPanelComponent } from './ver-clasificador/ver-clasificador-panel.component';
 import {
+  ACTIVIDADES_PREDETERMINADAS,
   ACTIVIDADES_REGISTRO,
   CAMPO_FUNCIONAL,
   CAMPOS_ESTRUCTURA,
   CampoBusqueda,
   CAMPOS_POR_CATEGORIA,
   COLUMNAS_FUNCIONAL,
+  FINALIDADES_PREDETERMINADAS,
   FINALIDADES_REGISTRO,
   FUNCIONALES,
   FUNCIONALES_REGISTRO,
@@ -304,6 +306,8 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly registrandoCadena = computed(() => this.categoria() === 'APNOP' && this.criterio() === 'registrar');
   /** Interruptor «¿Seleccionar finalidad?» de «Registrar cadena»: al apagarlo se descarta la finalidad elegida. */
   readonly registrarFinalidad = signal(false);
+  /** APNOP con el criterio «Desde cadenas predeterminadas»: actividad predeterminada y finalidad (siempre) más el funcional que se asigna solo. */
+  readonly predeterminando = computed(() => this.categoria() === 'APNOP' && this.criterio() === 'predeterminadas');
   /** Lo elegido en «Registrar cadena» con los paneles «Seleccionar actividad», «finalidad» y «clasificador funcional». */
   readonly actividadRegistro = signal<ItemEstructura | null>(null);
   readonly finalidadRegistro = signal<ItemEstructura | null>(null);
@@ -317,6 +321,8 @@ export class ClasificadorProgramaticoRequestComponent {
   ];
   readonly columnasFuncionalRegistro: ColumnaSeleccion[] = COLUMNAS_FUNCIONAL;
   readonly actividadesRegistro = ACTIVIDADES_REGISTRO;
+  readonly actividadesPredeterminadas = ACTIVIDADES_PREDETERMINADAS;
+  readonly finalidadesPredeterminadas = FINALIDADES_PREDETERMINADAS;
   readonly finalidadesRegistro = FINALIDADES_REGISTRO;
   readonly funcionalesRegistro = FUNCIONALES_REGISTRO;
 
@@ -552,6 +558,7 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly puedeAceptar = computed(() => {
     if (!this.mostrarEstructura()) return false;
     // «Registrar cadena» (APNOP, Figma 2579:119182): pide actividad y clasificador funcional, y la finalidad si el interruptor está encendido.
+    if (this.predeterminando()) return !!this.actividadRegistro() && !!this.finalidadRegistro() && !!this.funcionalRegistro();
     if (this.registrandoCadena()) {
       return !!this.actividadRegistro() && !!this.funcionalRegistro() && (!this.registrarFinalidad() || !!this.finalidadRegistro());
     }
@@ -787,17 +794,28 @@ export class ClasificadorProgramaticoRequestComponent {
   /** Aceptar de uno de los paneles de «Registrar cadena»: deja lo elegido en su card y cierra el panel. */
   elegirEnRegistro(item: ItemEstructura): void {
     const panel = this.panelRegistro();
-    if (panel === 'actividad') this.actividadRegistro.set(item);
-    else if (panel === 'finalidad') this.finalidadRegistro.set(item);
+    if (panel === 'actividad') {
+      this.actividadRegistro.set(item);
+      // «Desde cadenas predeterminadas»: el clasificador funcional se asigna solo con la actividad.
+      if (this.predeterminando()) this.funcionalRegistro.set(FUNCIONALES_REGISTRO.find((f) => f.id === item['funcionalId']) ?? FUNCIONALES_REGISTRO[0]);
+    } else if (panel === 'finalidad') this.finalidadRegistro.set(item);
     else if (panel === 'funcional') this.funcionalRegistro.set(item);
     this.panelRegistro.set(null);
   }
 
   /** ✕ de una card de «Registrar cadena»: quita lo elegido y reactiva la lupa de su bloque. */
   quitarDeRegistro(campo: 'actividad' | 'finalidad' | 'funcional'): void {
-    if (campo === 'actividad') this.actividadRegistro.set(null);
-    else if (campo === 'finalidad') this.finalidadRegistro.set(null);
+    if (campo === 'actividad') {
+      this.actividadRegistro.set(null);
+      if (this.predeterminando()) this.funcionalRegistro.set(null);
+    } else if (campo === 'finalidad') this.finalidadRegistro.set(null);
     else this.funcionalRegistro.set(null);
+  }
+
+  /** Cambiar de criterio descarta lo elegido en «Registrar cadena» y en «Desde cadenas predeterminadas». */
+  cambiarCriterio(criterio: string): void {
+    this.criterio.set(criterio);
+    this.reiniciarRegistroCadena();
   }
 
   cambiarSeleccionarFinalidad(encendido: boolean): void {
@@ -823,7 +841,7 @@ export class ClasificadorProgramaticoRequestComponent {
         procesos: this.procesosMarcados(),
         categoriaPresupuestaria: this.categoria(),
         estructura: { actividad: this.actividadRegistro()!, funcional: this.funcionalRegistro()! },
-        ...(this.registrarFinalidad() && this.finalidadRegistro() && { finalidad: this.finalidadRegistro()! }),
+        ...((this.registrarFinalidad() || this.predeterminando()) && this.finalidadRegistro() && { finalidad: this.finalidadRegistro()! }),
       },
     ]);
     this.reiniciarRegistroCadena();
@@ -833,7 +851,7 @@ export class ClasificadorProgramaticoRequestComponent {
 
   confirmarRegistro(): void {
     if (!this.puedeAceptar()) return;
-    if (this.registrandoCadena()) {
+    if (this.registrandoCadena() || this.predeterminando()) {
       this.agregarRegistroCadena();
       return;
     }

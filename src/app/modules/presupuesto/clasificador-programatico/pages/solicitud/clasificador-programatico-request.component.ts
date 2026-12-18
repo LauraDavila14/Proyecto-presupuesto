@@ -90,8 +90,8 @@ type ModoActividad = 'ninguno' | 'predeterminada' | 'inversion' | 'apnop';
  * asigna el sistema al aceptarse la solicitud: solo lectura). «Aceptar» se habilita con los cuatro campos
  * elegidos y agrega una fila a la tabla.
  */
-// El usuario demo no trae código de unidad ejecutora: se usa el del diseño (nodo de Figma 1700:162888).
-const CODIGO_UNIDAD_EJECUTORA_DEMO = '111110008000';
+// Unidad ejecutora de la solicitud: es la misma para todos los perfiles demo.
+const UNIDAD_EJECUTORA = '111110008001 MINISTERIO DE RELACIONES EXTERIORES - SECRETARÍA GENERAL';
 
 function formatearFechaApertura(fecha: Date): string {
   const dos = (n: number) => String(n).padStart(2, '0');
@@ -152,11 +152,9 @@ export class ClasificadorProgramaticoRequestComponent {
   private readonly fechaApertura = formatearFechaApertura(new Date());
 
   readonly camposEntidad = computed<SolicitudeInfoField[]>(() => {
-    const usuario = this.currentUser.user();
-    const unidad = (usuario.unidad ?? usuario.office).toUpperCase();
     return [
       { label: 'Fecha', value: this.fechaApertura },
-      { label: 'Unidad ejecutora', value: `${CODIGO_UNIDAD_EJECUTORA_DEMO} ${unidad}` },
+      { label: 'Unidad ejecutora', value: UNIDAD_EJECUTORA },
     ];
   });
 

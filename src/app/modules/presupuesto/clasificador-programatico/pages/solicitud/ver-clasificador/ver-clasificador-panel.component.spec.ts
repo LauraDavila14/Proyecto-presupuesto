@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { NotificationsStateService } from '../../../../../../core/realtime/notifications-state.service';
 import { EstadoNotificacionesDeMuestra } from '../../../../../../features/ui-kit/ejemplos/datos-de-muestra';
-import { VER_CLASIFICADOR_FILAS } from '../../../config/clasificador-programatico-documents.config';
+import { VER_CLASIFICADOR_COLUMNAS, VER_CLASIFICADOR_FILAS } from '../../../config/clasificador-programatico-documents.config';
 import { VerClasificadorPanelComponent } from './ver-clasificador-panel.component';
 
 describe('VerClasificadorPanelComponent', () => {
@@ -19,6 +19,13 @@ describe('VerClasificadorPanelComponent', () => {
     panel = fixture.componentInstance;
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
+  });
+
+  it('agrupa las columnas como el diseño e incluye «Vigencia en procesos» con «Si» en cada fila', () => {
+    const grupos = [...new Set(VER_CLASIFICADOR_COLUMNAS.map((c) => c.grupo))];
+    expect(grupos).toEqual(['Estructura programática', 'Clasificador funcional', 'Vigencia en procesos', 'Vigencia']);
+    expect(VER_CLASIFICADOR_COLUMNAS.filter((c) => c.grupo === 'Clasificador funcional').map((c) => c.label)).toEqual(['Func', 'Div_F', 'Grp_F']);
+    expect(VER_CLASIFICADOR_FILAS.every((f) => f['vigenciaProgramacion'] === 'Si' && f['vigenciaGestion'] === 'Si' && f['vigenciaEvaluacion'] === 'Si')).toBeTrue();
   });
 
   it('muestra los registros con «Sí» en el estado y sin columna de historial', () => {

@@ -97,7 +97,7 @@ type Filtros = Record<string, string[]>;
           [selectable]="true"
           [historial]="false"
           recordTrackKey="recordId"
-          minWidthClass="min-w-[1150px]"
+          minWidthClass="min-w-[1250px]"
           (selectionChanged)="marcar($event)"
         />
 

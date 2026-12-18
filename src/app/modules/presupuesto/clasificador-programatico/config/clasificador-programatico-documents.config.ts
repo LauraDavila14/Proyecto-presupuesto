@@ -42,20 +42,6 @@ const ESTRUCTURA = 'Estructura programática';
 const FUNCIONAL = 'Clasificador funcional';
 const VIGENCIA = 'Vigencia';
 
-/** Columnas de la consulta del panel «Ver clasificador programático» de la solicitud. */
-const columnasConsulta: DocumentsRecordsColumn[] = [
-  { key: 'categoria', label: 'Categ. pres.', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
-  { key: 'programa', label: 'Programa', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
-  { key: 'producto', label: 'Prod / Proy', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
-  { key: 'actividad', label: 'Act / AI / Obr', visibility: 'visible', group: 'default', widthClass: 'w-[130px]', grupo: ESTRUCTURA },
-  { key: 'finalidad', label: 'Finalidad', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
-  { key: 'funcion', label: 'Función', visibility: 'visible', group: 'default', widthClass: 'w-[100px]', grupo: FUNCIONAL },
-  { key: 'division', label: 'Div_F', visibility: 'visible', group: 'default', widthClass: 'w-[100px]', grupo: FUNCIONAL },
-  { key: 'grupoFuncional', label: 'Grp_F', visibility: 'visible', group: 'default', widthClass: 'w-[100px]', grupo: FUNCIONAL },
-  { key: 'fechaDesde', label: 'Fecha desde', visibility: 'visible', group: 'default', widthClass: 'w-[130px]', grupo: VIGENCIA },
-  { key: 'fechaHasta', label: 'Fecha hasta', visibility: 'visible', group: 'default', widthClass: 'w-[130px]', grupo: VIGENCIA },
-];
-
 const PROCESO = 'Vigencia en proceso';
 const DOCUMENTO = 'Documento';
 
@@ -151,14 +137,26 @@ const recordRows: DocumentsRecordsRow[] = [
 
 /**
  * «Ver clasificador programático» (panel de la solicitud, nodo de Figma 2579:116032): los mismos registros de la pestaña
- * Registros, con la columna «Estado» (vigente: «Sí») en Vigencia y sin la columna de historial.
+ * Registros, con la columna «Estado» (vigente: «Sí») en Vigencia, el bloque «Vigencia en proceso» (Si en los tres) y sin la columna de historial.
  */
+const PROCESOS_VER = 'Vigencia en procesos';
 export const VER_CLASIFICADOR_COLUMNAS: DocumentsRecordsColumn[] = [
-  ...columnasConsulta.slice(0, 8),
+  { key: 'categoria', label: 'Cat. pres.', visibility: 'visible', group: 'default', widthClass: 'w-[100px]', grupo: ESTRUCTURA },
+  { key: 'programa', label: 'Programa', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'producto', label: 'Prod / Proy', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'actividad', label: 'Act / AI / Obr', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'finalidad', label: 'Finalidad', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'funcion', label: 'Func', visibility: 'visible', group: 'default', widthClass: 'w-[60px]', grupo: FUNCIONAL },
+  { key: 'division', label: 'Div_F', visibility: 'visible', group: 'default', widthClass: 'w-[60px]', grupo: FUNCIONAL },
+  { key: 'grupoFuncional', label: 'Grp_F', visibility: 'visible', group: 'default', widthClass: 'w-[68px]', grupo: FUNCIONAL },
+  { key: 'vigenciaProgramacion', label: 'Programación', visibility: 'visible', group: 'default', widthClass: 'w-[80px]', grupo: PROCESOS_VER },
+  { key: 'vigenciaGestion', label: 'Gestión', visibility: 'visible', group: 'default', widthClass: 'w-[80px]', grupo: PROCESOS_VER },
+  { key: 'vigenciaEvaluacion', label: 'Evaluación', visibility: 'visible', group: 'default', widthClass: 'w-[80px]', grupo: PROCESOS_VER },
   { key: 'vigente', label: 'Estado', visibility: 'visible', group: 'default', widthClass: 'w-[90px]', grupo: VIGENCIA },
-  ...columnasConsulta.slice(8),
+  { key: 'fechaDesde', label: 'Fecha desde', visibility: 'visible', group: 'default', widthClass: 'w-[130px]', grupo: VIGENCIA },
+  { key: 'fechaHasta', label: 'Fecha hasta', visibility: 'visible', group: 'default', widthClass: 'w-[130px]', grupo: VIGENCIA },
 ];
-export const VER_CLASIFICADOR_FILAS: DocumentsRecordsRow[] = recordRows.map((fila) => ({ ...fila, vigente: 'Sí' }));
+export const VER_CLASIFICADOR_FILAS: DocumentsRecordsRow[] = recordRows.map((fila) => ({ ...fila, vigente: 'Sí', vigenciaProgramacion: 'Si', vigenciaGestion: 'Si', vigenciaEvaluacion: 'Si' }));
 
 const recordFilterCampoOptions: DocumentsRecordsFilterOption[] = [
   { label: 'Tipo', value: 'categoria' },

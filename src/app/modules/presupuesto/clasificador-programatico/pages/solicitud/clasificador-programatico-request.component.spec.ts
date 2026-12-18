@@ -42,6 +42,10 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
     expect(aviso()).not.toBeNull();
   });
 
+  it('la unidad ejecutora es la del Ministerio de Relaciones Exteriores', () => {
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('111110008001 MINISTERIO DE RELACIONES EXTERIORES - SECRETARÍA GENERAL');
+  });
+
   it('Aceptar solo se activa con cadenas elegidas y sin filas marcadas en su tabla', () => {
     expect(pagina.puedeAceptar()).toBe(false);
     pagina.elegirCadenas(CADENAS_PP.slice(0, 2));

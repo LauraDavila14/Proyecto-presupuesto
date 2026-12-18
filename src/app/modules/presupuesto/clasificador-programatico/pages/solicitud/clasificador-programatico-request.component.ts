@@ -299,6 +299,16 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly registrandoCadena = computed(() => this.categoria() === 'APNOP' && this.criterio() === 'registrar');
   /** Interruptor «¿Registrar finalidad?» de «Registrar cadena»: se enciende y apaga, sin campos hasta tener su diseño. */
   readonly registrarFinalidad = signal(false);
+  /** Actividad elegida con su lupa en «Registrar cadena»: «código — nombre»; vacío mientras no haya una. */
+  readonly resumenActividad = computed(() => {
+    const actividad = this.seleccion().actividad;
+    return actividad ? (CAMPOS_ESTRUCTURA.find((c) => c.campo === 'actividad')?.resumen(actividad) ?? '') : '';
+  });
+  /** Clasificador funcional de «Registrar cadena»: el elegido con su lupa o el de la actividad; vacío si no hay. */
+  readonly resumenFuncional = computed(() => {
+    const funcional = this.funcionalManual() ?? this.funcionalAsignado();
+    return funcional ? CAMPO_FUNCIONAL.resumen(funcional) : '';
+  });
 
   // «Buscar cadena»: panel «Seleccionar cadena» (nodos de Figma 2009:315630 y 1865:311851), con PP, AC y APNOP. Aceptar lo
   // cierra y deja las cadenas marcadas en una tabla dentro del bloque (nodo de Figma 1769:174293).
@@ -738,7 +748,11 @@ export class ClasificadorProgramaticoRequestComponent {
     if (campo) {
       const item = this.configCampoAbierto()?.catalogo.find((i) => i.id === this.tempSeleccionId()) ?? null;
       if (campo === 'funcional') this.funcionalManual.set(item);
-      else this.seleccion.update((actual) => ({ ...actual, [campo]: item }));
+      else {
+        // Cambiar de actividad descarta el funcional elegido a mano para la anterior.
+        if (campo === 'actividad' && item?.id !== this.seleccion().actividad?.id) this.funcionalManual.set(null);
+        this.seleccion.update((actual) => ({ ...actual, [campo]: item }));
+      }
     }
     this.campoAbierto.set(null);
   }

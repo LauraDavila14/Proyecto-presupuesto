@@ -114,10 +114,14 @@
                 <div class="flex flex-col gap-siaf-md">
                   <div class="flex items-center justify-between gap-siaf-md">
                     <h4 class="m-0 text-sm font-bold text-text">Actividad</h4>
-                    <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Seleccionar actividad" />
+                    <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Seleccionar actividad" (click)="abrirBusqueda('actividad')" />
                   </div>
                   <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
-                    <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ningún tipo. Haga clic en el botón para realizar una selección.</p>
+                    @if (resumenActividad(); as actividad) {
+                      <p class="m-0 text-sm uppercase text-text">{{ actividad }}</p>
+                    } @else {
+                      <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ningún tipo. Haga clic en el botón para realizar una selección.</p>
+                    }
                   </div>
                   <div class="flex items-center gap-siaf-sm">
                     <span class="text-sm text-text">¿Registrar finalidad?</span>
@@ -127,9 +131,16 @@
               </div>
 
               <div class="flex flex-col gap-siaf-md">
-                <h3 class="m-0 text-sm font-bold uppercase text-text">Clasificador funcional</h3>
+                <div class="flex items-center justify-between gap-siaf-md">
+                  <h3 class="m-0 text-sm font-bold uppercase text-text">Clasificador funcional</h3>
+                  <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Seleccionar clasificador funcional" [disabled]="!seleccion().actividad" (click)="abrirBusqueda('funcional')" />
+                </div>
                 <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
-                  <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ningún tipo.</p>
+                  @if (resumenFuncional(); as funcional) {
+                    <p class="m-0 text-sm uppercase text-text">{{ funcional }}</p>
+                  } @else {
+                    <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ningún tipo.</p>
+                  }
                 </div>
               </div>
             } @else {

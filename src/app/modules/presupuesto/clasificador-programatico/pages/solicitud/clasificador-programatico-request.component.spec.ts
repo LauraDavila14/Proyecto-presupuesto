@@ -87,6 +87,38 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
     expect(pagina.puedeAceptar()).toBe(true);
   });
 
+  it('en «Registrar cadena» la lupa del funcional se habilita al elegir la actividad con su lupa', () => {
+    const html = () => fixture.nativeElement as HTMLElement;
+    const lupaFuncional = () => html().querySelector('button[aria-label="Seleccionar clasificador funcional"]') as HTMLButtonElement;
+    pagina.cambiarCategoria('APNOP');
+    pagina.criterio.set('registrar');
+    fixture.detectChanges();
+    expect(lupaFuncional().disabled).toBe(true);
+    expect(pagina.resumenActividad()).toBe('');
+
+    pagina.abrirBusqueda('actividad');
+    expect(pagina.campoAbierto()).toBe('actividad');
+    pagina.seleccionarFila('act-1');
+    pagina.onAceptarBusqueda();
+    fixture.detectChanges();
+    expect(pagina.resumenActividad()).toContain('5006085');
+    expect(html().textContent).toContain('5006085');
+    expect(lupaFuncional().disabled).toBe(false);
+    expect(pagina.resumenFuncional()).toContain('20 Salud');
+
+    pagina.abrirBusqueda('funcional');
+    pagina.seleccionarFila('fun-4');
+    pagina.onAceptarBusqueda();
+    expect(pagina.resumenFuncional()).toContain('24 No salud');
+
+    // Cambiar de actividad descarta el funcional elegido a mano.
+    pagina.abrirBusqueda('actividad');
+    pagina.seleccionarFila('act-2');
+    pagina.onAceptarBusqueda();
+    expect(pagina.funcionalManual()).toBeNull();
+    expect(pagina.puedeAceptar()).toBe(false);
+  });
+
   it('la unidad ejecutora es la del Ministerio de Relaciones Exteriores', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('111110008001 MINISTERIO DE RELACIONES EXTERIORES - SECRETARÍA GENERAL');
   });

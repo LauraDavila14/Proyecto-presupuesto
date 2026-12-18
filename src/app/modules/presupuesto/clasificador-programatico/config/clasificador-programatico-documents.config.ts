@@ -7,6 +7,7 @@ import type {
   DocumentsRecordsRow,
 } from '../../../../shared/types/documents-records.types';
 import { buildProcessBreadcrumbs } from '../../../../shared/utils/breadcrumbs.util';
+import { historialDelRegistro } from './clasificador-programatico-historial';
 import { PROCESS_ID, PROCESS_ROUTE, REQUEST_ROUTE } from './clasificador-programatico.rutas';
 
 const NOMBRE_DOCUMENTO = 'Solicitud de clasificador programático';
@@ -208,6 +209,7 @@ export const CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG: DocumentsRecordsConfig 
   recordTrackKey: 'recordId',
   recordHistoryDocumentLabel: NOMBRE_DOCUMENTO,
   recordHistoryKind: 'documento',
+  buildRecordHistory: historialDelRegistro,
   statusFilterOptions: ['Aceptado'],
   actionTypeFilterOptions: TIPOS_ACCION,
   filterCampoOptions,

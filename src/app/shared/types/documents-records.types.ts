@@ -71,6 +71,32 @@ export type DocumentsQuery = {
   limit: number;
 };
 
+/** Un dato del detalle de un movimiento del historial de un registro; `note` va debajo del valor. */
+export type RecordHistoryField = { label: string; value: string; note?: string };
+
+/** Bloque del detalle (p. ej. «Estructura programática»): sus datos en `columns` columnas. */
+export type RecordHistorySection = { title: string; columns: 1 | 2 | 3; fields: RecordHistoryField[] };
+
+/** Un movimiento del registro (su creación o una modificación): su tarjeta, su cabecera y su detalle. */
+export type RecordHistoryEntry = {
+  documentNumber: string;
+  recordType: string;
+  date: string;
+  document: string;
+  actionType: string;
+  status: 'Activo';
+  sections: RecordHistorySection[];
+  /** Quién elaboró, verificó y aprobó el documento del movimiento. */
+  responsibles: { label: string; actionBy: string; date: string }[];
+};
+
+/** Historial de un registro para `siaf-record-history-panel`: del movimiento más reciente al más antiguo. */
+export type RecordHistory = {
+  /** Título de la tarjeta de detalle (p. ej. «Registro de clasificador»). */
+  detailTitle: string;
+  entries: RecordHistoryEntry[];
+};
+
 export type DocumentsRecordsConfig = {
   title: string;
   processId: string;
@@ -108,6 +134,11 @@ export type DocumentsRecordsConfig = {
   /** Variante del panel "Historial del registro" de la pestaña Registros:
    *  'cuenta' (default, plan de cuentas) o 'asiento' (asiento de ajuste). */
   recordHistoryKind?: 'cuenta' | 'asiento' | 'documento';
+  /**
+   * Historial propio de cada registro (Registros): si la config lo declara, el ícono de historial abre
+   * `siaf-record-history-panel` con lo que devuelva para la fila, en vez del historial del documento.
+   */
+  buildRecordHistory?: (row: DocumentsRecordsRow) => RecordHistory | null;
   // Filtros para tab Documentos
   statusFilterOptions: string[];
   actionTypeFilterOptions: string[];

@@ -4,6 +4,8 @@ import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { AccountHistoryPanelComponent } from '../../../shared/components/account-history-panel/account-history-panel.component';
 import { AsientoHistoryPanelComponent } from '../../../shared/components/asiento-history-panel/asiento-history-panel.component';
 import { DetailHistoryEntry, DetailHistoryTabsComponent } from '../../../shared/components/detail-history-tabs/detail-history-tabs.component';
+import { RecordHistoryPanelComponent } from '../../../shared/components/record-history-panel/record-history-panel.component';
+import type { RecordHistory } from '../../../shared/types/documents-records.types';
 import { DocumentHistoryPanelComponent, DocumentHistorySummary } from '../../../shared/components/document-history-panel/document-history-panel.component';
 import { TimelineComponent, TimelineItem } from '../../../shared/components/timeline/timeline.component';
 import { ActionTrackerComponent, ActionTrackerSummary } from '../../../shared/ui/action-tracker/action-tracker.component';
@@ -28,7 +30,7 @@ import {
   providers: PROVEEDORES_HISTORIAL_DE_MUESTRA,
   imports: [
     AccountHistoryPanelComponent, ActionTrackerComponent, AsientoHistoryPanelComponent, ButtonComponent, DetailHistoryTabsComponent,
-    DocumentHistoryPanelComponent, StepsComponent, TimelineComponent,
+    DocumentHistoryPanelComponent, RecordHistoryPanelComponent, StepsComponent, TimelineComponent,
   ],
   template: `
     @switch (selector) {
@@ -49,6 +51,10 @@ import {
       @case ('siaf-asiento-history-panel') {
         <siaf-button data-ui-kit-abrir variant="secondary" icon="history" (click)="panel.set('asiento')">Ver historial del asiento</siaf-button>
         <siaf-asiento-history-panel [open]="panel() === 'asiento'" [record]="registroAsiento" (closed)="panel.set(null)" />
+      }
+      @case ('siaf-record-history-panel') {
+        <siaf-button data-ui-kit-abrir variant="secondary" icon="history" (click)="panel.set('registro')">Ver historial del registro</siaf-button>
+        <siaf-record-history-panel [open]="panel() === 'registro'" [history]="historialRegistro" (closed)="panel.set(null)" />
       }
       @case ('siaf-timeline') {
         <div class="flex flex-col gap-3 rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-lowest)] p-3">
@@ -102,7 +108,7 @@ import {
 export class EjemplosTrazabilidadComponent {
   static readonly selectores = [
     'siaf-action-tracker', 'siaf-detail-history-tabs', 'siaf-document-history-panel', 'siaf-account-history-panel',
-    'siaf-asiento-history-panel', 'siaf-timeline', 'siaf-steps',
+    'siaf-asiento-history-panel', 'siaf-record-history-panel', 'siaf-timeline', 'siaf-steps',
   ];
   @Input({ required: true }) selector!: string;
 
@@ -110,7 +116,18 @@ export class EjemplosTrazabilidadComponent {
     sembrarSesionDeMuestra(inject(CurrentUserService));
   }
 
-  readonly panel = signal<'documento' | 'cuenta' | 'asiento' | null>(null);
+  readonly panel = signal<'documento' | 'cuenta' | 'asiento' | 'registro' | null>(null);
+  readonly historialRegistro: RecordHistory = {
+    detailTitle: 'Registro de ejemplo',
+    entries: [
+      { documentNumber: '0002', recordType: 'Modificación', date: '20/02/26 09:30:00', document: 'Solicitud de ejemplo', actionType: 'Modificación', status: 'Activo',
+        sections: [{ title: 'Datos', columns: 2, fields: [{ label: 'Código', value: '000001' }, { label: 'Nombre', value: 'REGISTRO DE EJEMPLO' }] }],
+        responsibles: [{ label: 'Elaborado por', actionBy: 'JUAN CARLOS PÉREZ', date: '20/02/2026 09:30' }, { label: 'Verificado por', actionBy: 'JUAN CARLOS PÉREZ', date: '20/02/2026 09:45' }, { label: 'Aprobado por', actionBy: 'MARÍA LÓPEZ', date: '20/02/2026 10:00' }] },
+      { documentNumber: '0001', recordType: 'Creación', date: '15/01/26 10:00:00', document: 'Solicitud de ejemplo', actionType: 'Creación', status: 'Activo',
+        sections: [{ title: 'Datos', columns: 2, fields: [{ label: 'Código', value: '000001' }, { label: 'Nombre', value: 'REGISTRO DE EJEMPLO' }] }],
+        responsibles: [{ label: 'Elaborado por', actionBy: 'JUAN CARLOS PÉREZ', date: '15/01/2026 10:00' }, { label: 'Verificado por', actionBy: 'JUAN CARLOS PÉREZ', date: '15/01/2026 10:15' }, { label: 'Aprobado por', actionBy: 'MARÍA LÓPEZ', date: '15/01/2026 10:30' }] },
+    ],
+  };
   readonly registroCuenta = REGISTRO_CUENTA_DE_MUESTRA;
   readonly registroAsiento = REGISTRO_ASIENTO_DE_MUESTRA;
   readonly resumenDocumento: DocumentHistorySummary = {

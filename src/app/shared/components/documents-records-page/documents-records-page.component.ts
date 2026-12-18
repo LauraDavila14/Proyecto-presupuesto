@@ -9,11 +9,12 @@ import { SolicitudesFacadeService } from '../../../core/state/solicitudes-facade
 import { BreadcrumbComponent } from '../../components/breadcrumb/breadcrumb.component';
 import { CustomFilterApplyEvent, CustomFilterComponent, FilterRow } from '../../components/custom-filter/custom-filter.component';
 import { FilterPillComponent } from '../../components/filter-pill/filter-pill.component';
+import { RecordHistoryPanelComponent } from '../record-history-panel/record-history-panel.component';
 import { PaginationComponent } from '../../components/pagination/pagination.component';
 import { RecordsSearchToolbarComponent } from '../../components/records-search-toolbar/records-search-toolbar.component';
 import { RecordsTabItem, RecordsTabsComponent } from '../../components/records-tabs/records-tabs.component';
 import { TableControlsComponent } from '../../components/table-controls/table-controls.component';
-import type { DocumentsQuery, DocumentsRecordsColumn, DocumentsRecordsConfig, DocumentsRecordsRow, DocumentsRecordsTab } from '../../types/documents-records.types';
+import type { DocumentsQuery, DocumentsRecordsColumn, DocumentsRecordsConfig, DocumentsRecordsRow, DocumentsRecordsTab, RecordHistory } from '../../types/documents-records.types';
 import { AccountHistoryPanelComponent } from '../account-history-panel/account-history-panel.component';
 import { AsientoHistoryPanelComponent } from '../asiento-history-panel/asiento-history-panel.component';
 import { AlertComponent } from '../../ui/alert/alert.component';
@@ -101,7 +102,7 @@ type DocumentsRecordsRoleMode = 'creator' | 'approver' | 'readOnly';
     AccountHistoryPanelComponent, AsientoHistoryPanelComponent, BreadcrumbComponent, ButtonComponent, ColumnVisibilityPanelComponent,
     CreateDocumentComponent, CustomFilterComponent, DocumentHistoryPanelComponent,
     DocumentsRecordsTableComponent, FilterPillComponent, IconComponent, IconDropdownMenuComponent,
-    ModalComponent, PaginationComponent, RecordsSearchToolbarComponent, RecordsTabsComponent,
+    ModalComponent, PaginationComponent, RecordHistoryPanelComponent, RecordsSearchToolbarComponent, RecordsTabsComponent,
     SnackbarComponent, TableControlsComponent, TableSkeletonComponent,
   ],
   template: `
@@ -119,6 +120,8 @@ type DocumentsRecordsRoleMode = 'creator' | 'approver' | 'readOnly';
           (closed)="closeAccountHistory()"
         />
       }
+
+      <siaf-record-history-panel [open]="recordHistoryOpen" [history]="recordHistory" (closed)="closeRecordHistory()" />
 
       <siaf-document-history-panel
         [open]="documentHistoryOpen"
@@ -514,6 +517,8 @@ export class DocumentsRecordsPageComponent implements OnChanges {
   customFilterInitialRows: FilterRow[] = [];
   editingCustomFilterId = '';
   accountHistoryOpen = false;
+  recordHistoryOpen = false;
+  recordHistory: RecordHistory | null = null;
   documentHistoryOpen = false;
   verifyModalOpen = false;
   approveModalOpen = false;
@@ -1185,6 +1190,13 @@ export class DocumentsRecordsPageComponent implements OnChanges {
   openHistory(row: DocumentsRecordsRow): void {
     this.closeToolbarMenus();
 
+    // Con `buildRecordHistory`, el historial de un registro es su propia línea de movimientos.
+    if (this.activeTab === 'records' && this.effectiveConfig.buildRecordHistory) {
+      this.recordHistory = this.effectiveConfig.buildRecordHistory(row);
+      this.recordHistoryOpen = true;
+      return;
+    }
+
     // Con `recordHistoryKind: 'documento'`, el historial de un registro es el de la solicitud que lo creó (su `linkRoute`).
     if (this.activeTab === 'records' && this.effectiveConfig.recordHistoryKind !== 'documento') {
       this.selectedAccountHistoryRecord = row;
@@ -1204,6 +1216,10 @@ export class DocumentsRecordsPageComponent implements OnChanges {
       ...((this.effectiveConfig.buildDocumentHistory?.(row) as object) ?? {}),
     };
     this.documentHistoryOpen = true;
+  }
+
+  closeRecordHistory(): void {
+    this.recordHistoryOpen = false;
   }
 
   closeAccountHistory(): void {

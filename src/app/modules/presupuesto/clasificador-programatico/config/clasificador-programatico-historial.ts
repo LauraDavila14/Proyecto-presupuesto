@@ -1,0 +1,70 @@
+import type { DocumentsRecordsRow, RecordHistory, RecordHistoryEntry } from '../../../../shared/types/documents-records.types';
+import { NOMBRE_CATEGORIA } from '../models/cadenas-programaticas.mock';
+import { etiquetaDe } from '../pages/solicitud/ver-clasificador/etiquetas-registro';
+
+const NOMBRE_DOCUMENTO = 'Solicitud de clasificador programático';
+const FECHA_DEMO = '26/10/2025 08:00:59';
+const FECHA_REGISTRO = '26/10/25 08:00:59';
+/** Responsables de demostración: el creador y el aprobador de los usuarios demo (no hay backend). */
+const RESPONSABLES = [
+  { label: 'Elaborado por', actionBy: 'ANA TORRES DÍAZ', date: FECHA_DEMO },
+  { label: 'Verificado por', actionBy: 'ANA TORRES DÍAZ', date: FECHA_DEMO },
+  { label: 'Aprobado por', actionBy: 'LUIS RAMÍREZ SOTO', date: FECHA_DEMO },
+];
+
+/** Un campo del detalle con «código nombre» en mayúsculas; sin dato («-») no se muestra. */
+const campo = (label: string, valor: string) => (valor === '-' ? null : { label, value: valor.toUpperCase() });
+const campos = (lista: ({ label: string; value: string } | null)[]) => lista.filter((c): c is { label: string; value: string } => c !== null);
+
+function movimiento(fila: DocumentsRecordsRow, numero: string, tipo: 'Creación' | 'Modificación'): RecordHistoryEntry {
+  const categoria = String(fila['categoria'] ?? '-');
+  return {
+    documentNumber: numero,
+    recordType: tipo,
+    date: FECHA_REGISTRO,
+    document: NOMBRE_DOCUMENTO,
+    actionType: tipo,
+    status: 'Activo',
+    sections: [
+      {
+        title: 'Estructura programática',
+        columns: 1,
+        fields: campos([
+          campo('Categoría presupuestaria', NOMBRE_CATEGORIA[categoria] ? `${categoria} - ${NOMBRE_CATEGORIA[categoria]}` : categoria),
+          campo('Programa presupuestal', etiquetaDe(fila, 'programa')),
+          campo('Producto', etiquetaDe(fila, 'producto')),
+          campo('Actividad', etiquetaDe(fila, 'actividad')),
+        ]),
+      },
+      {
+        title: 'Clasificador funcional',
+        columns: 3,
+        fields: campos([
+          campo('Función', etiquetaDe(fila, 'funcion')),
+          campo('División funcional', etiquetaDe(fila, 'division')),
+          campo('Grupo funcional', etiquetaDe(fila, 'grupoFuncional')),
+        ]),
+      },
+      {
+        title: 'Vigencia',
+        columns: 3,
+        fields: [
+          { label: 'Estado', value: 'SI' },
+          { label: 'Fecha desde', value: '--/--/----', note: 'Será asignada cuando se acepte el requerimiento de solicitud.' },
+          { label: 'Fecha hasta', value: '--/--/----' },
+        ],
+      },
+    ],
+    responsibles: RESPONSABLES,
+  };
+}
+
+/**
+ * Historial de un registro del clasificador (Figma 3267:458260): su creación (documento 0001) y, solo para el primer
+ * registro de ejemplo, una modificación (documento 0003) para ver la línea de tiempo. Del más reciente al más antiguo.
+ */
+export function historialDelRegistro(fila: DocumentsRecordsRow): RecordHistory {
+  const entries = [movimiento(fila, '0001', 'Creación')];
+  if (fila['recordId'] === 'reg-1') entries.unshift(movimiento(fila, '0003', 'Modificación'));
+  return { detailTitle: 'Registro de clasificador', entries };
+}

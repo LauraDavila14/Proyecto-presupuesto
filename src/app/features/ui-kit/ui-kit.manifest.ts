@@ -4951,6 +4951,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
       "siaf-icon-dropdown-menu",
       "siaf-modal",
       "siaf-pagination",
+      "siaf-record-history-panel",
       "siaf-records-search-toolbar",
       "siaf-records-tabs",
       "siaf-snackbar",
@@ -9622,6 +9623,162 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     ],
     "usa": [],
     "sinUso": true
+  },
+  {
+    "selector": "siaf-record-history-panel",
+    "clase": "RecordHistoryPanelComponent",
+    "tipo": "componente",
+    "capa": "components",
+    "importacion": "@siaf/shared/components/record-history-panel/record-history-panel.component",
+    "archivo": "src/app/shared/components/record-history-panel/record-history-panel.component.ts",
+    "descripcion": "Panel «Historial del registro» (Figma 3267:458260): los movimientos de un registro (su creación y sus\nmodificaciones) y el detalle del que se elija. A la izquierda, una tarjeta por movimiento (N° de documento, tipo de\nregistro y fecha) unidas por una línea de tiempo; a la derecha, el documento (nombre, número, tipo de acción y\nestado del registro), el detalle del registro en solo lectura por secciones y, al pie, quién elaboró, verificó y\naprobó el documento. Los datos no los pide a ninguna API: los arma la configuración de la pantalla\n(`buildRecordHistory` de `DocumentsRecordsConfig`) y llegan en `history`.\n\nAbre con el movimiento más antiguo (la creación). Elegir otra tarjeta cambia el detalle y no cierra el panel.",
+    "usaSesion": false,
+    "proyectaContenido": false,
+    "entradas": [
+      {
+        "nombre": "history",
+        "tipo": "RecordHistory | null",
+        "porDefecto": "null",
+        "requerida": false,
+        "descripcion": "Movimientos del registro, del más reciente al más antiguo; `null` o vacío = sin contenido."
+      },
+      {
+        "nombre": "open",
+        "tipo": "boolean",
+        "porDefecto": "false",
+        "requerida": false,
+        "descripcion": null
+      }
+    ],
+    "eventos": [
+      {
+        "nombre": "closed",
+        "tipo": "void",
+        "descripcion": null
+      }
+    ],
+    "usar": "- Con `siaf-documents-records-page`, cuando el historial de un registro es su propia línea de movimientos y no el de\n  la solicitud que lo creó (`buildRecordHistory` en la config).\n- Para revisar en solo lectura cómo quedó un registro tras cada documento que lo tocó.",
+    "evitar": "- Para el historial de estados de un documento: `siaf-document-history-panel`; para registros del plan de cuentas o\n  asientos de ajuste: `siaf-account-history-panel` o `siaf-asiento-history-panel`.\n- Para modificar el registro: el panel es de solo lectura; el cambio va por una solicitud.",
+    "teclado": "- **Tab**: al abrir, el foco entra en la X; recorre las tarjetas de movimientos y da la vuelta sin salir del panel.\n- **Enter / Espacio** en una tarjeta: la elige y muestra su detalle.\n- **Enter / Espacio** en la X, o **Escape**: cierran el panel (emite `closed`) y el foco vuelve al botón de historial.",
+    "accesibilidad": "- **4.1.2 Nombre, función y valor (A)**: es `role=\"dialog\"` con `aria-modal=\"true\"` y nombre desde su título; la X\n  se llama «Cerrar historial del registro».\n- **1.3.1 Información y relaciones (A)**: títulos `h2` y `h3` por sección; las tarjetas son una lista ordenada de\n  botones (`siaf-steps`).\n- **1.4.1 Uso del color (A)**: el estado del registro va en `siaf-record-status-tag`, con ícono y texto.\n- **2.4.3 Orden del foco (A)**: con `siafFoco`, al abrir lleva el foco a la X y lo retiene en el panel; al cerrar (X,\n  Escape o clic en el fondo) lo devuelve al botón de historial.",
+    "figma": [],
+    "aria": {
+      "roles": [
+        "dialog"
+      ],
+      "atributos": [
+        "aria-label",
+        "aria-labelledby",
+        "aria-modal"
+      ]
+    },
+    "tokens": [
+      {
+        "token": "--sys-color-bg-states-light-pressed",
+        "via": [
+          "var()"
+        ]
+      },
+      {
+        "token": "--sys-color-bg-surfaces-surface",
+        "via": [
+          "bg-surface"
+        ]
+      },
+      {
+        "token": "--sys-color-bg-surfaces-surface-high",
+        "via": [
+          "bg-surface-muted"
+        ]
+      },
+      {
+        "token": "--sys-color-divider-strong",
+        "via": [
+          "var()"
+        ]
+      },
+      {
+        "token": "--sys-color-text-neutral-high",
+        "via": [
+          "text-text"
+        ]
+      },
+      {
+        "token": "--sys-color-text-neutral-low",
+        "via": [
+          "text-text-muted"
+        ]
+      },
+      {
+        "token": "--sys-gap-base-lg",
+        "via": [
+          "mt-siaf-lg",
+          "px-siaf-lg"
+        ]
+      },
+      {
+        "token": "--sys-gap-base-md",
+        "via": [
+          "gap-siaf-md",
+          "gap-y-siaf-md",
+          "px-siaf-md",
+          "py-siaf-md",
+          "top-siaf-md"
+        ]
+      },
+      {
+        "token": "--sys-gap-base-sm",
+        "via": [
+          "gap-siaf-sm",
+          "px-siaf-sm"
+        ]
+      },
+      {
+        "token": "--sys-gap-base-xl",
+        "via": [
+          "gap-siaf-xl",
+          "gap-x-siaf-xl",
+          "mb-siaf-xl",
+          "px-siaf-xl",
+          "py-siaf-xl"
+        ]
+      },
+      {
+        "token": "--sys-gap-base-xs",
+        "via": [
+          "gap-siaf-xs",
+          "mt-siaf-xs"
+        ]
+      },
+      {
+        "token": "--sys-gap-base-xxs",
+        "via": [
+          "gap-siaf-xxs"
+        ]
+      },
+      {
+        "token": "--sys-radius-md",
+        "via": [
+          "rounded-l-siaf-md",
+          "rounded-siaf-md"
+        ]
+      },
+      {
+        "token": "--sys-shadow-lg",
+        "via": [
+          "shadow-siaf-lg"
+        ]
+      }
+    ],
+    "usa": [
+      "[siafFoco]",
+      "[siafTooltip]",
+      "siaf-action-tracker",
+      "siaf-icon",
+      "siaf-record-status-tag",
+      "siaf-steps"
+    ],
+    "sinUso": false
   },
   {
     "selector": "siaf-record-status-tag",

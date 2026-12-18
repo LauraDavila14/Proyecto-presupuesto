@@ -62,61 +62,89 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
     expect(pagina.criterio()).toBe('buscar');
   });
 
-  it('APNOP con «Registrar cadena» muestra Actividad, el interruptor de finalidad y el clasificador funcional, con Aceptar deshabilitado', () => {
+  describe('APNOP con «Registrar cadena»', () => {
     const html = () => fixture.nativeElement as HTMLElement;
-    const titulos = () => Array.from(html().querySelectorAll('h3')).map((h) => h.textContent?.trim());
-    pagina.cambiarCategoria('APNOP');
-    pagina.elegirCadenas(CADENAS_PP.slice(0, 1));
-    expect(pagina.puedeAceptar()).toBe(true);
+    const titulos = () => Array.from(html().querySelectorAll('h3, h4')).map((h) => h.textContent?.trim());
+    const boton = (nombre: string) => html().querySelector(`button[aria-label="${nombre}"]`) as HTMLButtonElement;
+    const elegir = (panel: 'actividad' | 'finalidad' | 'funcional', id: string) => {
+      pagina.abrirPanelRegistro(panel);
+      pagina.elegirEnRegistro(
+        (panel === 'actividad' ? pagina.actividadesRegistro : panel === 'finalidad' ? pagina.finalidadesRegistro : pagina.funcionalesRegistro).find((i) => i.id === id)!,
+      );
+      fixture.detectChanges();
+    };
 
-    pagina.criterio.set('registrar');
-    fixture.detectChanges();
-    expect(titulos()).toContain('Registrar cadena');
-    expect(titulos()).toContain('Clasificador funcional');
-    expect(titulos()).not.toContain('Seleccionar cadenas');
-    expect(html().querySelector('h4')?.textContent?.trim()).toBe('Actividad');
-    expect(html().textContent).toContain('No se ha seleccionado ningún tipo. Haga clic en el botón para realizar una selección.');
-    expect(html().textContent).toContain('¿Registrar finalidad?');
-    expect(pagina.registrarFinalidad()).toBe(false);
-    expect(pagina.puedeAceptar()).toBe(false);
+    beforeEach(() => {
+      pagina.cambiarCategoria('APNOP');
+      pagina.criterio.set('registrar');
+      fixture.detectChanges();
+    });
 
-    pagina.criterio.set('buscar');
-    fixture.detectChanges();
-    expect(titulos()).toContain('Seleccionar cadenas');
-    expect(titulos()).not.toContain('Registrar cadena');
-    expect(pagina.puedeAceptar()).toBe(true);
-  });
+    it('muestra Actividad, la pregunta de finalidad y el clasificador funcional, con la lupa del funcional apagada', () => {
+      expect(titulos()).toEqual(jasmine.arrayContaining(['Registrar cadena', 'Actividad', 'Clasificador funcional']));
+      expect(titulos()).not.toContain('Finalidad');
+      expect(html().textContent).toContain('No se ha seleccionado ningún tipo. Haga clic en el botón para realizar una selección.');
+      expect(html().textContent).toContain('¿Seleccionar finalidad?');
+      expect(boton('Seleccionar actividad').disabled).toBe(false);
+      expect(boton('Seleccionar clasificador funcional').disabled).toBe(true);
+      expect(pagina.puedeAceptar()).toBe(false);
 
-  it('en «Registrar cadena» la lupa del funcional se habilita al elegir la actividad con su lupa', () => {
-    const html = () => fixture.nativeElement as HTMLElement;
-    const lupaFuncional = () => html().querySelector('button[aria-label="Seleccionar clasificador funcional"]') as HTMLButtonElement;
-    pagina.cambiarCategoria('APNOP');
-    pagina.criterio.set('registrar');
-    fixture.detectChanges();
-    expect(lupaFuncional().disabled).toBe(true);
-    expect(pagina.resumenActividad()).toBe('');
+      pagina.criterio.set('buscar');
+      fixture.detectChanges();
+      expect(titulos()).toContain('Seleccionar cadenas');
+      expect(titulos()).not.toContain('Registrar cadena');
+    });
 
-    pagina.abrirBusqueda('actividad');
-    expect(pagina.campoAbierto()).toBe('actividad');
-    pagina.seleccionarFila('act-1');
-    pagina.onAceptarBusqueda();
-    fixture.detectChanges();
-    expect(pagina.resumenActividad()).toContain('5006085');
-    expect(html().textContent).toContain('5006085');
-    expect(lupaFuncional().disabled).toBe(false);
-    expect(pagina.resumenFuncional()).toContain('20 Salud');
+    it('la actividad elegida queda en una card con código y nombre y apaga su lupa; la ✕ la quita', () => {
+      elegir('actividad', 'rc-act-1');
+      const tarjeta = html().querySelector('siaf-summary-card') as HTMLElement;
+      expect(tarjeta.textContent).toContain('5003630');
+      expect(tarjeta.textContent).toContain('Desarrollo de acciones de política exterior');
+      expect(boton('Seleccionar actividad').disabled).toBe(true);
+      expect(boton('Seleccionar clasificador funcional').disabled).toBe(false);
 
-    pagina.abrirBusqueda('funcional');
-    pagina.seleccionarFila('fun-4');
-    pagina.onAceptarBusqueda();
-    expect(pagina.resumenFuncional()).toContain('24 No salud');
+      (boton('Quitar actividad')).click();
+      fixture.detectChanges();
+      expect(html().querySelector('siaf-summary-card')).toBeNull();
+      expect(boton('Seleccionar actividad').disabled).toBe(false);
+      expect(boton('Seleccionar clasificador funcional').disabled).toBe(true);
+    });
 
-    // Cambiar de actividad descarta el funcional elegido a mano.
-    pagina.abrirBusqueda('actividad');
-    pagina.seleccionarFila('act-2');
-    pagina.onAceptarBusqueda();
-    expect(pagina.funcionalManual()).toBeNull();
-    expect(pagina.puedeAceptar()).toBe(false);
+    it('el interruptor muestra el bloque Finalidad y, al apagarlo, descarta la finalidad elegida', () => {
+      pagina.cambiarSeleccionarFinalidad(true);
+      fixture.detectChanges();
+      expect(titulos()).toContain('Finalidad');
+      elegir('finalidad', 'rc-fin-1');
+      expect(html().textContent).toContain('0041672');
+      expect(boton('Seleccionar finalidad').disabled).toBe(true);
+
+      pagina.cambiarSeleccionarFinalidad(false);
+      fixture.detectChanges();
+      expect(titulos()).not.toContain('Finalidad');
+      expect(pagina.finalidadRegistro()).toBeNull();
+    });
+
+    it('Aceptar pide actividad, funcional y, con el interruptor encendido, la finalidad; agrega el registro', () => {
+      elegir('actividad', 'rc-act-1');
+      expect(pagina.puedeAceptar()).toBe(false);
+      elegir('funcional', 'rc-fun-0');
+      expect(html().textContent).toContain('02 Relaciones exteriores');
+      expect(pagina.puedeAceptar()).toBe(true);
+
+      pagina.cambiarSeleccionarFinalidad(true);
+      expect(pagina.puedeAceptar()).toBe(false);
+      elegir('finalidad', 'rc-fin-2');
+      expect(pagina.puedeAceptar()).toBe(true);
+
+      pagina.confirmarRegistro();
+      const [registro] = pagina.registros();
+      expect(registro.categoriaPresupuestaria).toBe('APNOP');
+      expect(registro.estructura.actividad['codigo']).toBe('5003630');
+      expect(registro.estructura.funcional['funcion']).toBe('02 Relaciones exteriores');
+      expect(registro.finalidad?.['codigo']).toBe('0003305');
+      expect(pagina.agregando()).toBe(false);
+      expect(pagina.filasTabla()[0].finalidad).toBe('0003305');
+    });
   });
 
   it('la unidad ejecutora es la del Ministerio de Relaciones Exteriores', () => {

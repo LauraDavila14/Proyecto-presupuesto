@@ -176,10 +176,34 @@ export const FUNCIONALES: ItemEstructura[] = [
   { id: 'fun-4', funcion: '24 No salud', division: '004 Planeamiento gubernamental', grupo: '0043 Control de riesgos y daños para la salud' },
 ];
 
+/** Actividades que ofrece «Seleccionar actividad» en «Registrar cadena» de APNOP (Figma 2579:118550). */
+export const ACTIVIDADES_REGISTRO: ItemEstructura[] = [
+  { id: 'rc-act-1', codigo: '5003630', nombre: 'Desarrollo de acciones de política exterior, soberanía e integridad territorial en el ámbito regional' },
+  { id: 'rc-act-2', codigo: '5000050', nombre: 'Atender complicaciones obstétricas en unidades de cuidados intensivos' },
+  { id: 'rc-act-3', codigo: '5005984', nombre: 'Promoción de prácticas saludables para el cuidado de la salud sexual y reproductiva en familias' },
+  { id: 'rc-act-4', codigo: '5000510', nombre: 'Atención especializada de la salud' },
+  { id: 'rc-act-5', codigo: '5000393', nombre: 'Administración de la gestión documentaria' },
+  { id: 'rc-act-6', codigo: '5000037', nombre: 'Conducción y orientación superior' },
+];
+
+/** Finalidades que ofrece «Seleccionar finalidad» en «Registrar cadena» de APNOP (Figma 2579:118649). */
+export const FINALIDADES_REGISTRO: ItemEstructura[] = [
+  { id: 'rc-fin-1', codigo: '0041672', nombre: 'Implementación de los planes de desarrollo fronterizo (Lima)' },
+  { id: 'rc-fin-2', codigo: '0003305', nombre: 'Atención integral de salud del adulto' },
+  { id: 'rc-fin-3', codigo: '0003364', nombre: 'Control de epidemias y atención de salud' },
+  { id: 'rc-fin-4', codigo: '5000037', nombre: 'Conducción y orientación superior' },
+];
+
 export const COLUMNAS_FUNCIONAL: { key: string; label: string }[] = [
   { key: 'funcion', label: 'Función' },
   { key: 'division', label: 'División funcional' },
   { key: 'grupo', label: 'Grupo funcional' },
+];
+
+/** Clasificadores funcionales que ofrece «Seleccionar clasificador funcional» en «Registrar cadena» (Figma 2579:118748). */
+export const FUNCIONALES_REGISTRO: ItemEstructura[] = [
+  { id: 'rc-fun-0', funcion: '02 Relaciones exteriores', division: '002 Servicio diplomático', grupo: '0002 Servicio diplomático' },
+  ...FUNCIONALES,
 ];
 
 /** Búsqueda del clasificador funcional, que se abre desde su lupa cuando la actividad elegida es Maestro (APNOP). */
@@ -213,6 +237,8 @@ export interface RegistroClasificador {
   cadenaId?: string;
   /** Con «Buscar cadena», si la cadena es de producto o actividad predeterminada o de inversión (cambia las etiquetas del detalle). */
   tipoCadena?: 'producto' | 'actividad' | 'inversion';
+  /** Con «Registrar cadena» (APNOP) y «¿Seleccionar finalidad?» encendido: la finalidad elegida. */
+  finalidad?: ItemEstructura;
   /** Solo con una actividad Maestro (APNOP): «Sustento del registro». */
   sustento?: { comentario: string; archivo: string };
 }

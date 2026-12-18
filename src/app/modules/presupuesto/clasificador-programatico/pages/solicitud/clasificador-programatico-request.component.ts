@@ -33,15 +33,19 @@ import { PROCESS_ROUTE } from '../../config/clasificador-programatico.rutas';
 import { CADENAS_TODAS, CadenaProgramatica, Concepto, codigoNombre } from '../../models/cadenas-programaticas.mock';
 import { CadenaSearchPanelComponent } from './cadena-search-panel/cadena-search-panel.component';
 import { CadenasElegidasComponent } from './cadenas-elegidas/cadenas-elegidas.component';
+import { ColumnaSeleccion, SeleccionSimplePanelComponent } from './seleccion-simple-panel/seleccion-simple-panel.component';
 import { RegistroDetalleComponent } from './registro-detalle/registro-detalle.component';
 import { VerClasificadorPanelComponent } from './ver-clasificador/ver-clasificador-panel.component';
 import {
+  ACTIVIDADES_REGISTRO,
   CAMPO_FUNCIONAL,
   CAMPOS_ESTRUCTURA,
   CampoBusqueda,
   CAMPOS_POR_CATEGORIA,
   COLUMNAS_FUNCIONAL,
+  FINALIDADES_REGISTRO,
   FUNCIONALES,
+  FUNCIONALES_REGISTRO,
   CATEGORIAS_PRESUPUESTARIAS,
   CampoEstructura,
   ItemEstructura,
@@ -118,6 +122,7 @@ function formatearFechaApertura(fecha: Date): string {
     FormTableSearchComponent,
     PaginationComponent,
     CadenaSearchPanelComponent,
+    SeleccionSimplePanelComponent,
     CadenasElegidasComponent,
     RegistroDetalleComponent,
     RadioComponent,
@@ -214,7 +219,7 @@ export class ClasificadorProgramaticoRequestComponent {
       programa: r.estructura.programa?.['codigo'] ?? (r.cadenaId ? '-' : CODIGO_PROGRAMA_VACIO),
       producto: (r.estructura.producto ?? r.estructura.proyecto)?.['codigo'] ?? (r.cadenaId ? '-' : CODIGO_PRODUCTO_VACIO),
       actividad: r.estructura.actividad['codigo'],
-      finalidad: '-',
+      finalidad: r.finalidad?.['codigo'] ?? '-',
       funcion: codigoFuncional(r.estructura.funcional['funcion']),
       division: codigoFuncional(r.estructura.funcional['division']),
       grupo: codigoFuncional(r.estructura.funcional['grupo']),
@@ -297,18 +302,23 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly criterio = signal('buscar');
   /** APNOP con el criterio «Registrar cadena» (Figma 2579:118816): muestra «Registrar cadena» en lugar de «Seleccionar cadenas». */
   readonly registrandoCadena = computed(() => this.categoria() === 'APNOP' && this.criterio() === 'registrar');
-  /** Interruptor «¿Registrar finalidad?» de «Registrar cadena»: se enciende y apaga, sin campos hasta tener su diseño. */
+  /** Interruptor «¿Seleccionar finalidad?» de «Registrar cadena»: al apagarlo se descarta la finalidad elegida. */
   readonly registrarFinalidad = signal(false);
-  /** Actividad elegida con su lupa en «Registrar cadena»: «código — nombre»; vacío mientras no haya una. */
-  readonly resumenActividad = computed(() => {
-    const actividad = this.seleccion().actividad;
-    return actividad ? (CAMPOS_ESTRUCTURA.find((c) => c.campo === 'actividad')?.resumen(actividad) ?? '') : '';
-  });
-  /** Clasificador funcional de «Registrar cadena»: el elegido con su lupa o el de la actividad; vacío si no hay. */
-  readonly resumenFuncional = computed(() => {
-    const funcional = this.funcionalManual() ?? this.funcionalAsignado();
-    return funcional ? CAMPO_FUNCIONAL.resumen(funcional) : '';
-  });
+  /** Lo elegido en «Registrar cadena» con los paneles «Seleccionar actividad», «finalidad» y «clasificador funcional». */
+  readonly actividadRegistro = signal<ItemEstructura | null>(null);
+  readonly finalidadRegistro = signal<ItemEstructura | null>(null);
+  readonly funcionalRegistro = signal<ItemEstructura | null>(null);
+  /** Panel de selección abierto de «Registrar cadena»; `null` con todos cerrados. */
+  readonly panelRegistro = signal<'actividad' | 'finalidad' | 'funcional' | null>(null);
+
+  readonly columnasCodigoNombre: ColumnaSeleccion[] = [
+    { key: 'codigo', label: 'Código' },
+    { key: 'nombre', label: 'Nombre' },
+  ];
+  readonly columnasFuncionalRegistro: ColumnaSeleccion[] = COLUMNAS_FUNCIONAL;
+  readonly actividadesRegistro = ACTIVIDADES_REGISTRO;
+  readonly finalidadesRegistro = FINALIDADES_REGISTRO;
+  readonly funcionalesRegistro = FUNCIONALES_REGISTRO;
 
   // «Buscar cadena»: panel «Seleccionar cadena» (nodos de Figma 2009:315630 y 1865:311851), con PP, AC y APNOP. Aceptar lo
   // cierra y deja las cadenas marcadas en una tabla dentro del bloque (nodo de Figma 1769:174293).
@@ -541,8 +551,10 @@ export class ClasificadorProgramaticoRequestComponent {
    */
   readonly puedeAceptar = computed(() => {
     if (!this.mostrarEstructura()) return false;
-    // «Registrar cadena» (APNOP) aún no registra nada: sin diseño de su panel, Aceptar queda deshabilitado.
-    if (this.registrandoCadena()) return false;
+    // «Registrar cadena» (APNOP, Figma 2579:119182): pide actividad y clasificador funcional, y la finalidad si el interruptor está encendido.
+    if (this.registrandoCadena()) {
+      return !!this.actividadRegistro() && !!this.funcionalRegistro() && (!this.registrarFinalidad() || !!this.finalidadRegistro());
+    }
     // PP, AC y APNOP: se activa con al menos una cadena elegida (Figma 1769:174293).
     if (this.usaCadenas()) return this.cadenasElegidas().length > 0 && !this.hayCadenasMarcadas();
     const sel = this.seleccion();
@@ -572,6 +584,16 @@ export class ClasificadorProgramaticoRequestComponent {
     this.cadenasMarcadas.set([]);
     this.seleccion.set(this.seleccionVacia());
     this.reiniciarMaestro();
+    this.reiniciarRegistroCadena();
+  }
+
+  /** Vacía lo elegido en «Registrar cadena»: actividad, finalidad (con su interruptor) y clasificador funcional. */
+  private reiniciarRegistroCadena(): void {
+    this.registrarFinalidad.set(false);
+    this.actividadRegistro.set(null);
+    this.finalidadRegistro.set(null);
+    this.funcionalRegistro.set(null);
+    this.panelRegistro.set(null);
   }
 
   /** Vacía lo que depende de una actividad Maestro: funcional elegido a mano y sustento. */
@@ -604,6 +626,7 @@ export class ClasificadorProgramaticoRequestComponent {
     this.cadenasMarcadas.set([]);
     this.seleccion.set(this.seleccionVacia());
     this.reiniciarMaestro();
+    this.reiniciarRegistroCadena();
     this.agregando.set(true);
   }
 
@@ -748,17 +771,72 @@ export class ClasificadorProgramaticoRequestComponent {
     if (campo) {
       const item = this.configCampoAbierto()?.catalogo.find((i) => i.id === this.tempSeleccionId()) ?? null;
       if (campo === 'funcional') this.funcionalManual.set(item);
-      else {
-        // Cambiar de actividad descarta el funcional elegido a mano para la anterior.
-        if (campo === 'actividad' && item?.id !== this.seleccion().actividad?.id) this.funcionalManual.set(null);
-        this.seleccion.update((actual) => ({ ...actual, [campo]: item }));
-      }
+      else this.seleccion.update((actual) => ({ ...actual, [campo]: item }));
     }
     this.campoAbierto.set(null);
   }
 
+  abrirPanelRegistro(panel: 'actividad' | 'finalidad' | 'funcional'): void {
+    this.panelRegistro.set(panel);
+  }
+
+  cerrarPanelRegistro(): void {
+    this.panelRegistro.set(null);
+  }
+
+  /** Aceptar de uno de los paneles de «Registrar cadena»: deja lo elegido en su card y cierra el panel. */
+  elegirEnRegistro(item: ItemEstructura): void {
+    const panel = this.panelRegistro();
+    if (panel === 'actividad') this.actividadRegistro.set(item);
+    else if (panel === 'finalidad') this.finalidadRegistro.set(item);
+    else if (panel === 'funcional') this.funcionalRegistro.set(item);
+    this.panelRegistro.set(null);
+  }
+
+  /** ✕ de una card de «Registrar cadena»: quita lo elegido y reactiva la lupa de su bloque. */
+  quitarDeRegistro(campo: 'actividad' | 'finalidad' | 'funcional'): void {
+    if (campo === 'actividad') this.actividadRegistro.set(null);
+    else if (campo === 'finalidad') this.finalidadRegistro.set(null);
+    else this.funcionalRegistro.set(null);
+  }
+
+  cambiarSeleccionarFinalidad(encendido: boolean): void {
+    this.registrarFinalidad.set(encendido);
+    if (!encendido) this.finalidadRegistro.set(null);
+  }
+
+  /** Campos de la card de la actividad o la finalidad elegida: código y nombre. */
+  camposCodigoNombre(item: ItemEstructura): SummaryCardField[] {
+    return [
+      { label: 'Código', value: item['codigo'], widthClass: 'lg:basis-[96px]' },
+      { label: 'Nombre', value: item['nombre'] },
+    ];
+  }
+
+  /** «Registrar cadena» (APNOP): agrega un registro con la actividad, la finalidad (si se eligió) y el clasificador funcional. */
+  private agregarRegistroCadena(): void {
+    this.correlativo += 1;
+    this.registros.update((registros) => [
+      ...registros,
+      {
+        id: `reg-${this.correlativo}`,
+        procesos: this.procesosMarcados(),
+        categoriaPresupuestaria: this.categoria(),
+        estructura: { actividad: this.actividadRegistro()!, funcional: this.funcionalRegistro()! },
+        ...(this.registrarFinalidad() && this.finalidadRegistro() && { finalidad: this.finalidadRegistro()! }),
+      },
+    ]);
+    this.reiniciarRegistroCadena();
+    this.agregando.set(false);
+    this.mostrarAviso('record-done');
+  }
+
   confirmarRegistro(): void {
     if (!this.puedeAceptar()) return;
+    if (this.registrandoCadena()) {
+      this.agregarRegistroCadena();
+      return;
+    }
     if (this.usaCadenas()) {
       this.agregarCadenas();
       return;

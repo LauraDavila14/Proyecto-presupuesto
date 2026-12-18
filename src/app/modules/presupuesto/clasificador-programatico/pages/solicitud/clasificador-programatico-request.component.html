@@ -111,35 +111,60 @@
             @if (registrandoCadena()) {
               <div class="flex flex-col gap-siaf-lg">
                 <h3 class="m-0 text-sm font-bold uppercase text-text">Registrar cadena</h3>
+
                 <div class="flex flex-col gap-siaf-md">
                   <div class="flex items-center justify-between gap-siaf-md">
                     <h4 class="m-0 text-sm font-bold text-text">Actividad</h4>
-                    <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Seleccionar actividad" (click)="abrirBusqueda('actividad')" />
+                    <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Seleccionar actividad" [disabled]="!!actividadRegistro()" (click)="abrirPanelRegistro('actividad')" />
                   </div>
-                  <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
-                    @if (resumenActividad(); as actividad) {
-                      <p class="m-0 text-sm uppercase text-text">{{ actividad }}</p>
-                    } @else {
+                  @if (actividadRegistro(); as actividad) {
+                    <siaf-summary-card [fields]="camposCodigoNombre(actividad)" [bordered]="true" closeLabel="Quitar actividad" (closed)="quitarDeRegistro('actividad')" />
+                  } @else {
+                    <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
                       <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ningún tipo. Haga clic en el botón para realizar una selección.</p>
+                    </div>
+                  }
+                </div>
+
+                <div class="flex items-center gap-siaf-sm">
+                  <span class="text-sm text-text">¿Seleccionar finalidad?</span>
+                  <siaf-switch ariaLabel="¿Seleccionar finalidad?" [checked]="registrarFinalidad()" (checkedChange)="cambiarSeleccionarFinalidad($event)" />
+                </div>
+
+                @if (registrarFinalidad()) {
+                  <div class="flex flex-col gap-siaf-md">
+                    <div class="flex items-center justify-between gap-siaf-md">
+                      <h4 class="m-0 text-sm font-bold text-text">Finalidad</h4>
+                      <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Seleccionar finalidad" [disabled]="!!finalidadRegistro()" (click)="abrirPanelRegistro('finalidad')" />
+                    </div>
+                    @if (finalidadRegistro(); as finalidad) {
+                      <siaf-summary-card [fields]="camposCodigoNombre(finalidad)" [bordered]="true" closeLabel="Quitar finalidad" (closed)="quitarDeRegistro('finalidad')" />
+                    } @else {
+                      <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
+                        <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ningún tipo. Haga clic en el botón para realizar una selección.</p>
+                      </div>
                     }
                   </div>
-                  <div class="flex items-center gap-siaf-sm">
-                    <span class="text-sm text-text">¿Registrar finalidad?</span>
-                    <siaf-switch ariaLabel="¿Registrar finalidad?" [checked]="registrarFinalidad()" (checkedChange)="registrarFinalidad.set($event)" />
-                  </div>
-                </div>
-              </div>
+                }
 
-              <div class="flex flex-col gap-siaf-md">
-                <div class="flex items-center justify-between gap-siaf-md">
-                  <h3 class="m-0 text-sm font-bold uppercase text-text">Clasificador funcional</h3>
-                  <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Seleccionar clasificador funcional" [disabled]="!seleccion().actividad" (click)="abrirBusqueda('funcional')" />
-                </div>
-                <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
-                  @if (resumenFuncional(); as funcional) {
-                    <p class="m-0 text-sm uppercase text-text">{{ funcional }}</p>
+                <div class="flex flex-col gap-siaf-md">
+                  <div class="flex items-center justify-between gap-siaf-md">
+                    <h3 class="m-0 text-sm font-bold uppercase text-text">Clasificador funcional</h3>
+                    <siaf-button
+                      variant="filled"
+                      icon="search"
+                      [iconOnly]="true"
+                      ariaLabel="Seleccionar clasificador funcional"
+                      [disabled]="!actividadRegistro() || !!funcionalRegistro()"
+                      (click)="abrirPanelRegistro('funcional')"
+                    />
+                  </div>
+                  @if (funcionalRegistro(); as funcional) {
+                    <siaf-summary-card [fields]="camposCardFuncional(funcional)" [bordered]="true" closeLabel="Quitar clasificador funcional" (closed)="quitarDeRegistro('funcional')" />
                   } @else {
-                    <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ningún tipo.</p>
+                    <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
+                      <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ningún tipo.</p>
+                    </div>
                   }
                 </div>
               </div>
@@ -455,6 +480,35 @@
     </div>
   </siaf-side-panel>
 
+  <siaf-seleccion-simple-panel
+    titulo="Seleccionar actividad"
+    [columnas]="columnasCodigoNombre"
+    [filas]="actividadesRegistro"
+    [filtros]="columnasCodigoNombre"
+    [seleccionadaId]="actividadRegistro()?.id ?? null"
+    [open]="panelRegistro() === 'actividad'"
+    (closed)="cerrarPanelRegistro()"
+    (confirmed)="elegirEnRegistro($event)"
+  />
+  <siaf-seleccion-simple-panel
+    titulo="Seleccionar finalidad"
+    [columnas]="columnasCodigoNombre"
+    [filas]="finalidadesRegistro"
+    [filtros]="columnasCodigoNombre"
+    [seleccionadaId]="finalidadRegistro()?.id ?? null"
+    [open]="panelRegistro() === 'finalidad'"
+    (closed)="cerrarPanelRegistro()"
+    (confirmed)="elegirEnRegistro($event)"
+  />
+  <siaf-seleccion-simple-panel
+    titulo="Seleccionar clasificador funcional"
+    [columnas]="columnasFuncionalRegistro"
+    [filas]="funcionalesRegistro"
+    [seleccionadaId]="funcionalRegistro()?.id ?? null"
+    [open]="panelRegistro() === 'funcional'"
+    (closed)="cerrarPanelRegistro()"
+    (confirmed)="elegirEnRegistro($event)"
+  />
   <siaf-cadena-search-panel [cadenas]="cadenasBuscar" [categoria]="categoria()" [open]="cadenaAbierta()" (closed)="cadenaAbierta.set(false)" (confirmed)="elegirCadenas($event)" />
 
   <siaf-ver-clasificador-panel [open]="verClasificadorAbierto()" (closed)="verClasificadorAbierto.set(false)" />

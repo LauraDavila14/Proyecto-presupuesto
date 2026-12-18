@@ -110,6 +110,7 @@ export class RegistroDetalleComponent {
       { etiqueta: 'Programa presupuestal', valor: codigoNombre(programa) },
       { etiqueta: inversion ? 'Inversión' : !producto && proyecto ? 'Proyecto' : 'Producto', valor: codigoNombre(nivel) },
       { etiqueta: inversion ? 'AI / Obra' : 'Actividad', valor: codigoNombre(actividad) },
+      { etiqueta: 'Finalidad', valor: codigoNombre(registro.finalidad) },
     ]);
   });
 

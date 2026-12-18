@@ -99,7 +99,7 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
       elegir('actividad', 'rc-act-1');
       const tarjeta = html().querySelector('siaf-summary-card') as HTMLElement;
       expect(tarjeta.textContent).toContain('5003630');
-      expect(tarjeta.textContent).toContain('Desarrollo de acciones de política exterior');
+      expect(tarjeta.textContent).toContain('DESARROLLO DE ACCIONES DE POLÍTICA EXTERIOR');
       expect(boton('Seleccionar actividad').disabled).toBe(true);
       expect(boton('Seleccionar clasificador funcional').disabled).toBe(false);
 
@@ -128,7 +128,7 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
       elegir('actividad', 'rc-act-1');
       expect(pagina.puedeAceptar()).toBe(false);
       elegir('funcional', 'rc-fun-0');
-      expect(html().textContent).toContain('02 Relaciones exteriores');
+      expect(html().textContent).toContain('02 RELACIONES EXTERIORES');
       expect(pagina.puedeAceptar()).toBe(true);
 
       pagina.cambiarSeleccionarFinalidad(true);

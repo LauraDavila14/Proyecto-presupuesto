@@ -615,7 +615,7 @@ export class ClasificadorProgramaticoRequestComponent {
 
   /** Campos de la card del clasificador funcional asignado. */
   camposCardFuncional(item: ItemEstructura): SummaryCardField[] {
-    return COLUMNAS_FUNCIONAL.map((c) => ({ label: c.label, value: item[c.key] }));
+    return COLUMNAS_FUNCIONAL.map((c) => ({ label: c.label, value: item[c.key].toUpperCase() }));
   }
 
   abrirPanel(): void {
@@ -673,7 +673,7 @@ export class ClasificadorProgramaticoRequestComponent {
   /** Campos de la `siaf-summary-card` de un campo elegido: una etiqueta/valor por cada columna de su búsqueda. */
   camposCard(campo: CampoEstructura, item: ItemEstructura): SummaryCardField[] {
     const columnas = CAMPOS_ESTRUCTURA.find((c) => c.campo === campo)!.columnas;
-    return columnas.map((c) => ({ label: c.label, value: item[c.key], widthClass: c.anchoCard }));
+    return columnas.map((c) => ({ label: c.label, value: item[c.key].toUpperCase(), widthClass: c.anchoCard }));
   }
 
   /** Quita la selección de un campo (✕ de la card): reactiva su lupa y le devuelve el foco. */
@@ -808,8 +808,8 @@ export class ClasificadorProgramaticoRequestComponent {
   /** Campos de la card de la actividad o la finalidad elegida: código y nombre. */
   camposCodigoNombre(item: ItemEstructura): SummaryCardField[] {
     return [
-      { label: 'Código', value: item['codigo'], widthClass: 'lg:basis-[96px]' },
-      { label: 'Nombre', value: item['nombre'] },
+      { label: 'Código', value: item['codigo'], widthClass: 'lg:basis-[72px]' },
+      { label: 'Nombre', value: item['nombre'].toUpperCase() },
     ];
   }
 

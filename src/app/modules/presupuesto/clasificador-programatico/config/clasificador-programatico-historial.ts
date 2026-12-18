@@ -1,8 +1,9 @@
-import type { DocumentsRecordsRow, RecordHistory, RecordHistoryEntry } from '../../../../shared/types/documents-records.types';
+import type { DocumentsRecordsRow, RecordHistory, RecordHistoryEntry, RecordHistorySection } from '../../../../shared/types/documents-records.types';
 import { NOMBRE_CATEGORIA } from '../models/cadenas-programaticas.mock';
 import { etiquetaDe } from '../pages/solicitud/ver-clasificador/etiquetas-registro';
 
 const NOMBRE_DOCUMENTO = 'Solicitud de clasificador programático';
+const FECHA_DESDE = '26/08/2025';
 const FECHA_DEMO = '26/10/2025 08:00:59';
 const FECHA_REGISTRO = '26/10/25 08:00:59';
 /** Responsables de demostración: el creador y el aprobador de los usuarios demo (no hay backend). */
@@ -16,45 +17,68 @@ const RESPONSABLES = [
 const campo = (label: string, valor: string) => (valor === '-' ? null : { label, value: valor.toUpperCase() });
 const campos = (lista: ({ label: string; value: string } | null)[]) => lista.filter((c): c is { label: string; value: string } => c !== null);
 
-function movimiento(fila: DocumentsRecordsRow, numero: string, tipo: 'Creación' | 'Modificación'): RecordHistoryEntry {
+function estructura(fila: DocumentsRecordsRow): RecordHistorySection[] {
   const categoria = String(fila['categoria'] ?? '-');
+  return [
+    {
+      title: 'Estructura programática',
+      columns: 1,
+      fields: campos([
+        campo('Categoría presupuestaria', NOMBRE_CATEGORIA[categoria] ? `${categoria} - ${NOMBRE_CATEGORIA[categoria]}` : categoria),
+        campo('Programa presupuestal', etiquetaDe(fila, 'programa')),
+        campo('Producto', etiquetaDe(fila, 'producto')),
+        campo('Actividad', etiquetaDe(fila, 'actividad')),
+      ]),
+    },
+    {
+      title: 'Clasificador funcional',
+      columns: 3,
+      fields: campos([
+        campo('Función', etiquetaDe(fila, 'funcion')),
+        campo('División funcional', etiquetaDe(fila, 'division')),
+        campo('Grupo funcional', etiquetaDe(fila, 'grupoFuncional')),
+      ]),
+    },
+  ];
+}
+
+const VIGENCIA: RecordHistorySection = {
+  title: 'Vigencia',
+  columns: 3,
+  fields: [
+    { label: 'Estado', value: 'SI' },
+    { label: 'Fecha desde', value: FECHA_DESDE },
+    { label: 'Fecha hasta', value: '--/--/----' },
+  ],
+};
+
+/** Procesos de la modificación: resalta los que cambió (Programación y Gestión). */
+const PROCESOS: RecordHistorySection = {
+  title: 'Procesos',
+  columns: 3,
+  perRow: 2,
+  fields: [
+    { label: 'Proceso', value: 'PROGRAMACIÓN' },
+    { label: 'Vigencia en procesos', value: 'NO', highlight: true },
+    { label: 'Proceso', value: 'GESTIÓN' },
+    { label: 'Vigencia en procesos', value: 'SI', highlight: true },
+    { label: 'Proceso', value: 'EVALUACIÓN' },
+    { label: 'Vigencia en procesos', value: 'SI' },
+  ],
+};
+
+function movimiento(fila: DocumentsRecordsRow, numero: string, tipo: 'Creación' | 'Modificación'): RecordHistoryEntry {
+  const modificacion = tipo === 'Modificación';
+  const [programatica, funcional] = estructura(fila);
   return {
+    detailTitle: modificacion ? 'Modificación del clasificador' : 'Registro de clasificador',
     documentNumber: numero,
     recordType: tipo,
     date: FECHA_REGISTRO,
     document: NOMBRE_DOCUMENTO,
     actionType: tipo,
     status: 'Activo',
-    sections: [
-      {
-        title: 'Estructura programática',
-        columns: 1,
-        fields: campos([
-          campo('Categoría presupuestaria', NOMBRE_CATEGORIA[categoria] ? `${categoria} - ${NOMBRE_CATEGORIA[categoria]}` : categoria),
-          campo('Programa presupuestal', etiquetaDe(fila, 'programa')),
-          campo('Producto', etiquetaDe(fila, 'producto')),
-          campo('Actividad', etiquetaDe(fila, 'actividad')),
-        ]),
-      },
-      {
-        title: 'Clasificador funcional',
-        columns: 3,
-        fields: campos([
-          campo('Función', etiquetaDe(fila, 'funcion')),
-          campo('División funcional', etiquetaDe(fila, 'division')),
-          campo('Grupo funcional', etiquetaDe(fila, 'grupoFuncional')),
-        ]),
-      },
-      {
-        title: 'Vigencia',
-        columns: 3,
-        fields: [
-          { label: 'Estado', value: 'SI' },
-          { label: 'Fecha desde', value: '--/--/----', note: 'Será asignada cuando se acepte el requerimiento de solicitud.' },
-          { label: 'Fecha hasta', value: '--/--/----' },
-        ],
-      },
-    ],
+    sections: modificacion ? [programatica, funcional, PROCESOS, VIGENCIA] : [programatica, funcional, VIGENCIA],
     responsibles: RESPONSABLES,
   };
 }
@@ -66,5 +90,5 @@ function movimiento(fila: DocumentsRecordsRow, numero: string, tipo: 'Creación'
 export function historialDelRegistro(fila: DocumentsRecordsRow): RecordHistory {
   const entries = [movimiento(fila, '0001', 'Creación')];
   if (fila['recordId'] === 'reg-1') entries.unshift(movimiento(fila, '0003', 'Modificación'));
-  return { detailTitle: 'Registro de clasificador', entries };
+  return { entries };
 }

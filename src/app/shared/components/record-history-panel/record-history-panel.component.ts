@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, computed, signal } from '@angular/core';
 
-import type { RecordHistory, RecordHistoryEntry } from '../../types/documents-records.types';
+import type { RecordHistory, RecordHistoryEntry, RecordHistoryField, RecordHistorySection } from '../../types/documents-records.types';
 import { ActionTrackerComponent } from '../../ui/action-tracker/action-tracker.component';
 import { FocoDirective } from '../../ui/foco/foco.directive';
 import { IconComponent } from '../../ui/icon/icon.component';
@@ -78,21 +78,32 @@ import { TooltipDirective } from '../../ui/tooltip/tooltip.directive';
 
                   <section class="rounded-siaf-md border border-[var(--sys-color-divider-strong)] bg-surface px-siaf-xl py-siaf-xl">
                     <header class="mb-siaf-xl">
-                      <h2 class="m-0 text-base font-bold uppercase leading-normal tracking-[0.02px] text-text">{{ history?.detailTitle }}</h2>
+                      <h2 class="m-0 text-base font-bold uppercase leading-normal tracking-[0.02px] text-text">{{ e.detailTitle }}</h2>
                     </header>
                     <div class="flex flex-col gap-siaf-xl">
                       @for (seccion of e.sections; track seccion.title) {
                         <section class="flex flex-col gap-siaf-md">
                           <h3 class="m-0 flex min-h-10 items-center text-sm font-bold uppercase leading-normal tracking-[0.02px] text-text">{{ seccion.title }}</h3>
                           <div class="grid gap-x-siaf-xl gap-y-siaf-md" [class.md:grid-cols-2]="seccion.columns === 2" [class.md:grid-cols-3]="seccion.columns === 3">
-                            @for (campo of seccion.fields; track campo.label) {
-                              <div class="flex min-w-0 flex-col gap-siaf-xxs px-siaf-sm">
-                                <span class="text-xs leading-normal text-text-muted">{{ campo.label }}</span>
-                                <span class="text-sm leading-normal text-text">{{ campo.value }}</span>
-                                @if (campo.note) {
-                                  <span class="text-xs leading-normal text-text-muted">{{ campo.note }}</span>
+                            @for (celda of celdas(seccion); track $index) {
+                              @if (celda) {
+                                @if (celda.highlight) {
+                                  <div class="relative flex min-w-0 flex-col rounded-siaf-md bg-[var(--sys-color-bg-states-light-selected)] px-siaf-sm pb-siaf-xs pt-siaf-sm">
+                                    <span class="absolute -top-2 left-siaf-sm bg-surface px-1 text-xs leading-normal text-text-muted">{{ celda.label }}</span>
+                                    <span class="text-sm leading-normal text-text">{{ celda.value }}</span>
+                                  </div>
+                                } @else {
+                                  <div class="flex min-w-0 flex-col gap-siaf-xxs px-siaf-sm">
+                                    <span class="text-xs leading-normal text-text-muted">{{ celda.label }}</span>
+                                    <span class="text-sm leading-normal text-text">{{ celda.value }}</span>
+                                    @if (celda.note) {
+                                      <span class="text-xs leading-normal text-text-muted">{{ celda.note }}</span>
+                                    }
+                                  </div>
                                 }
-                              </div>
+                              } @else {
+                                <div class="hidden md:block" aria-hidden="true"></div>
+                              }
                             }
                           </div>
                         </section>
@@ -145,6 +156,16 @@ export class RecordHistoryPanelComponent implements OnChanges {
       ],
     })),
   );
+
+  /** Datos de una sección en su grilla; con `perRow`, tras cada fila de datos se rellenan las columnas libres. */
+  celdas(seccion: RecordHistorySection): (RecordHistoryField | null)[] {
+    const porFila = seccion.perRow;
+    if (!porFila || porFila >= seccion.columns) return seccion.fields;
+    return seccion.fields.flatMap((campo, i) => {
+      const relleno = (i + 1) % porFila === 0 ? Array<null>(seccion.columns - porFila).fill(null) : [];
+      return [campo, ...relleno];
+    });
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['open']) this.anim.actualizar(this.open);

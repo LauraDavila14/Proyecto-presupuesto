@@ -71,14 +71,22 @@ export type DocumentsQuery = {
   limit: number;
 };
 
-/** Un dato del detalle de un movimiento del historial de un registro; `note` va debajo del valor. */
-export type RecordHistoryField = { label: string; value: string; note?: string };
+/**
+ * Un dato del detalle de un movimiento del historial de un registro; `note` va debajo del valor y `highlight` lo
+ * resalta en una caja (p. ej. lo que cambió la modificación).
+ */
+export type RecordHistoryField = { label: string; value: string; note?: string; highlight?: boolean };
 
-/** Bloque del detalle (p. ej. «Estructura programática»): sus datos en `columns` columnas. */
-export type RecordHistorySection = { title: string; columns: 1 | 2 | 3; fields: RecordHistoryField[] };
+/**
+ * Bloque del detalle (p. ej. «Estructura programática»): sus datos en `columns` columnas. Con `perRow` cada fila lleva
+ * solo esa cantidad de datos y deja libres las columnas que sobran (p. ej. pares «Proceso» y «Vigencia» en 3 columnas).
+ */
+export type RecordHistorySection = { title: string; columns: 1 | 2 | 3; perRow?: number; fields: RecordHistoryField[] };
 
 /** Un movimiento del registro (su creación o una modificación): su tarjeta, su cabecera y su detalle. */
 export type RecordHistoryEntry = {
+  /** Título de la tarjeta de detalle (p. ej. «Registro de clasificador» o «Modificación del clasificador»). */
+  detailTitle: string;
   documentNumber: string;
   recordType: string;
   date: string;
@@ -92,8 +100,6 @@ export type RecordHistoryEntry = {
 
 /** Historial de un registro para `siaf-record-history-panel`: del movimiento más reciente al más antiguo. */
 export type RecordHistory = {
-  /** Título de la tarjeta de detalle (p. ej. «Registro de clasificador»). */
-  detailTitle: string;
   entries: RecordHistoryEntry[];
 };
 

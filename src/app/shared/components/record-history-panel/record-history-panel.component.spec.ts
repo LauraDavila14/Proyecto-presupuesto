@@ -4,6 +4,7 @@ import type { RecordHistory } from '../../types/documents-records.types';
 import { RecordHistoryPanelComponent } from './record-history-panel.component';
 
 const entrada = (numero: string, tipo: string) => ({
+  detailTitle: tipo === 'Creación' ? 'Registro de ejemplo' : 'Modificación de ejemplo',
   documentNumber: numero,
   recordType: tipo,
   date: '26/10/25 08:00:59',
@@ -14,7 +15,7 @@ const entrada = (numero: string, tipo: string) => ({
   responsibles: [{ label: 'Elaborado por', actionBy: 'ANA', date: '26/10/2025' }],
 });
 
-const HISTORIAL: RecordHistory = { detailTitle: 'Registro de ejemplo', entries: [entrada('0003', 'Modificación'), entrada('0001', 'Creación')] };
+const HISTORIAL: RecordHistory = { entries: [entrada('0003', 'Modificación'), entrada('0001', 'Creación')] };
 
 describe('RecordHistoryPanelComponent', () => {
   let fixture: ComponentFixture<RecordHistoryPanelComponent>;
@@ -41,7 +42,15 @@ describe('RecordHistoryPanelComponent', () => {
     fixture.componentInstance.elegido.set(1);
     fixture.detectChanges();
     expect(texto()).toContain('COD-0003');
+    expect(texto()).toContain('Modificación de ejemplo');
     expect(texto()).toContain('Elaborado por');
+  });
+
+  it('`celdas` rellena las columnas libres de cada fila con `perRow`', () => {
+    const campo = (n: number) => ({ label: `L${n}`, value: `V${n}` });
+    const celdas = fixture.componentInstance.celdas({ title: 'T', columns: 3, perRow: 2, fields: [campo(1), campo(2), campo(3), campo(4)] });
+    expect(celdas.map((c) => c?.label ?? null)).toEqual(['L1', 'L2', null, 'L3', 'L4', null]);
+    expect(fixture.componentInstance.celdas({ title: 'T', columns: 3, fields: [campo(1)] }).length).toBe(1);
   });
 
   it('la X emite `closed`', () => {

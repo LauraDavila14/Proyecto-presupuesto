@@ -118,12 +118,11 @@ export class EjemplosTrazabilidadComponent {
 
   readonly panel = signal<'documento' | 'cuenta' | 'asiento' | 'registro' | null>(null);
   readonly historialRegistro: RecordHistory = {
-    detailTitle: 'Registro de ejemplo',
     entries: [
-      { documentNumber: '0002', recordType: 'Modificación', date: '20/02/26 09:30:00', document: 'Solicitud de ejemplo', actionType: 'Modificación', status: 'Activo',
-        sections: [{ title: 'Datos', columns: 2, fields: [{ label: 'Código', value: '000001' }, { label: 'Nombre', value: 'REGISTRO DE EJEMPLO' }] }],
+      { detailTitle: 'Modificación del registro de ejemplo', documentNumber: '0002', recordType: 'Modificación', date: '20/02/26 09:30:00', document: 'Solicitud de ejemplo', actionType: 'Modificación', status: 'Activo',
+        sections: [{ title: 'Datos', columns: 2, fields: [{ label: 'Código', value: '000001' }, { label: 'Nombre', value: 'REGISTRO DE EJEMPLO', highlight: true }] }],
         responsibles: [{ label: 'Elaborado por', actionBy: 'JUAN CARLOS PÉREZ', date: '20/02/2026 09:30' }, { label: 'Verificado por', actionBy: 'JUAN CARLOS PÉREZ', date: '20/02/2026 09:45' }, { label: 'Aprobado por', actionBy: 'MARÍA LÓPEZ', date: '20/02/2026 10:00' }] },
-      { documentNumber: '0001', recordType: 'Creación', date: '15/01/26 10:00:00', document: 'Solicitud de ejemplo', actionType: 'Creación', status: 'Activo',
+      { detailTitle: 'Registro de ejemplo', documentNumber: '0001', recordType: 'Creación', date: '15/01/26 10:00:00', document: 'Solicitud de ejemplo', actionType: 'Creación', status: 'Activo',
         sections: [{ title: 'Datos', columns: 2, fields: [{ label: 'Código', value: '000001' }, { label: 'Nombre', value: 'REGISTRO DE EJEMPLO' }] }],
         responsibles: [{ label: 'Elaborado por', actionBy: 'JUAN CARLOS PÉREZ', date: '15/01/2026 10:00' }, { label: 'Verificado por', actionBy: 'JUAN CARLOS PÉREZ', date: '15/01/2026 10:15' }, { label: 'Aprobado por', actionBy: 'MARÍA LÓPEZ', date: '15/01/2026 10:30' }] },
     ],

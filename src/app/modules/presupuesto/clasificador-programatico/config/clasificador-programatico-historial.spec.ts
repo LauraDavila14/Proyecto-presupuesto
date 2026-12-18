@@ -20,7 +20,19 @@ describe('historialDelRegistro', () => {
     expect(estructura.map((f) => f.label)).toEqual(['Categoría presupuestaria', 'Programa presupuestal', 'Producto', 'Actividad']);
     expect(estructura[1].value).toMatch(/^0062 [A-ZÁÉÍÓÚÑ]/);
     const vigencia = sections.find((s) => s.title === 'Vigencia')!.fields;
-    expect(vigencia.map((f) => f.value)).toEqual(['SI', '--/--/----', '--/--/----']);
+    expect(vigencia.map((f) => f.value)).toEqual(['SI', '26/08/2025', '--/--/----']);
+    expect(vigencia.some((f) => f.note)).toBe(false);
+  });
+
+  it('la Modificación se titula «Modificación del clasificador» y suma la sección Procesos con lo que cambió resaltado', () => {
+    const [modificacion, creacion] = historialDelRegistro(filas[0]).entries;
+    expect(modificacion.detailTitle).toBe('Modificación del clasificador');
+    expect(creacion.detailTitle).toBe('Registro de clasificador');
+    expect(creacion.sections.some((s) => s.title === 'Procesos')).toBe(false);
+    expect(modificacion.sections.map((s) => s.title)).toEqual(['Estructura programática', 'Clasificador funcional', 'Procesos', 'Vigencia']);
+    const procesos = modificacion.sections.find((s) => s.title === 'Procesos')!.fields;
+    expect(procesos.map((f) => f.value)).toEqual(['PROGRAMACIÓN', 'NO', 'GESTIÓN', 'SI', 'EVALUACIÓN', 'SI']);
+    expect(procesos.filter((f) => f.highlight).map((f) => f.value)).toEqual(['NO', 'SI']);
   });
 
   it('un registro sin programa no muestra ese campo', () => {

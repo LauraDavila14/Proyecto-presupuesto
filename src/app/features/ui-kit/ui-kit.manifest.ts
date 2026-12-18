@@ -9667,6 +9667,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "dialog"
       ],
       "atributos": [
+        "aria-hidden",
         "aria-label",
         "aria-labelledby",
         "aria-modal"
@@ -9675,6 +9676,12 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "tokens": [
       {
         "token": "--sys-color-bg-states-light-pressed",
+        "via": [
+          "var()"
+        ]
+      },
+      {
+        "token": "--sys-color-bg-states-light-selected",
         "via": [
           "var()"
         ]
@@ -9730,6 +9737,8 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "token": "--sys-gap-base-sm",
         "via": [
           "gap-siaf-sm",
+          "left-siaf-sm",
+          "pt-siaf-sm",
           "px-siaf-sm"
         ]
       },
@@ -9747,7 +9756,8 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "token": "--sys-gap-base-xs",
         "via": [
           "gap-siaf-xs",
-          "mt-siaf-xs"
+          "mt-siaf-xs",
+          "pb-siaf-xs"
         ]
       },
       {

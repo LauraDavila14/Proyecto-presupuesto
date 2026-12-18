@@ -20,7 +20,7 @@ const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${it
 /**
  * Detalle de un registro de clasificador (nodo de Figma «Detalle de registro de clasificador»): página de solo lectura
  * con su estructura programática, clasificador funcional y vigencia, que se abre al elegir una fila de la tabla de
- * registros. Los campos sin dato no se muestran (ni la sección que se queda sin campos); Estado y las fechas de la
+ * registros. Las etiquetas van en gris y los valores en mayúsculas (se convierten al mostrarlos). Los campos sin dato no se muestran (ni la sección que se queda sin campos); Estado y las fechas de la
  * vigencia sí, porque el diseño las muestra aunque aún no tengan valor. La flecha de la cabecera emite `returned`.
  */
 @Component({
@@ -37,14 +37,14 @@ const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${it
       [showButtonGroup]="false"
       (returned)="returned.emit()"
     >
-      <section class="flex flex-col gap-siaf-lg rounded-siaf-md bg-surface p-siaf-lg">
+      <section class="flex flex-col gap-siaf-xl rounded-siaf-md bg-surface p-siaf-lg">
         <div class="flex flex-col gap-siaf-md">
           <h2 class="m-0 text-sm font-bold uppercase text-text">Estructura programática</h2>
-          <dl class="m-0 flex flex-col gap-siaf-md pl-siaf-sm">
+          <dl class="m-0 flex flex-col gap-siaf-md px-siaf-sm">
             @for (campo of estructura(); track campo.etiqueta) {
               <div class="flex flex-col gap-1">
-                <dt class="text-xs uppercase text-[var(--sys-color-text-neutral-low)]">{{ campo.etiqueta }}</dt>
-                <dd class="m-0 text-sm text-text">{{ campo.valor }}</dd>
+                <dt class="text-xs leading-normal text-text-muted">{{ campo.etiqueta }}</dt>
+                <dd class="m-0 text-sm uppercase leading-normal text-text">{{ campo.valor }}</dd>
               </div>
             }
           </dl>
@@ -53,11 +53,11 @@ const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${it
         @if (funcional().length > 0) {
           <div class="flex flex-col gap-siaf-md">
             <h2 class="m-0 text-sm font-bold uppercase text-text">Clasificador funcional</h2>
-            <dl class="m-0 grid gap-siaf-md pl-siaf-sm md:grid-cols-3">
+            <dl class="m-0 grid gap-siaf-md px-siaf-sm md:grid-cols-3">
               @for (campo of funcional(); track campo.etiqueta) {
                 <div class="flex flex-col gap-1">
-                  <dt class="text-xs uppercase text-[var(--sys-color-text-neutral-low)]">{{ campo.etiqueta }}</dt>
-                  <dd class="m-0 text-sm text-text">{{ campo.valor }}</dd>
+                  <dt class="text-xs leading-normal text-text-muted">{{ campo.etiqueta }}</dt>
+                  <dd class="m-0 text-sm uppercase leading-normal text-text">{{ campo.valor }}</dd>
                 </div>
               }
             </dl>
@@ -66,19 +66,19 @@ const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${it
 
         <div class="flex flex-col gap-siaf-md">
           <h2 class="m-0 text-sm font-bold uppercase text-text">Vigencia</h2>
-          <dl class="m-0 grid gap-siaf-md pl-siaf-sm md:grid-cols-3">
+          <dl class="m-0 grid gap-siaf-md px-siaf-sm md:grid-cols-3">
             <div class="flex flex-col gap-1">
-              <dt class="text-xs uppercase text-[var(--sys-color-text-neutral-low)]">Estado</dt>
-              <dd class="m-0 text-sm text-text">Si</dd>
+              <dt class="text-xs leading-normal text-text-muted">Estado</dt>
+              <dd class="m-0 text-sm leading-normal text-text">SI</dd>
             </div>
             <div class="flex flex-col gap-1">
-              <dt class="text-xs uppercase text-[var(--sys-color-text-neutral-low)]">Fecha desde</dt>
-              <dd class="m-0 text-sm text-text">--/--/----</dd>
-              <span class="text-xs text-[var(--sys-color-text-neutral-low)]">Será asignada cuando se acepte el requerimiento de solicitud.</span>
+              <dt class="text-xs leading-normal text-text-muted">Fecha desde</dt>
+              <dd class="m-0 text-sm leading-normal text-text">--/--/----</dd>
+              <span class="text-xs leading-normal text-text-muted">Será asignada cuando se acepte el requerimiento de solicitud.</span>
             </div>
             <div class="flex flex-col gap-1">
-              <dt class="text-xs uppercase text-[var(--sys-color-text-neutral-low)]">Fecha hasta</dt>
-              <dd class="m-0 text-sm text-text">--/--/----</dd>
+              <dt class="text-xs leading-normal text-text-muted">Fecha hasta</dt>
+              <dd class="m-0 text-sm leading-normal text-text">--/--/----</dd>
             </div>
           </dl>
         </div>

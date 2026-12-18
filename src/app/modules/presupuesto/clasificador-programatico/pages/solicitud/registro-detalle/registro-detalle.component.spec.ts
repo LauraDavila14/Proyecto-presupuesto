@@ -85,6 +85,18 @@ describe('RegistroDetalleComponent', () => {
     expect(texto).toContain('Fecha desde');
   });
 
+  it('etiquetas en gris sin mayúsculas, valores en mayúsculas y Estado «SI»', () => {
+    abrir(registroPp);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const etiquetas = Array.from(el.querySelectorAll('dt'));
+    expect(etiquetas.length).toBeGreaterThan(0);
+    expect(etiquetas.every((dt) => !dt.classList.contains('uppercase') && dt.classList.contains('text-text-muted'))).toBeTrue();
+    const valores = Array.from(el.querySelectorAll('dd'));
+    expect(valores.filter((dd) => dd.classList.contains('uppercase')).length).toBe(detalle.estructura().length + detalle.funcional().length);
+    expect(valores.some((dd) => dd.textContent?.trim() === 'SI')).toBeTrue();
+  });
+
   it('sin clasificador funcional no muestra esa sección', () => {
     abrir({ ...registroPp, estructura: { ...registroPp.estructura, funcional: { id: 'f' } } });
     expect(detalle.funcional()).toEqual([]);

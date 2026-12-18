@@ -12,6 +12,7 @@ import { SolicitudePageLayoutComponent } from '../../../../../shared/components/
 import { AlertComponent } from '../../../../../shared/ui/alert/alert.component';
 import { ButtonComponent } from '../../../../../shared/ui/button/button.component';
 import { IconComponent } from '../../../../../shared/ui/icon/icon.component';
+import { SwitchComponent } from '../../../../../shared/ui/switch/switch.component';
 import { TooltipDirective } from '../../../../../shared/ui/tooltip/tooltip.directive';
 import { CheckboxComponent } from '../../../../../shared/ui/checkbox/checkbox.component';
 import { DateTimePickerComponent } from '../../../../../shared/ui/date-time-picker/date-time-picker.component';
@@ -106,6 +107,7 @@ function formatearFechaApertura(fecha: Date): string {
     AlertComponent,
     ButtonComponent,
     IconComponent,
+    SwitchComponent,
     TooltipDirective,
     VerClasificadorPanelComponent,
     CheckboxComponent,
@@ -293,6 +295,10 @@ export class ClasificadorProgramaticoRequestComponent {
     { label: 'Desde cadenas predeterminadas', value: 'predeterminadas' },
   ];
   readonly criterio = signal('buscar');
+  /** APNOP con el criterio «Registrar cadena» (Figma 2579:118816): muestra «Registrar cadena» en lugar de «Seleccionar cadenas». */
+  readonly registrandoCadena = computed(() => this.categoria() === 'APNOP' && this.criterio() === 'registrar');
+  /** Interruptor «¿Registrar finalidad?» de «Registrar cadena»: se enciende y apaga, sin campos hasta tener su diseño. */
+  readonly registrarFinalidad = signal(false);
 
   // «Buscar cadena»: panel «Seleccionar cadena» (nodos de Figma 2009:315630 y 1865:311851), con PP, AC y APNOP. Aceptar lo
   // cierra y deja las cadenas marcadas en una tabla dentro del bloque (nodo de Figma 1769:174293).
@@ -525,6 +531,8 @@ export class ClasificadorProgramaticoRequestComponent {
    */
   readonly puedeAceptar = computed(() => {
     if (!this.mostrarEstructura()) return false;
+    // «Registrar cadena» (APNOP) aún no registra nada: sin diseño de su panel, Aceptar queda deshabilitado.
+    if (this.registrandoCadena()) return false;
     // PP, AC y APNOP: se activa con al menos una cadena elegida (Figma 1769:174293).
     if (this.usaCadenas()) return this.cadenasElegidas().length > 0 && !this.hayCadenasMarcadas();
     const sel = this.seleccion();

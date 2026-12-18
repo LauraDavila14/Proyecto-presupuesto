@@ -62,6 +62,31 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
     expect(pagina.criterio()).toBe('buscar');
   });
 
+  it('APNOP con «Registrar cadena» muestra Actividad, el interruptor de finalidad y el clasificador funcional, con Aceptar deshabilitado', () => {
+    const html = () => fixture.nativeElement as HTMLElement;
+    const titulos = () => Array.from(html().querySelectorAll('h3')).map((h) => h.textContent?.trim());
+    pagina.cambiarCategoria('APNOP');
+    pagina.elegirCadenas(CADENAS_PP.slice(0, 1));
+    expect(pagina.puedeAceptar()).toBe(true);
+
+    pagina.criterio.set('registrar');
+    fixture.detectChanges();
+    expect(titulos()).toContain('Registrar cadena');
+    expect(titulos()).toContain('Clasificador funcional');
+    expect(titulos()).not.toContain('Seleccionar cadenas');
+    expect(html().querySelector('h4')?.textContent?.trim()).toBe('Actividad');
+    expect(html().textContent).toContain('No se ha seleccionado ningún tipo. Haga clic en el botón para realizar una selección.');
+    expect(html().textContent).toContain('¿Registrar finalidad?');
+    expect(pagina.registrarFinalidad()).toBe(false);
+    expect(pagina.puedeAceptar()).toBe(false);
+
+    pagina.criterio.set('buscar');
+    fixture.detectChanges();
+    expect(titulos()).toContain('Seleccionar cadenas');
+    expect(titulos()).not.toContain('Registrar cadena');
+    expect(pagina.puedeAceptar()).toBe(true);
+  });
+
   it('la unidad ejecutora es la del Ministerio de Relaciones Exteriores', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('111110008001 MINISTERIO DE RELACIONES EXTERIORES - SECRETARÍA GENERAL');
   });

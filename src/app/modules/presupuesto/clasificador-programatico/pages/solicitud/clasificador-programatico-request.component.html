@@ -108,19 +108,45 @@
               </div>
             }
 
-            <div class="flex flex-col gap-siaf-lg">
-              <div class="flex items-center justify-between gap-siaf-md">
-                <h3 class="m-0 text-sm font-bold uppercase text-text">{{ tituloCadenas() }}</h3>
-                <siaf-button variant="filled" icon="search" [iconOnly]="true" [ariaLabel]="tituloCadenas()" [disabled]="hayCadenasMarcadas()" (click)="abrirCadenas()" />
-              </div>
-              @if (cadenasElegidas().length > 0) {
-                <siaf-cadenas-elegidas [cadenas]="cadenasElegidas()" [marcadas]="cadenasMarcadas()" (marcadasChange)="cadenasMarcadas.set($event)" (borrar)="borrarCadenasMarcadas()" />
-              } @else {
-                <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
-                  <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ninguna cadena predeterminada. Haga clic en el botón para realizar una selección.</p>
+            @if (registrandoCadena()) {
+              <div class="flex flex-col gap-siaf-lg">
+                <h3 class="m-0 text-sm font-bold uppercase text-text">Registrar cadena</h3>
+                <div class="flex flex-col gap-siaf-md">
+                  <div class="flex items-center justify-between gap-siaf-md">
+                    <h4 class="m-0 text-sm font-bold text-text">Actividad</h4>
+                    <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Seleccionar actividad" />
+                  </div>
+                  <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
+                    <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ningún tipo. Haga clic en el botón para realizar una selección.</p>
+                  </div>
+                  <div class="flex items-center gap-siaf-sm">
+                    <span class="text-sm text-text">¿Registrar finalidad?</span>
+                    <siaf-switch ariaLabel="¿Registrar finalidad?" [checked]="registrarFinalidad()" (checkedChange)="registrarFinalidad.set($event)" />
+                  </div>
                 </div>
-              }
-            </div>
+              </div>
+
+              <div class="flex flex-col gap-siaf-md">
+                <h3 class="m-0 text-sm font-bold uppercase text-text">Clasificador funcional</h3>
+                <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
+                  <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ningún tipo.</p>
+                </div>
+              </div>
+            } @else {
+              <div class="flex flex-col gap-siaf-lg">
+                <div class="flex items-center justify-between gap-siaf-md">
+                  <h3 class="m-0 text-sm font-bold uppercase text-text">{{ tituloCadenas() }}</h3>
+                  <siaf-button variant="filled" icon="search" [iconOnly]="true" [ariaLabel]="tituloCadenas()" [disabled]="hayCadenasMarcadas()" (click)="abrirCadenas()" />
+                </div>
+                @if (cadenasElegidas().length > 0) {
+                  <siaf-cadenas-elegidas [cadenas]="cadenasElegidas()" [marcadas]="cadenasMarcadas()" (marcadasChange)="cadenasMarcadas.set($event)" (borrar)="borrarCadenasMarcadas()" />
+                } @else {
+                  <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
+                    <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ninguna cadena predeterminada. Haga clic en el botón para realizar una selección.</p>
+                  </div>
+                }
+              </div>
+            }
 
             <div class="flex flex-col gap-siaf-sm">
               <h3 class="m-0 text-sm font-bold uppercase text-text">Vigencia</h3>

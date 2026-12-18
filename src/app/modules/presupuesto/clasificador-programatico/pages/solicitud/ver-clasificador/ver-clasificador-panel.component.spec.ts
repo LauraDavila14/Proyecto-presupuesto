@@ -61,15 +61,9 @@ describe('VerClasificadorPanelComponent', () => {
     expect(panel.filasPagina().length).toBe(4);
   });
 
-  it('las casillas marcan solo mientras el panel está abierto: al reabrirlo empieza sin marcas', () => {
-    panel.marcar({ row: VER_CLASIFICADOR_FILAS[0], selected: true });
-    expect(panel.filasPagina()[0]['selected']).toBeTrue();
-
-    fixture.componentRef.setInput('open', false);
+  it('la tabla no lleva casillas de selección', () => {
     fixture.detectChanges();
-    fixture.componentRef.setInput('open', true);
-    fixture.detectChanges();
-    expect(panel.filasPagina()[0]['selected']).toBeFalse();
+    expect((fixture.nativeElement as HTMLElement).querySelector('table input[type="checkbox"]')).toBeNull();
   });
 
   describe('panel «Filtros»', () => {

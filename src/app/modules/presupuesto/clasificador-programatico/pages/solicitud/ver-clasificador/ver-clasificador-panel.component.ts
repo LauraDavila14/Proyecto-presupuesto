@@ -5,7 +5,6 @@ import { PaginationComponent } from '../../../../../../shared/components/paginat
 import type { DocumentsRecordsRow } from '../../../../../../shared/types/documents-records.types';
 import { ButtonComponent } from '../../../../../../shared/ui/button/button.component';
 import {
-  DocumentsRecordsSelectionChange,
   DocumentsRecordsTableComponent,
 } from '../../../../../../shared/ui/documents-records-table/documents-records-table.component';
 import { SidePanelComponent } from '../../../../../../shared/ui/side-panel/side-panel.component';
@@ -41,7 +40,7 @@ type Filtros = Record<string, string[]>;
 /**
  * Panel «Ver clasificador programático» de la solicitud (Figma 2579:116032): consulta de los registros del
  * clasificador aprobados en el SIAF-RP, sin salir de la solicitud. Lleva buscador con el ícono de filtros, la tabla
- * con cabecera agrupada (estructura programática, clasificador funcional y vigencia), casillas que solo marcan y la
+ * con cabecera agrupada (estructura programática, clasificador funcional y vigencia), y la
  * paginación con «Filas por página». La flecha ← del encabezado cierra el panel y deja la solicitud como estaba.
  *
  * El ícono de filtros abre a la derecha el panel «Filtros» (Figma 2579:116898) con catorce desplegables de selección
@@ -103,12 +102,10 @@ type Filtros = Record<string, string[]>;
           activeTab="records"
           [columns]="columnas"
           [rows]="filasPagina()"
-          [selectable]="true"
           [historial]="false"
           [mayusculas]="true"
           recordTrackKey="recordId"
           minWidthClass="min-w-[1250px]"
-          (selectionChanged)="marcar($event)"
         />
 
         <siaf-pagination
@@ -155,7 +152,7 @@ export class VerClasificadorPanelComponent {
 
   private abierto = false;
 
-  /** Cada vez que se abre empieza de cero: sin texto, en la primera página, sin marcas y sin filtros. */
+  /** Cada vez que se abre empieza de cero: sin texto, en la primera página y sin filtros. */
   @Input() set open(valor: boolean) {
     if (valor && !this.abierto) this.reiniciar();
     this.abierto = valor;
@@ -169,7 +166,6 @@ export class VerClasificadorPanelComponent {
   readonly busqueda = signal('');
   readonly pagina = signal(1);
   readonly filasPorPagina = signal(25);
-  private readonly marcadas = signal<Set<string>>(new Set());
 
   // Filtros: lo aplicado a la tabla y el borrador que se edita en el panel «Filtros» hasta pulsar Aplicar.
   readonly filtrosAbiertos = signal(false);
@@ -186,12 +182,11 @@ export class VerClasificadorPanelComponent {
   private readonly filtradas = computed<DocumentsRecordsRow[]>(() => {
     const texto = this.busqueda().trim().toLowerCase();
     const filtros = this.aplicados();
-    const marcadas = this.marcadas();
     return VER_CLASIFICADOR_FILAS.filter(
       (fila) =>
         CAMPOS_FILTRO.every(({ clave }) => !filtros[clave]?.length || filtros[clave].includes(etiquetaDe(fila, clave))) &&
         (!texto || this.columnas.some((c) => String(fila[c.key] ?? '').toLowerCase().includes(texto))),
-    ).map((fila) => ({ ...fila, selected: marcadas.has(String(fila['recordId'])) }));
+    );
   });
 
   readonly totalFilas = computed(() => this.filtradas().length);
@@ -226,21 +221,12 @@ export class VerClasificadorPanelComponent {
     this.filtrosAbiertos.set(false);
   }
 
-  /** Quita todos los filtros. El buscador y las marcas no cambian. */
+  /** Quita todos los filtros. El buscador no cambia. */
   borrarFiltros(): void {
     this.aplicados.set({});
     this.borrador.set({});
     this.filtrosVisibles.set(false);
     this.pagina.set(1);
-  }
-
-  marcar({ row, selected }: DocumentsRecordsSelectionChange): void {
-    this.marcadas.update((actuales) => {
-      const siguientes = new Set(actuales);
-      if (selected) siguientes.add(String(row['recordId']));
-      else siguientes.delete(String(row['recordId']));
-      return siguientes;
-    });
   }
 
   cambiarPagina(delta: number): void {
@@ -261,7 +247,6 @@ export class VerClasificadorPanelComponent {
     this.busqueda.set('');
     this.pagina.set(1);
     this.filasPorPagina.set(25);
-    this.marcadas.set(new Set());
     this.filtrosAbiertos.set(false);
     this.filtrosVisibles.set(false);
     this.aplicados.set({});

@@ -173,7 +173,7 @@ interface FiltrosCadena {
  * Con PP ofrece los tipos Producto predeterminado e Inversión; con AC y APNOP, Actividad predeterminada e Inversión. Las
  * columnas, los filtros y el detalle cambian según la categoría y el tipo (AC y APNOP no llevan Programa).
  *
- * El «Tipo de cadena» (Producto o Actividad predeterminada, o Proyecto) son radios del cuerpo y cambian la tabla al instante.
+ * Los radios del tipo de cadena (Producto o Actividad predeterminada, o Proyecto) van solos al inicio del cuerpo, sin texto visible (el grupo se llama «Tipo de cadena» para los lectores de pantalla), y cambian la tabla al instante.
  * El ícono de filtros abre a la derecha el panel «Filtros» (desplegables con «código + nombre»); Aplicar filtra la tabla. Filtros y
  * detalle comparten ese lugar. Emite `confirmed` con las cadenas marcadas.
  */
@@ -199,8 +199,7 @@ interface FiltrosCadena {
     >
       <div class="flex min-h-full">
         <div class="flex min-w-0 flex-1 flex-col gap-siaf-md" [class.pr-siaf-md]="!!detalle()">
-          <div class="flex flex-wrap items-center gap-siaf-md" role="group" aria-labelledby="cadena-tipo-etiqueta">
-            <span id="cadena-tipo-etiqueta" class="text-sm font-medium text-[var(--sys-color-text-neutral-low)]">Tipo de cadena</span>
+          <div class="flex flex-wrap items-center gap-siaf-md" role="group" aria-label="Tipo de cadena">
             <siaf-radio-group name="cadena-tipo" [inline]="true" [options]="opcionesTipo()" [value]="aplicados().tipo" (valueChange)="cambiarTipo($any($event))" />
           </div>
 

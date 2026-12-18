@@ -62,10 +62,11 @@ describe('CadenaSearchPanelComponent', () => {
     expect(etiquetas).not.toContain('Producto');
   });
 
-  it('muestra «Tipo de cadena» y «Detalle de cadena de…» en el cuerpo, y el tipo cambia la tabla sin filtros ni búsqueda', () => {
+  it('muestra los radios del tipo sin el texto «Tipo de cadena» y «Detalle de cadena de…» en el cuerpo, y el tipo cambia la tabla sin filtros ni búsqueda', () => {
     fixture.detectChanges();
     const html = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(html).toContain('Tipo de cadena');
+    expect(html).not.toContain('Tipo de cadena');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="group"][aria-label="Tipo de cadena"]')).not.toBeNull();
     expect(html).toContain('Detalle de cadena de producto predeterminado');
     expect(panel.opcionesTipo().map((o) => o.label)).toEqual(['Producto predeterminado', 'Proyecto']);
     expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Programa', 'Producto', 'Actividad']);

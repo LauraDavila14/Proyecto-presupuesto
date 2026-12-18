@@ -401,6 +401,30 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
       expect(texto).not.toContain('Verificar y enviar');
     });
 
+    it('Eliminar una solicitud elaborada abre el modal y, al aceptar, la deja en pantalla como Eliminado', () => {
+      pagina.onConfirmarGrabar();
+      fixture.detectChanges();
+      expect(pagina.headerState()).toBe('elaborated');
+      const texto = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(texto()).toContain('Eliminar');
+      expect(texto()).toContain('Editar');
+      expect(texto()).toContain('Verificar y enviar');
+
+      pagina.modalEliminar.set(true);
+      fixture.detectChanges();
+      expect(texto()).toContain('¿Eliminar solicitud?');
+
+      pagina.onConfirmarEliminar();
+      fixture.detectChanges();
+      expect(pagina.regresar).not.toHaveBeenCalled();
+      expect(pagina.headerState()).toBe('deleted');
+      expect(solicitudes.solicitudes()[0].estado).toBe('Eliminado');
+      expect(solicitudes.papeleraCount()).toBe(1);
+      expect(texto()).toContain('Eliminado');
+      expect(texto()).not.toContain('Verificar y enviar');
+      expect(texto()).not.toContain('Editar');
+    });
+
     it('Verificar y enviar la pasa a Verificada y Eliminar, a la Papelera', () => {
       pagina.onConfirmarGrabar();
       pagina.onConfirmarVerificar();

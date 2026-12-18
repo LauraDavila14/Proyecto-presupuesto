@@ -8,7 +8,7 @@
     [state]="headerState()"
     [heading]="heading"
     secondaryText="Creación"
-    [showReturn]="false"
+    [showReturn]="eliminado()"
     [cancelDisabled]="agregando()"
     [saveDisabled]="saveDisabled() || agregando()"
     [verifyDisabled]="verifyDisabled() || agregando()"
@@ -20,7 +20,7 @@
     (verified)="modalVerificar.set(true)"
     (deleted)="modalEliminar.set(true)"
   >
-    @if (esCreacion && avisoCreacionVisible() && !verificado()) {
+    @if (esCreacion && avisoCreacionVisible() && !verificado() && !eliminado()) {
       <siaf-alert
         tone="info"
         [title]="esPrimeraCreacion ? 'Apertura del clasificador programático' : 'Administración del clasificador'"
@@ -37,7 +37,7 @@
     <section class="grid gap-siaf-md" [class.lg:grid-cols-[1fr_360px]]="elaborado()">
       <siaf-solicitude-info-card [fields]="camposEntidad()" [captureOpenDate]="true" />
       @if (elaborado()) {
-        <siaf-document-summary-card [documentNumber]="numeroDocumento()" [status]="verificado() ? 'Verificado' : 'Elaborado'" />
+        <siaf-document-summary-card [documentNumber]="numeroDocumento()" [status]="eliminado() ? 'Eliminado' : verificado() ? 'Verificado' : 'Elaborado'" />
       }
     </section>
 

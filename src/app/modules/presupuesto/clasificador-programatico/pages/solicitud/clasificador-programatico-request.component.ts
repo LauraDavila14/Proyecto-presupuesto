@@ -185,10 +185,12 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly fechaElaboracion = signal('');
   /** «Verificar y enviar» confirmado: la solicitud sigue abierta en solo lectura, sin acciones, con «Verificado por». */
   readonly verificado = signal(false);
+  /** La solicitud elaborada se eliminó: queda en pantalla, de solo lectura y con el estado «Eliminado». */
+  readonly eliminado = signal(false);
   readonly verificadoPor = signal('');
   readonly fechaVerificacion = signal('');
   readonly headerState = computed<SolicitudeHeaderState>(() =>
-    this.verificado() ? 'verified' : this.elaborado() ? 'elaborated' : this.enEdicion() ? 'edit' : 'new',
+    this.eliminado() ? 'deleted' : this.verificado() ? 'verified' : this.elaborado() ? 'elaborated' : this.enEdicion() ? 'edit' : 'new',
   );
   /** «Verificar y enviar» solo se habilita con el documento elaborado. */
   readonly verifyDisabled = computed(() => !this.elaborado());
@@ -1002,8 +1004,8 @@ export class ClasificadorProgramaticoRequestComponent {
   onConfirmarEliminar(): void {
     this.modalEliminar.set(false);
     this.solicitudes.cambiarEstado(this.solicitudId, 'Eliminado');
+    this.eliminado.set(true);
     this.mostrarAviso('creation-deleted');
-    this.regresar();
   }
 
   regresar(): void {

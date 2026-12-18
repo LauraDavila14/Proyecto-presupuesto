@@ -149,7 +149,7 @@ export type DocumentsRecordsSelectionChange = {
               }
 @if (historial) {
               <td class="sticky right-0 border-l border-[var(--sys-color-divider-strong)] bg-surface px-siaf-sm py-siaf-xs">
-                <button class="inline-flex size-8 items-center justify-center rounded-siaf-md transition hover:bg-surface-muted active:bg-[var(--sys-color-bg-states-dark-pressed)]" type="button" [attr.aria-label]="activeTab === 'records' ? 'Historial de registro' : 'Historial de documento'" [attr.title]="activeTab === 'records' ? null : 'Historial de documento'" [siafTooltip]="activeTab === 'records' ? 'Historial de registro' : ''" (click)="historyOpened.emit(row)">
+                <button class="inline-flex size-8 items-center justify-center rounded-siaf-md transition hover:bg-surface-muted active:bg-[var(--sys-color-bg-states-dark-pressed)]" type="button" [attr.aria-label]="activeTab === 'records' ? 'Historial de registro' : 'Historial de documento'" [siafTooltip]="activeTab === 'records' ? 'Historial de registro' : 'Historial de documento'" (click)="historyOpened.emit(row)">
                   <siaf-icon name="history" [size]="20" />
                 </button>
               </td>

@@ -1,5 +1,5 @@
 import { CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG } from './clasificador-programatico-documents.config';
-import { historialDelRegistro } from './clasificador-programatico-historial';
+import { historialDelDocumento, historialDelRegistro } from './clasificador-programatico-historial';
 
 describe('historialDelRegistro', () => {
   const filas = CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG.recordRows;
@@ -43,5 +43,23 @@ describe('historialDelRegistro', () => {
 
   it('la config lo declara para la pestaña Registros', () => {
     expect(CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG.buildRecordHistory).toBe(historialDelRegistro);
+  });
+
+  it('el historial del documento va del más reciente al más antiguo y en presentación compacta', () => {
+    const { compacto, staticRows } = historialDelDocumento() as { compacto: boolean; staticRows: { usuario: string; estado: string; fecha: string }[] };
+    expect(compacto).toBe(true);
+    expect(staticRows.map((f) => [f.estado, f.usuario, f.fecha])).toEqual([
+      ['APROBADO', 'LUIS RAMÍREZ SOTO', '26/10/25'],
+      ['VERIFICADO', 'ANA TORRES DÍAZ', '25/10/25'],
+      ['ELABORADO', 'ANA TORRES DÍAZ', '24/10/25'],
+    ]);
+  });
+
+  it('la pestaña Documentos filtra por Documento y Fecha de registro, y sus filas están Aprobadas', () => {
+    const cfg = CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG;
+    expect(cfg.documentFilter1?.label).toBe('Documento');
+    expect(cfg.documentFilter2?.label).toBe('Fecha de registro');
+    expect(cfg.documentRows.every((f) => f['status'] === 'Aprobado')).toBe(true);
+    expect(cfg.buildDocumentHistory).toBe(historialDelDocumento);
   });
 });

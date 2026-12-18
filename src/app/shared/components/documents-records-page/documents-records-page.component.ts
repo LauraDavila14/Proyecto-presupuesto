@@ -281,14 +281,14 @@ type DocumentsRecordsRoleMode = 'creator' | 'approver' | 'readOnly';
                 <div class="flex flex-wrap items-center gap-siaf-xs">
                   @if (activeTab === 'documents') {
                     <siaf-filter-pill
-                      label="Estado"
-                      [options]="effectiveConfig.statusFilterOptions"
+                      [label]="effectiveConfig.documentFilter1?.label ?? 'Estado'"
+                      [options]="effectiveConfig.documentFilter1?.options ?? effectiveConfig.statusFilterOptions"
                       [selectedValue]="selectedStatusFilter"
                       (selectedValueChange)="onStatusFilterChange($event)"
                     />
                     <siaf-filter-pill
-                      label="Tipo de acción"
-                      [options]="effectiveConfig.actionTypeFilterOptions"
+                      [label]="effectiveConfig.documentFilter2?.label ?? 'Tipo de acción'"
+                      [options]="effectiveConfig.documentFilter2?.options ?? effectiveConfig.actionTypeFilterOptions"
                       [selectedValue]="selectedActionTypeFilter"
                       (selectedValueChange)="onActionTypeFilterChange($event)"
                     />
@@ -633,8 +633,8 @@ export class DocumentsRecordsPageComponent implements OnChanges {
     const normalizedSearch = this.esModoServidor ? '' : this.normalize(this.searchTerm);
     return this.documentRows.filter((row) => {
       const matchesSearch = !normalizedSearch || this.normalize(Object.values(row).join(' ')).includes(normalizedSearch);
-      const matchesStatus = !this.selectedStatusFilter || row['status'] === this.selectedStatusFilter;
-      const matchesActionType = !this.selectedActionTypeFilter || row['actionType'] === this.selectedActionTypeFilter;
+      const matchesStatus = !this.selectedStatusFilter || row[this.effectiveConfig.documentFilter1?.key ?? 'status'] === this.selectedStatusFilter;
+      const matchesActionType = !this.selectedActionTypeFilter || row[this.effectiveConfig.documentFilter2?.key ?? 'actionType'] === this.selectedActionTypeFilter;
       const matchesCustomFilters = this.appliedCustomFilters.every((filter) => this.matchesCustomFilter(row, filter));
       return matchesSearch && matchesStatus && matchesActionType && matchesCustomFilters;
     });

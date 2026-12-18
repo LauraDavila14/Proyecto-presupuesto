@@ -33,6 +33,11 @@ export type DocumentHistorySummary = {
    * Si vienen, el panel no consulta la API de solicitudes.
    */
   staticRows?: DocumentHistoryRow[];
+  /**
+   * Presentación del diseño del clasificador: la tarjeta superior solo lleva documento, número y tipo de acción
+   * (sin «Estado»), la tabla va sin el subtítulo «Historial de estados» y la fecha y la hora van en una sola línea.
+   */
+  compacto?: boolean;
 };
 
 type HistoryRow = DocumentHistoryRow;
@@ -122,8 +127,8 @@ const FLOW_STATUS_MAP: Record<string, FlowStatus> = {
 
               <!-- Summary card -->
               <section class="rounded-siaf-md border border-[var(--sys-color-border-states-enabled)] p-siaf-md">
-                <div class="grid gap-siaf-md md:grid-cols-3">
-                  <div class="flex min-w-0 flex-col gap-siaf-xxs">
+                <div class="grid gap-siaf-md" [class.md:grid-cols-3]="!summary.compacto" [class.md:grid-cols-2]="summary.compacto">
+                  <div class="flex min-w-0 flex-col gap-siaf-xxs" [class.md:col-span-2]="summary.compacto">
                     <span class="text-[11px] font-medium uppercase tracking-[0.66px] text-text-muted">Documento</span>
                     <span class="text-sm font-medium text-text">{{ summary.document }}</span>
                   </div>
@@ -164,9 +169,11 @@ const FLOW_STATUS_MAP: Record<string, FlowStatus> = {
 
               <!-- History table -->
               <section>
-                <h3 class="mb-siaf-md m-0 text-sm font-bold uppercase tracking-[0.02px] text-text">
-                  Historial de estados
-                </h3>
+                @if (!summary.compacto) {
+                  <h3 class="mb-siaf-md m-0 text-sm font-bold uppercase tracking-[0.02px] text-text">
+                    Historial de estados
+                  </h3>
+                }
 
                 @if (loading()) {
                   <div class="overflow-x-auto">
@@ -219,8 +226,12 @@ const FLOW_STATUS_MAP: Record<string, FlowStatus> = {
                             <td class="px-siaf-md py-siaf-sm text-[var(--sys-color-text-neutral-medium)]">{{ row.usuario || '—' }}</td>
                             <td class="whitespace-pre-wrap px-siaf-md py-siaf-sm text-[var(--sys-color-text-neutral-medium)]">{{ row.rol || '—' }}</td>
                             <td class="px-siaf-md py-siaf-sm text-[var(--sys-color-text-neutral-medium)]">
-                              <div>{{ row.fecha }}</div>
-                              <div class="text-[var(--sys-color-text-neutral-low)]">{{ row.hora }}</div>
+                              @if (summary.compacto) {
+                                <span>{{ row.fecha }}&nbsp;&nbsp;&nbsp;{{ row.hora }}</span>
+                              } @else {
+                                <div>{{ row.fecha }}</div>
+                                <div class="text-[var(--sys-color-text-neutral-low)]">{{ row.hora }}</div>
+                              }
                             </td>
                             <td class="px-siaf-md py-siaf-sm">
                               <siaf-flow-status-tag [status]="flowStatus(row.estado)" size="small" />

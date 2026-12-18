@@ -92,3 +92,21 @@ export function historialDelRegistro(fila: DocumentsRecordsRow): RecordHistory {
   if (fila['recordId'] === 'reg-1') entries.unshift(movimiento(fila, '0003', 'Modificación'));
   return { entries };
 }
+
+const UNIDAD = 'Dirección General de Presupuesto Público';
+
+/**
+ * Historial del documento de una fila de la pestaña Documentos (Figma 3267:453748): Elaborado, Verificado y Aprobado,
+ * del más reciente al más antiguo. Es el mismo para todos los documentos de ejemplo; no hay solicitud ni API detrás.
+ */
+export function historialDelDocumento(): Record<string, unknown> {
+  const fila = (usuario: string, fecha: string, estado: string) => ({ usuario, rol: UNIDAD, fecha, hora: '08:00:59', estado, comentario: '' });
+  return {
+    compacto: true,
+    staticRows: [
+      fila('LUIS RAMÍREZ SOTO', '26/10/25', 'APROBADO'),
+      fila('ANA TORRES DÍAZ', '25/10/25', 'VERIFICADO'),
+      fila('ANA TORRES DÍAZ', '24/10/25', 'ELABORADO'),
+    ],
+  };
+}

@@ -146,6 +146,12 @@ export type DocumentsRecordsConfig = {
    */
   buildRecordHistory?: (row: DocumentsRecordsRow) => RecordHistory | null;
   // Filtros para tab Documentos
+  /**
+   * Cambia el primer y el segundo filtro de la pestaña Documentos (por defecto «Estado» y «Tipo de acción»):
+   * su etiqueta, la columna de la fila por la que filtran y sus opciones.
+   */
+  documentFilter1?: { label: string; key: string; options: string[] };
+  documentFilter2?: { label: string; key: string; options: string[] };
   statusFilterOptions: string[];
   actionTypeFilterOptions: string[];
   filterCampoOptions: DocumentsRecordsFilterOption[];

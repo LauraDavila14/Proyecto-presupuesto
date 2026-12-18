@@ -7,7 +7,7 @@ import type {
   DocumentsRecordsRow,
 } from '../../../../shared/types/documents-records.types';
 import { buildProcessBreadcrumbs } from '../../../../shared/utils/breadcrumbs.util';
-import { historialDelRegistro } from './clasificador-programatico-historial';
+import { historialDelDocumento, historialDelRegistro } from './clasificador-programatico-historial';
 import { PROCESS_ID, PROCESS_ROUTE, REQUEST_ROUTE } from './clasificador-programatico.rutas';
 
 const NOMBRE_DOCUMENTO = 'Solicitud de clasificador programático';
@@ -96,14 +96,14 @@ const filterCampoOptions: DocumentsRecordsFilterOption[] = [
   { label: 'Entidad', value: 'entity' },
 ];
 
-const filterValorOptions: DocumentsRecordsFilterOption[] = [{ label: 'Aceptado', value: 'Aceptado' }];
+const filterValorOptions: DocumentsRecordsFilterOption[] = [{ label: 'Aprobado', value: 'Aprobado' }];
 
 // Filas de ejemplo del diseño: mismos datos repetidos, solo cambia el número.
 const documentRows: DocumentsRecordsRow[] = ['0005', '0004', '0003', '0002', '0001'].map((numero) => ({
   document: NOMBRE_DOCUMENTO,
   number: numero,
   actionType: 'Creación',
-  status: 'Aceptado',
+  status: 'Aprobado',
   system: 'Presupuesto',
   date: '15/06/2026',
   entity: 'Ministerio de Economía y Finanzas',
@@ -210,7 +210,10 @@ export const CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG: DocumentsRecordsConfig 
   recordHistoryDocumentLabel: NOMBRE_DOCUMENTO,
   recordHistoryKind: 'documento',
   buildRecordHistory: historialDelRegistro,
-  statusFilterOptions: ['Aceptado'],
+  documentFilter1: { label: 'Documento', key: 'document', options: [NOMBRE_DOCUMENTO] },
+  documentFilter2: { label: 'Fecha de registro', key: 'date', options: ['15/06/2026'] },
+  buildDocumentHistory: historialDelDocumento,
+  statusFilterOptions: ['Aprobado'],
   actionTypeFilterOptions: TIPOS_ACCION,
   filterCampoOptions,
   filterValorOptions,

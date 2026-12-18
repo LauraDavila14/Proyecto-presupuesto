@@ -222,6 +222,55 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
     expect(botones()[0]).toBeFalse();
   });
 
+  describe('cambio de categoría presupuestaria', () => {
+    const modal = () => (fixture.nativeElement as HTMLElement).querySelector('siaf-modal [role="dialog"], siaf-modal .siaf-modal-overlay');
+
+    it('sin datos ingresados cambia directo, sin modal', () => {
+      pagina.cambiarCategoria('PP');
+      pagina.pedirCambioCategoria('AC');
+      fixture.detectChanges();
+      expect(pagina.categoria()).toBe('AC');
+      expect(pagina.categoriaPendiente()).toBeNull();
+      expect(modal()).toBeNull();
+    });
+
+    it('con datos pide confirmación: Cancelar conserva todo y Aceptar cambia y descarta', () => {
+      pagina.cambiarCategoria('APNOP');
+      pagina.elegirCadenas(CADENAS_PP.slice(0, 1));
+      expect(pagina.hayDatosIngresados()).toBeTrue();
+
+      pagina.pedirCambioCategoria('AC');
+      fixture.detectChanges();
+      expect(pagina.categoria()).toBe('APNOP');
+      expect(pagina.categoriaPendiente()).toBe('AC');
+      expect(modal()).not.toBeNull();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('¿Quieres cambiar la Categoría presupuestaria?');
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Perderá todos los datos posteriores ingresados.');
+
+      pagina.cancelarCambioCategoria();
+      fixture.detectChanges();
+      expect(pagina.categoria()).toBe('APNOP');
+      expect(pagina.cadenasElegidas().length).toBe(1);
+      expect(pagina.categoriaPendiente()).toBeNull();
+
+      pagina.pedirCambioCategoria('AC');
+      pagina.confirmarCambioCategoria();
+      fixture.detectChanges();
+      expect(pagina.categoria()).toBe('AC');
+      expect(pagina.cadenasElegidas().length).toBe(0);
+      expect(pagina.categoriaPendiente()).toBeNull();
+    });
+
+    it('lo elegido en «Registrar cadena» también cuenta como datos', () => {
+      pagina.cambiarCategoria('APNOP');
+      pagina.cambiarCriterio('registrar');
+      expect(pagina.hayDatosIngresados()).toBeFalse();
+      pagina.abrirPanelRegistro('actividad');
+      pagina.elegirEnRegistro(pagina.actividadesRegistro[0]);
+      expect(pagina.hayDatosIngresados()).toBeTrue();
+    });
+  });
+
   it('la unidad ejecutora es la del Ministerio de Relaciones Exteriores', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('111110008001 MINISTERIO DE RELACIONES EXTERIORES - SECRETARÍA GENERAL');
   });

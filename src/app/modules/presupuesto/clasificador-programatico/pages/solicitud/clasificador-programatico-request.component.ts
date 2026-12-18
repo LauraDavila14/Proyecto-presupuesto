@@ -34,6 +34,7 @@ import { CADENAS_TODAS, CadenaProgramatica, Concepto, codigoNombre } from '../..
 import { CadenaSearchPanelComponent } from './cadena-search-panel/cadena-search-panel.component';
 import { CadenasElegidasComponent } from './cadenas-elegidas/cadenas-elegidas.component';
 import { ColumnaSeleccion, SeleccionSimplePanelComponent } from './seleccion-simple-panel/seleccion-simple-panel.component';
+import { ModalComponent } from '../../../../../shared/ui/modal/modal.component';
 import { RegistroDetalleComponent } from './registro-detalle/registro-detalle.component';
 import { VerClasificadorPanelComponent } from './ver-clasificador/ver-clasificador-panel.component';
 import {
@@ -125,6 +126,7 @@ function formatearFechaApertura(fecha: Date): string {
     PaginationComponent,
     CadenaSearchPanelComponent,
     SeleccionSimplePanelComponent,
+    ModalComponent,
     CadenasElegidasComponent,
     RegistroDetalleComponent,
     RadioComponent,
@@ -584,6 +586,40 @@ export class ClasificadorProgramaticoRequestComponent {
     this.procesosMarcados.update((actuales) =>
       marcado ? [...actuales.filter((c) => c !== codigo), codigo] : actuales.filter((c) => c !== codigo),
     );
+  }
+
+  /** Categoría a la que el usuario quiere pasar y que espera su confirmación en el modal; `null` sin modal. */
+  readonly categoriaPendiente = signal<string | null>(null);
+  /** Cambia al cancelar el modal para que el desplegable de categoría vuelva a mostrar la categoría vigente. */
+  readonly claveCategoria = signal(0);
+
+  /** Hay algo elegido en el formulario (cadenas, actividad, finalidad o funcional, o la estructura de los otros flujos); los procesos marcados no cuentan. */
+  readonly hayDatosIngresados = computed(
+    () =>
+      this.cadenasElegidas().length > 0 ||
+      !!this.actividadRegistro() ||
+      !!this.finalidadRegistro() ||
+      !!this.funcionalRegistro() ||
+      !!this.funcionalManual() ||
+      Object.values(this.seleccion()).some(Boolean),
+  );
+
+  /** Cambiar de categoría con datos ingresados pide confirmación (se perderían); sin datos, el cambio es directo. */
+  pedirCambioCategoria(nueva: string): void {
+    if (nueva === this.categoria()) return;
+    if (this.categoria() && this.hayDatosIngresados()) this.categoriaPendiente.set(nueva);
+    else this.cambiarCategoria(nueva);
+  }
+
+  confirmarCambioCategoria(): void {
+    const nueva = this.categoriaPendiente();
+    this.categoriaPendiente.set(null);
+    if (nueva) this.cambiarCategoria(nueva);
+  }
+
+  cancelarCambioCategoria(): void {
+    this.categoriaPendiente.set(null);
+    this.claveCategoria.update((n) => n + 1);
   }
 
   cambiarCategoria(categoria: string): void {

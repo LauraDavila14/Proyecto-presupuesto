@@ -92,13 +92,15 @@
           <div class="flex flex-col gap-siaf-sm">
             <h3 class="m-0 text-sm font-bold uppercase text-text">Detalle</h3>
             <div class="max-w-[600px]">
-              <siaf-input
-                type="select"
-                label="Categoría presupuestaria"
-                [options]="categorias"
-                [value]="categoria()"
-                (valueChange)="cambiarCategoria($any($event))"
-              />
+              @for (clave of [claveCategoria()]; track clave) {
+                <siaf-input
+                  type="select"
+                  label="Categoría presupuestaria"
+                  [options]="categorias"
+                  [value]="categoria()"
+                  (valueChange)="pedirCambioCategoria($any($event))"
+                />
+              }
             </div>
           </div>
           @if (mostrarEstructura()) {
@@ -540,6 +542,21 @@
       }
     </div>
   </siaf-side-panel>
+
+  <siaf-modal
+    variant="custom"
+    [open]="categoriaPendiente() !== null"
+    title="¿Quieres cambiar la Categoría presupuestaria?"
+    description="Perderá todos los datos posteriores ingresados."
+    illustrationSrc="assets/figma/modals/delete.svg"
+    [showIllustration]="true"
+    confirmLabel="Aceptar"
+    cancelLabel="Cancelar"
+    confirmVariant="primary"
+    (confirmed)="confirmarCambioCategoria()"
+    (canceled)="cancelarCambioCategoria()"
+    (closed)="cancelarCambioCategoria()"
+  />
 
   <siaf-seleccion-simple-panel
     [titulo]="predeterminando() ? 'Seleccionar actividad predeterminada' : 'Seleccionar actividad'"

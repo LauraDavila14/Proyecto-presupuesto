@@ -14,8 +14,11 @@ import { TextFieldComponent } from '../../../../../../shared/ui/text-field/text-
 import { VER_CLASIFICADOR_COLUMNAS, VER_CLASIFICADOR_FILAS } from '../../../config/clasificador-programatico-documents.config';
 import { etiquetaDe } from './etiquetas-registro';
 
-/** Un desplegable del panel «Filtros»: la columna de la fila que filtra y su etiqueta. */
-const CAMPOS_FILTRO: { clave: string; etiqueta: string }[] = [
+/**
+ * Un desplegable del panel «Filtros»: la columna de la fila que filtra y su etiqueta. Con `conEtiqueta`, el chip de lo
+ * aplicado lleva el nombre del campo («Programación: Si»), porque su valor solo no dice de qué campo es.
+ */
+const CAMPOS_FILTRO: { clave: string; etiqueta: string; conEtiqueta?: boolean }[] = [
   { clave: 'categoria', etiqueta: 'Categoría presupuestaria' },
   { clave: 'programa', etiqueta: 'Programa' },
   { clave: 'producto', etiqueta: 'Producto / Proyecto' },
@@ -24,6 +27,12 @@ const CAMPOS_FILTRO: { clave: string; etiqueta: string }[] = [
   { clave: 'funcion', etiqueta: 'Función' },
   { clave: 'division', etiqueta: 'División funcional' },
   { clave: 'grupoFuncional', etiqueta: 'Grupo funcional' },
+  { clave: 'vigenciaProgramacion', etiqueta: 'Programación', conEtiqueta: true },
+  { clave: 'vigenciaGestion', etiqueta: 'Gestión', conEtiqueta: true },
+  { clave: 'vigenciaEvaluacion', etiqueta: 'Evaluación', conEtiqueta: true },
+  { clave: 'vigente', etiqueta: 'Estado vigencia', conEtiqueta: true },
+  { clave: 'fechaDesde', etiqueta: 'Fecha desde', conEtiqueta: true },
+  { clave: 'fechaHasta', etiqueta: 'Fecha hasta', conEtiqueta: true },
 ];
 
 /** Valores elegidos por `clave` de campo; vacío o ausente = sin filtrar. */
@@ -35,8 +44,8 @@ type Filtros = Record<string, string[]>;
  * con cabecera agrupada (estructura programática, clasificador funcional y vigencia), casillas que solo marcan y la
  * paginación con «Filas por página». La flecha ← del encabezado cierra el panel y deja la solicitud como estaba.
  *
- * El ícono de filtros abre a la derecha el panel «Filtros» (Figma 2579:116898) con ocho desplegables de selección
- * múltiple, cuyas opciones salen de los registros y se muestran como «código nombre». Aplicar filtra la tabla y muestra los chips de lo
+ * El ícono de filtros abre a la derecha el panel «Filtros» (Figma 2579:116898) con catorce desplegables de selección
+ * múltiple, cuyas opciones salen de los registros: «código nombre» en los ocho del diseño y el valor tal cual en Programación, Gestión, Evaluación, Estado vigencia, Fecha desde y Fecha hasta. Aplicar filtra la tabla y muestra los chips de lo
  * aplicado con «Borrar filtros»; Cancelar cierra sin aplicar. Los filtros se suman al buscador.
  *
  * Los datos son los registros de ejemplo del clasificador: no hay backend detrás.
@@ -168,7 +177,9 @@ export class VerClasificadorPanelComponent {
   /** La fila «Filtros por» aparece al pulsar Aplicar y se va con «Borrar filtros». */
   readonly filtrosVisibles = signal(false);
 
-  readonly chips = computed(() => CAMPOS_FILTRO.flatMap(({ clave }) => this.aplicados()[clave] ?? []));
+  readonly chips = computed(() =>
+    CAMPOS_FILTRO.flatMap(({ clave, etiqueta, conEtiqueta }) => (this.aplicados()[clave] ?? []).map((valor) => (conEtiqueta ? `${etiqueta}: ${valor}` : valor))),
+  );
   readonly borradorCambiado = computed(() => JSON.stringify(this.normalizar(this.borrador())) !== JSON.stringify(this.normalizar(this.aplicados())));
 
   private readonly filtradas = computed<DocumentsRecordsRow[]>(() => {

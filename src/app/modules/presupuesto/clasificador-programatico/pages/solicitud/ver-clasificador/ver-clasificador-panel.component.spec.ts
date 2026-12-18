@@ -77,8 +77,8 @@ describe('VerClasificadorPanelComponent', () => {
       expect(panel.borradorCambiado()).toBeTrue();
     });
 
-    it('trae ocho desplegables y sus opciones salen de los registros', () => {
-      expect(panel.camposFiltro.length).toBe(8);
+    it('trae catorce desplegables y sus opciones salen de los registros', () => {
+      expect(panel.camposFiltro.length).toBe(14);
       expect(panel.opcionesPorCampo['categoria'].map((o) => o.label)).toEqual([
         'AC Acciones centrales',
         'APNOP Asignaciones presupuestarias que no resultan en productos',
@@ -95,6 +95,27 @@ describe('VerClasificadorPanelComponent', () => {
       expect(actividades.length).toBe(2);
       expect(panel.opcionesPorCampo['funcion'].map((o) => o.label)).toContain('02 Relaciones exteriores');
       expect(panel.opcionesPorCampo['finalidad'].map((o) => o.label)).toEqual(['-']);
+    });
+
+    it('suma Programación, Gestión, Evaluación, Estado vigencia, Fecha desde y Fecha hasta con los valores de las filas', () => {
+      expect(panel.camposFiltro.slice(8).map((c) => c.etiqueta)).toEqual(['Programación', 'Gestión', 'Evaluación', 'Estado vigencia', 'Fecha desde', 'Fecha hasta']);
+      expect(panel.opcionesPorCampo['vigenciaGestion'].map((o) => o.label)).toEqual(['Si']);
+      expect(panel.opcionesPorCampo['vigente'].map((o) => o.label)).toEqual(['Sí']);
+      expect(panel.opcionesPorCampo['fechaDesde'].map((o) => o.label)).toEqual(['26/10/2025']);
+      expect(panel.opcionesPorCampo['fechaHasta'].map((o) => o.label)).toEqual(['-']);
+    });
+
+    it('filtrar por Gestión muestra el chip con el nombre del campo y filtra la tabla', () => {
+      panel.abrirFiltros();
+      panel.cambiarValor('vigenciaGestion', ['Si']);
+      panel.cambiarValor('fechaHasta', ['26/10/2030']);
+      panel.aplicarFiltros();
+      expect(panel.chips()).toEqual(['Gestión: Si', 'Fecha hasta: 26/10/2030']);
+      expect(panel.totalFilas()).toBe(0);
+      panel.abrirFiltros();
+      panel.cambiarValor('fechaHasta', []);
+      panel.aplicarFiltros();
+      expect(panel.totalFilas()).toBe(10);
     });
 
     it('Aplicar filtra la tabla, muestra los chips y cierra el panel; Borrar filtros lo deshace', () => {

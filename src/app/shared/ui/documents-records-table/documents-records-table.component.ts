@@ -96,7 +96,7 @@ export type DocumentsRecordsSelectionChange = {
             }
           </tr>
         </thead>
-        <tbody>
+        <tbody class="[&_siaf-flow-status-tag]:normal-case [&_siaf-record-status-tag]:normal-case" [class.uppercase]="mayusculas">
           @if (grupoFilas) {
             <tr class="h-12 border-b border-[var(--sys-color-divider-default)] bg-surface">
               @if (conCasillas) {
@@ -171,6 +171,8 @@ export class DocumentsRecordsTableComponent {
   @Input() selectable = false;
   /** Columna fija con el botón «Historial» al final de cada fila. Apagarla en las consultas sin historial. */
   @Input() historial = true;
+  /** Muestra en MAYÚSCULAS el contenido de las filas (solo al mostrar: los datos no cambian); las etiquetas de estado conservan su estilo. */
+  @Input() mayusculas = false;
   /** Fila de grupo desplegable sobre las filas (con chevron); vacío = lista plana. */
   @Input() grupoFilas = '';
   grupoAbierto = true;

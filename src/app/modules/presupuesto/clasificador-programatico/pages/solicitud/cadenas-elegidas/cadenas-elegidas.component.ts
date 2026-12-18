@@ -57,7 +57,7 @@ import { CadenaProgramatica, codigoNombre } from '../../../models/cadenas-progra
               <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Grp_F</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody class="uppercase">
             @for (fila of filasPagina(); track fila.id) {
               <tr class="border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)]" [class.bg-[var(--sys-color-bg-states-light-selected)]]="marcadasSig().includes(fila.id)">
                 <td class="px-siaf-sm py-siaf-sm">

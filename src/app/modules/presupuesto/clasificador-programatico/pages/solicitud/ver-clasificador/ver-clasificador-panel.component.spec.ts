@@ -28,6 +28,12 @@ describe('VerClasificadorPanelComponent', () => {
     expect(VER_CLASIFICADOR_FILAS.every((f) => f['vigenciaProgramacion'] === 'Si' && f['vigenciaGestion'] === 'Si' && f['vigenciaEvaluacion'] === 'Si')).toBeTrue();
   });
 
+  it('el contenido de la tabla va en mayúsculas', () => {
+    fixture.detectChanges();
+    const tbody = html().querySelector('tbody') as HTMLElement;
+    expect(getComputedStyle(tbody).textTransform).toBe('uppercase');
+  });
+
   it('muestra los registros con «Sí» en el estado y sin columna de historial', () => {
     expect(html().textContent).toContain('Ver clasificador programático');
     expect(panel.totalFilas()).toBe(VER_CLASIFICADOR_FILAS.length);

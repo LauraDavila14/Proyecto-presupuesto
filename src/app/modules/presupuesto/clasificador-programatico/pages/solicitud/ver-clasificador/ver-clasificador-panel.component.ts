@@ -105,6 +105,7 @@ type Filtros = Record<string, string[]>;
           [rows]="filasPagina()"
           [selectable]="true"
           [historial]="false"
+          [mayusculas]="true"
           recordTrackKey="recordId"
           minWidthClass="min-w-[1250px]"
           (selectionChanged)="marcar($event)"

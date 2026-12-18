@@ -188,6 +188,7 @@ export const CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG: DocumentsRecordsConfig 
   recordSelectable: true,
   recordGroupLabel: '111110008001 UE Secretaría General',
   recordRowsPerPage: 25,
+  contenidoEnMayusculas: true,
   recordsNotice: {
     title: 'Consolidado de registros del clasificador',
     description: 'Se actualiza con cada nuevo registro de creación o de modificación.',

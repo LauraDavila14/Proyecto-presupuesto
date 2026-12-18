@@ -103,6 +103,7 @@ export function historialDelDocumento(): Record<string, unknown> {
   const fila = (usuario: string, fecha: string, estado: string) => ({ usuario, rol: UNIDAD, fecha, hora: '08:00:59', estado, comentario: '' });
   return {
     compacto: true,
+    mayusculas: true,
     staticRows: [
       fila('LUIS RAMÍREZ SOTO', '26/10/25', 'APROBADO'),
       fila('ANA TORRES DÍAZ', '25/10/25', 'VERIFICADO'),

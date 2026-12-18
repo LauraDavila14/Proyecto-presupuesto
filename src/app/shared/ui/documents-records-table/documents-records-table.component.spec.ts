@@ -153,4 +153,15 @@ describe('DocumentsRecordsTableComponent — cabecera agrupada y casillas en Reg
     expect(el.querySelectorAll('tbody tr').length).toBe(1);
     expect(el.querySelector('tbody button[aria-expanded]')!.getAttribute('aria-expanded')).toBe('false');
   });
+
+  it('con `mayusculas` el cuerpo de la tabla va en mayúsculas y las etiquetas de estado conservan su estilo', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const tbody = () => el.querySelector('tbody') as HTMLElement;
+    expect(tbody().classList.contains('uppercase')).toBe(false);
+    fixture.componentRef.setInput('mayusculas', true);
+    fixture.detectChanges();
+    expect(tbody().classList.contains('uppercase')).toBe(true);
+    expect(getComputedStyle(tbody()).textTransform).toBe('uppercase');
+    expect(tbody().className).toContain('normal-case');
+  });
 });

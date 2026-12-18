@@ -371,6 +371,7 @@ type DocumentsRecordsRoleMode = 'creator' | 'approver' | 'readOnly';
                   [minWidthClass]="activeTab === 'documents' ? effectiveConfig.documentTableMinWidthClass : effectiveConfig.recordTableMinWidthClass"
                   [recordTrackKey]="effectiveConfig.recordTrackKey"
                   [selectable]="activeTab === 'records' && !!effectiveConfig.recordSelectable"
+                  [mayusculas]="!!effectiveConfig.contenidoEnMayusculas"
                   [grupoFilas]="activeTab === 'records' ? (effectiveConfig.recordGroupLabel ?? '') : ''"
                   [documentRoute]="documentRoute"
                   [selectionDisabled]="selectionDisabled"

@@ -38,6 +38,8 @@ export type DocumentHistorySummary = {
    * (sin «Estado»), la tabla va sin el subtítulo «Historial de estados» y la fecha y la hora van en una sola línea.
    */
   compacto?: boolean;
+  /** Muestra en MAYÚSCULAS el contenido de la tabla de estados (solo al mostrarlo). */
+  mayusculas?: boolean;
 };
 
 type HistoryRow = DocumentHistoryRow;
@@ -220,7 +222,7 @@ const FLOW_STATUS_MAP: Record<string, FlowStatus> = {
                           <th class="rounded-r-siaf-sm px-siaf-md py-siaf-sm w-[130px]">Estado</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody class="[&_siaf-flow-status-tag]:normal-case [&_siaf-record-status-tag]:normal-case" [class.uppercase]="summary.mayusculas">
                         @for (row of rows(); track $index) {
                           <tr class="border-b border-[var(--sys-color-divider-default)]">
                             <td class="px-siaf-md py-siaf-sm text-[var(--sys-color-text-neutral-medium)]">{{ row.usuario || '—' }}</td>

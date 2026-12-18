@@ -144,6 +144,8 @@ export type DocumentsRecordsConfig = {
    * Historial propio de cada registro (Registros): si la config lo declara, el ícono de historial abre
    * `siaf-record-history-panel` con lo que devuelva para la fila, en vez del historial del documento.
    */
+  /** Muestra en MAYÚSCULAS el contenido de las tablas de Documentos y Registros (solo al mostrar). */
+  contenidoEnMayusculas?: boolean;
   buildRecordHistory?: (row: DocumentsRecordsRow) => RecordHistory | null;
   // Filtros para tab Documentos
   /**

@@ -236,7 +236,7 @@ interface FiltrosCadena {
                   <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Grp_F</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody class="uppercase">
                 @for (fila of filasPagina(); track fila.id) {
                   <tr
                     class="cursor-pointer border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)] hover:bg-surface-muted"

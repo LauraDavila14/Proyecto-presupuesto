@@ -5007,6 +5007,13 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "descripcion": "Columna fija con el botón «Historial» al final de cada fila. Apagarla en las consultas sin historial."
       },
       {
+        "nombre": "mayusculas",
+        "tipo": "boolean",
+        "porDefecto": "false",
+        "requerida": false,
+        "descripcion": "Muestra en MAYÚSCULAS el contenido de las filas (solo al mostrar: los datos no cambian); las etiquetas de estado conservan su estilo."
+      },
+      {
         "nombre": "minWidthClass",
         "tipo": "string",
         "porDefecto": "''",

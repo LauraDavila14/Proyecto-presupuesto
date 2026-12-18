@@ -48,6 +48,7 @@ describe('historialDelRegistro', () => {
   it('el historial del documento va del más reciente al más antiguo y en presentación compacta', () => {
     const { compacto, staticRows } = historialDelDocumento() as { compacto: boolean; staticRows: { usuario: string; estado: string; fecha: string }[] };
     expect(compacto).toBe(true);
+    expect((historialDelDocumento() as { mayusculas: boolean }).mayusculas).toBe(true);
     expect(staticRows.map((f) => [f.estado, f.usuario, f.fecha])).toEqual([
       ['APROBADO', 'LUIS RAMÍREZ SOTO', '26/10/25'],
       ['VERIFICADO', 'ANA TORRES DÍAZ', '25/10/25'],
@@ -60,6 +61,7 @@ describe('historialDelRegistro', () => {
     expect(cfg.documentFilter1?.label).toBe('Documento');
     expect(cfg.documentFilter2?.label).toBe('Fecha de registro');
     expect(cfg.documentRows.every((f) => f['status'] === 'Aprobado')).toBe(true);
+    expect(cfg.contenidoEnMayusculas).toBe(true);
     expect(cfg.buildDocumentHistory).toBe(historialDelDocumento);
   });
 });

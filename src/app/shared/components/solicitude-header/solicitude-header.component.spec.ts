@@ -61,6 +61,14 @@ describe('SolicitudeHeaderComponent', () => {
     ]);
   });
 
+  it('cancelDisabled deja Cancelar deshabilitado, junto con Grabar y Verificar si también se apagan', () => {
+    configurar({ role: 'creator', state: 'new', cancelDisabled: true, saveDisabled: true, verifyDisabled: true });
+    expect(acciones().map((a) => a.deshabilitado)).toEqual([true, true, true]);
+
+    configurar({ cancelDisabled: false });
+    expect(acciones()[0].deshabilitado).toBeFalse();
+  });
+
   it('cada botón de la barra emite su evento', () => {
     configurar({ role: 'approver', state: 'verified' });
     const emitidos: string[] = [];

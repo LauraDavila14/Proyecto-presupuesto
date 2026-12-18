@@ -64,6 +64,7 @@ import { SolicitudeHeaderComponent, SolicitudeHeaderRole, SolicitudeHeaderState 
           [showTag]="showTag"
           [customActions]="customActions"
           [showButtonGroup]="showButtonGroup"
+          [cancelDisabled]="cancelDisabled"
           [saveDisabled]="saveDisabled"
           [verifyDisabled]="verifyDisabled"
           [verifyLabel]="verifyLabel"
@@ -101,6 +102,7 @@ export class SolicitudePageLayoutComponent {
   @Input() customActions = false;
   /** Apaga el grupo de botones estándar del header (para páginas con botones a nivel de card). */
   @Input() showButtonGroup = true;
+  @Input() cancelDisabled = false;
   @Input() saveDisabled = false;
   @Input() verifyDisabled = false;
   @Input() verifyLabel = 'Verificar';

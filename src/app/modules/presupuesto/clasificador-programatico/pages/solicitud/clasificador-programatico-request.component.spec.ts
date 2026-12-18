@@ -203,6 +203,25 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
     });
   });
 
+  it('con el formulario de registro abierto, Cancelar, Grabar y Verificar y enviar quedan deshabilitados', () => {
+    const botones = () =>
+      ['Cancelar', 'Grabar', 'Verificar y enviar'].map((texto) => {
+        const boton = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('siaf-solicitude-header button')).find((b) => b.textContent?.includes(texto));
+        return (boton as HTMLButtonElement | undefined)?.disabled;
+      });
+    pagina.cerrarPanel();
+    fixture.detectChanges();
+    expect(botones()[0]).toBeFalse();
+
+    pagina.abrirPanel();
+    fixture.detectChanges();
+    expect(botones()).toEqual([true, true, true]);
+
+    pagina.cerrarPanel();
+    fixture.detectChanges();
+    expect(botones()[0]).toBeFalse();
+  });
+
   it('la unidad ejecutora es la del Ministerio de Relaciones Exteriores', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('111110008001 MINISTERIO DE RELACIONES EXTERIORES - SECRETARÍA GENERAL');
   });

@@ -9,6 +9,9 @@ usuarios de demostración, el recorrido de la clase y cómo sumar un proceso.
 - Comunicación, UI, comentarios y commits **en español**.
 - **Confirmar entendimiento antes de implementar** un cambio pedido.
 - Commitear, hacer push o PR **solo cuando el usuario lo pida**. Commits `tipo(scope): descripción`.
+- Cuando pida commit y push, subir **a GitHub y a GitLab** (remotos `origin` y `gitlab`): la rama de trabajo a los dos y,
+  en GitLab, también su contenido a `dev` con un commit encima, sin forzar. Si `dev` tiene cambios que la rama de trabajo
+  no tiene, avisar antes de reemplazarlos.
 - Antes de commitear, todo en verde:
   - `npx ng build --configuration=development`
   - `npx ng test --watch=false --browsers=ChromeHeadless`

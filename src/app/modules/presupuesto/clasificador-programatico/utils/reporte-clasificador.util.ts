@@ -12,6 +12,8 @@ export interface ColumnaReporte {
   tramo: 1 | 2 | 3 | 4;
   /** Ancho relativo dentro de su tramo. */
   ancho: number;
+  /** Código del nombre que le sigue: en la vista lineal van juntos en una columna. */
+  esCodigo?: boolean;
   valor: (fila: QueryReportRow) => string;
 }
 
@@ -51,7 +53,7 @@ function par(
 ): ColumnaReporte[] {
   const tiene = (fila: QueryReportRow) => aplica(fila) && (fila[clave] ?? '-') !== '-';
   return [
-    { ...base, titulo: tituloCodigo, ancho: 1, valor: (f) => (tiene(f) ? f[clave] : '0') },
+    { ...base, titulo: tituloCodigo, ancho: 1, esCodigo: true, valor: (f) => (tiene(f) ? f[clave] : '0') },
     { ...base, titulo, ancho: 2.4, valor: (f) => (tiene(f) ? nombreDe(f, clave) || '—' : sin) },
   ];
 }
@@ -72,7 +74,7 @@ const INVERSION = { grupo: 'Datos de la inversión (consulta – DGPMI)', tono: 
 /** Columnas del reporte que dependen de cada columna de la grilla: al ocultarla, tampoco salen. */
 const POR_COLUMNA: Record<string, ColumnaReporte[]> = {
   categoria: [
-    simple(estructura(1), 'Código categoría presupuestaria', 1, (f) => CATEGORIAS[f['categoria']]?.[0] ?? '—'),
+    { ...simple(estructura(1), 'Código categoría presupuestaria', 1, (f) => CATEGORIAS[f['categoria']]?.[0] ?? '—'), esCodigo: true },
     simple(estructura(1), 'Categoría presupuestaria', 1.6, (f) => CATEGORIAS[f['categoria']]?.[1] ?? f['categoria']),
   ],
   programa: par(estructura(1), ['Código programa presupuestal', 'Programa presupuestal'], 'programa', 'SIN PROGRAMA'),
@@ -87,7 +89,7 @@ const POR_COLUMNA: Record<string, ColumnaReporte[]> = {
   ],
   finalidad: par(estructura(2), ['Código finalidad', 'Finalidad'], 'finalidad', 'SIN FINALIDAD'),
   funcion: [
-    simple(funcional(2), 'Código función', 1, (f) => f['funcion']),
+    { ...simple(funcional(2), 'Código función', 1, (f) => f['funcion']), esCodigo: true },
     simple(funcional(3), 'Función', 2.4, (f) => nombreDe(f, 'funcion') || '—'),
   ],
   division: par(funcional(3), ['Código división funcional', 'División funcional'], 'division', '—'),
@@ -118,17 +120,34 @@ const DATOS_DE_INVERSION = [
 
 /** Los registros no traen datos de inversión: uno de ejemplo los muestra completos y el resto va sin datos. */
 const INVERSION_DE_EJEMPLO: Record<string, string[]> = {
-  'reg-3': ['FUNCIONAMIENTO', '', '—', '', '—', '', '—', '2', 'INFRAESTRUCTURA', 'UP-P02', 'EMBAJADA DEL PERÚ EN PANAMÁ', 'INMUEBLE (EDIFICACIÓN) DE LA EMBAJADA – CUI DE ORIGEN 2732524', 'CUS 184532 (ilustrativo)'],
+  'reg-3': ['FUNCIONAMIENTO', '', '—', '', '—', '', '—', '2', 'INFRAESTRUCTURA', 'UP-P02', 'EMBAJADA DEL PERÚ EN PANAMÁ', 'INMUEBLE (EDIFICACIÓN) DE LA EMBAJADA – CUI DE ORIGEN 2732524', 'CUS 104532 (ilustrativo)'],
 };
 const SIN_INVERSION = ['No aplica', '', '—', '', '—', '', '—', '', '—', '', '—', '—', '—'];
 
-const COLUMNAS_DE_INVERSION: ColumnaReporte[] = DATOS_DE_INVERSION.map((titulo, i) =>
-  simple(INVERSION, titulo, titulo.startsWith('Código') ? 0.8 : 1.5, (f) => (INVERSION_DE_EJEMPLO[f['recordId']] ?? SIN_INVERSION)[i]),
-);
+const COLUMNAS_DE_INVERSION: ColumnaReporte[] = DATOS_DE_INVERSION.map((titulo, i) => ({
+  ...simple(INVERSION, titulo, titulo.startsWith('Código') ? 0.8 : 1.5, (f) => (INVERSION_DE_EJEMPLO[f['recordId']] ?? SIN_INVERSION)[i]),
+  // El margesí es un dato propio, no el código de la columna que sigue.
+  esCodigo: titulo.startsWith('Código') && titulo !== 'Código margesí de bienes',
+}));
+
+/** Vista lineal: cada código se junta con su nombre («0062 - …») y las columnas se reparten en tres tramos. */
+function aLineal(columnas: readonly ColumnaReporte[]): ColumnaReporte[] {
+  const juntas = columnas.flatMap((columna, i) => {
+    if (columna.esCodigo) return [];
+    const codigo = columnas[i - 1]?.esCodigo ? columnas[i - 1] : null;
+    if (!codigo) return [columna];
+    const valor = (fila: QueryReportRow) => [codigo.valor(fila), columna.valor(fila)].filter(Boolean).join(' - ');
+    return [{ ...columna, valor }];
+  });
+  return juntas.map((c): ColumnaReporte => {
+    if (c.tono !== 'azul') return { ...c, tramo: 3 };
+    return { ...c, tramo: c.tramo === 1 || c.titulo === 'Actividad' ? 1 : 2 };
+  });
+}
 
 const fecha = (iso: string): string => iso.split('-').reverse().join('/');
 
-/** «Categoría: TODAS - Estado de Vigencia: TODOS - …», según los parámetros de la consulta. */
+/** «Categoría: TODAS · Estado de Vigencia: TODOS · …», según los parámetros de la consulta. */
 export function resumenDeConsulta(parametros: QueryReportParameters): string {
   const lista = (clave: string): string[] => {
     const valor = parametros[clave];
@@ -148,7 +167,7 @@ export function resumenDeConsulta(parametros: QueryReportParameters): string {
     `Estado de Vigencia: ${lista('vigente').join(', ').toUpperCase() || 'TODOS'}`,
     `Vigencia en Procesos: ${procesos.join(', ') || 'TODOS'}`,
     `Rango de fechas: ${desde || hasta ? `${desde || '—'} al ${hasta || '—'}` : '—'}`,
-  ].join(' - ');
+  ].join(' · ');
 }
 
 /** Arma el reporte con las filas y las columnas que muestra la grilla. */
@@ -162,14 +181,18 @@ export function armarReporte(
   const institucional = simple({ grupo: 'Institucional', tono: 'azul', tramo: 1 }, 'Código entidad / pliego, UE y mancomunidades', 1.4, () => CODIGO_UNIDAD);
   const columnas = [institucional, ...visibles.flatMap((c) => POR_COLUMNA[c.key] ?? []), ...COLUMNAS_DE_INVERSION];
   columnas.sort((a, b) => a.tramo - b.tramo);
+  const finales = diseno === 'lineal' ? aLineal(columnas) : columnas;
   const vista = diseno === 'natural' ? 'Natural' : 'Lineal';
   return {
     diseno,
     titulo: `Reporte del clasificador programático – Vista ${vista}`,
-    subtitulo: 'Código y nombre de cada componente en columnas separadas (formato Excel, PDF y CSV).',
+    subtitulo:
+      diseno === 'natural'
+        ? 'Código y nombre de cada componente en columnas separadas (formato Excel, PDF y CSV).'
+        : 'Código y nombre de cada componente en una sola columna «código - nombre» (formato Excel, PDF y CSV).',
     cabecera: [...ENTIDAD, resumenDeConsulta(parametros), emitido.toLocaleString('es-PE', { hour12: false }).replace(',', '')],
-    columnas,
-    filas: filas.map((fila) => columnas.map((c) => c.valor(fila))),
+    columnas: finales,
+    filas: filas.map((fila) => finales.map((c) => c.valor(fila))),
   };
 }
 

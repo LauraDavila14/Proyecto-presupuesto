@@ -31,11 +31,22 @@ describe('Consultas del clasificador programático', () => {
     expect(reporte.filas.every((f) => f.length === reporte.columnas.length)).toBeTrue();
     expect(gruposDe(reporte.columnas).map((g) => g.nombre)).toContain('Datos de la inversión (consulta – DGPMI)');
     expect(tramosDe(reporte).length).toBe(4);
-    expect(reporte.cabecera[2]).toContain('Categoría: PP - Estado de Vigencia: TODOS');
+    expect(reporte.cabecera[2]).toContain('Categoría: PP · Estado de Vigencia: TODOS');
 
     const sinPrograma = armarReporte('lineal', COLUMNAS_CONSULTA.filter((c) => c.key !== 'programa'), filas, {});
     expect(sinPrograma.titulo).toContain('Vista Lineal');
-    expect(sinPrograma.columnas.length).toBe(reporte.columnas.length - 2);
+    expect(sinPrograma.columnas.map((c) => c.titulo)).not.toContain('Programa presupuestal');
+
+    const lineal = armarReporte('lineal', COLUMNAS_CONSULTA, filas, {});
+    expect(lineal.filas[0].slice(1, 3)).toEqual(['01 - PROGRAMA PRESUPUESTAL', lineal.filas[0][2]]);
+    expect(lineal.filas[0][2]).toContain('0062 - OPTIMIZACIÓN');
+    expect(tramosDe(lineal).map((t) => [t.columnas[0].titulo, t.columnas.at(-1)!.titulo])).toEqual([
+      ['Código entidad / pliego, UE y mancomunidades', 'Actividad'],
+      ['Acción de inversión', 'Grupo funcional'],
+      ['P', 'Código margesí de bienes'],
+    ]);
+    expect(lineal.columnas.filter((c) => c.tono === 'verde').length).toBe(8);
+    expect(gruposDe(lineal.columnas).map((g) => g.nombre)).toContain('Estructura programática');
   });
 
   it('PDF y Excel abren la vista previa paginada, que se cierra con la X', () => {

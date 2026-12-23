@@ -69,14 +69,12 @@ export async function descargarExcel(reporte: Reporte): Promise<void> {
     celda.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
     celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(color) } };
   };
-  if (reporte.diseno === 'natural') {
-    const fila = hoja.addRow([]);
-    for (const grupo of gruposDe(reporte.columnas)) {
-      const celda = fila.getCell(grupo.desde + 1);
-      celda.value = grupo.nombre.toUpperCase();
-      pintar(celda, COLORES[grupo.tono].grupo);
-      if (grupo.total > 1) hoja.mergeCells(fila.number, grupo.desde + 1, fila.number, grupo.desde + grupo.total);
-    }
+  const filaDeGrupos = hoja.addRow([]);
+  for (const grupo of gruposDe(reporte.columnas)) {
+    const celda = filaDeGrupos.getCell(grupo.desde + 1);
+    celda.value = grupo.nombre.toUpperCase();
+    pintar(celda, COLORES[grupo.tono].grupo);
+    if (grupo.total > 1) hoja.mergeCells(filaDeGrupos.number, grupo.desde + 1, filaDeGrupos.number, grupo.desde + grupo.total);
   }
   const encabezado = hoja.addRow(reporte.columnas.map((c) => c.titulo.toUpperCase()));
   reporte.columnas.forEach((c, i) => pintar(encabezado.getCell(i + 1), COLORES[c.tono].columna));
@@ -103,7 +101,7 @@ export async function crearPdf(reporte: Reporte) {
     const grupos = gruposDe(tramo.columnas).map((g) => ({ content: g.nombre.toUpperCase(), colSpan: g.total, styles: { fillColor: COLORES[g.tono].grupo } }));
     const total = tramo.columnas.reduce((suma, c) => suma + c.ancho, 0);
     autoTable(pdf, {
-      head: reporte.diseno === 'natural' ? [grupos, encabezados] : [encabezados],
+      head: [grupos, encabezados],
       body: reporte.filas.map((fila) => tramo.indices.map((i) => fila[i])),
       startY: y,
       theme: 'grid',

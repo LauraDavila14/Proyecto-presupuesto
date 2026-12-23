@@ -53,13 +53,11 @@ const BOTON = 'inline-flex size-8 items-center justify-center rounded-siaf-md ho
                   }
                 </colgroup>
                 <thead class="uppercase">
-                  @if (datos().diseno === 'natural') {
-                    <tr>
-                      @for (grupo of tramo.grupos; track $index) {
-                        <th class="border border-[var(--sys-color-divider-default)] p-1 text-center" [class]="tonos[grupo.tono]" [attr.colspan]="grupo.total" scope="colgroup">{{ grupo.nombre }}</th>
-                      }
-                    </tr>
-                  }
+                  <tr>
+                    @for (grupo of tramo.grupos; track $index) {
+                      <th class="border border-[var(--sys-color-divider-default)] p-1 text-center" [class]="tonos[grupo.tono]" [attr.colspan]="grupo.total" scope="colgroup">{{ grupo.nombre }}</th>
+                    }
+                  </tr>
                   <tr>
                     @for (columna of tramo.columnas; track $index) {
                       <th class="break-words border border-[var(--sys-color-divider-default)] p-1 text-center align-middle" [class]="tonos[columna.tono]" scope="col">{{ columna.titulo }}</th>

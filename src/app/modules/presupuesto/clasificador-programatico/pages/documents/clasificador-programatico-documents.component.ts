@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
+import { PermissionService } from '../../../../../core/auth/permission.service';
 import { DocumentsRecordsPageComponent } from '../../../../../shared/components/documents-records-page/documents-records-page.component';
 import type { DocumentsRecordsRow } from '../../../../../shared/types/documents-records.types';
 import { CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG } from '../../config/clasificador-programatico-documents.config';
@@ -20,12 +21,17 @@ import { registroDesdeFila } from './registro-desde-fila';
       <siaf-registro-detalle [breadcrumbs]="config.breadcrumbs" [registro]="detalle" [fechaDesde]="fechaDesde()" (returned)="fila.set(null)" />
     }
     <!-- Se oculta sin destruirse: al volver del detalle sigue en la pestaña y la página en las que estaba. -->
-    <siaf-documents-records-page [hidden]="!!fila()" [config]="config" (recordOpened)="fila.set($event)" />
+    <siaf-documents-records-page [hidden]="!!fila()" [config]="configDeLaLista()" (recordOpened)="fila.set($event)" />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClasificadorProgramaticoDocumentsComponent {
   readonly config = CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG;
+  private readonly permisos = inject(PermissionService);
+  /** Revisor, Evaluador y Aprobador solo atienden solicitudes: sin opciones de creación no hay «Crear documento». */
+  readonly configDeLaLista = computed(() =>
+    ['reviewer', 'evaluator', 'approver'].includes(this.permisos.currentRole()) ? { ...this.config, createDocumentOptions: [] } : this.config,
+  );
   readonly fila = signal<DocumentsRecordsRow | null>(null);
   readonly registro = computed(() => {
     const fila = this.fila();

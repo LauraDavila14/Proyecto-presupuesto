@@ -239,6 +239,13 @@ export const CAMPOS_POR_CATEGORIA: Record<string, CampoEstructura[]> = {
 };
 
 /** Un registro de clasificador agregado a la solicitud (fila de la tabla «Registro de clasificador»). */
+/** Lo que una solicitud de modificación cambia de un registro aprobado. */
+export interface ModificacionRegistro {
+  programacion: 'Si' | 'No';
+  gestion: 'Si' | 'No';
+  vigente: 'Si' | 'No';
+}
+
 export interface RegistroClasificador {
   id: string;
   /** Códigos de proceso marcados (`P`, `G` o ambos). */
@@ -251,6 +258,8 @@ export interface RegistroClasificador {
   tipoCadena?: 'producto' | 'actividad' | 'inversion';
   /** Con «Registrar cadena» (APNOP) y «¿Seleccionar finalidad?» encendido: la finalidad elegida. */
   finalidad?: ItemEstructura;
+  /** En una solicitud de modificación, los valores que quedan. */
+  modificacion?: ModificacionRegistro;
   /** Creado con «Registrar cadena» (APNOP): la grilla lo marca como «Nuevo». */
   nuevo?: boolean;
   /** Observación del Revisor sobre este registro. */

@@ -7,7 +7,7 @@
     [role]="rol()"
     [state]="headerState()"
     [heading]="heading"
-    secondaryText="Creación"
+    [secondaryText]="esCreacion ? 'Creación' : 'Modificación'"
     [showReturn]="eliminado() || enviada() || rol() !== 'creator'"
     [cancelDisabled]="agregando()"
     [saveDisabled]="saveDisabled() || agregando()"
@@ -55,7 +55,7 @@
       }
     </section>
 
-    @if (esCreacion && !esPrimeraCreacion) {
+    @if (!esCreacion || !esPrimeraCreacion) {
       <section class="flex items-center justify-between gap-siaf-md rounded-siaf-md bg-surface px-siaf-lg py-siaf-md">
         <div class="flex items-center gap-siaf-xs">
           <h2 class="m-0 text-sm font-bold uppercase leading-normal text-text">Ver clasificador programático</h2>
@@ -74,6 +74,15 @@
       </section>
     }
 
+    @if (!esCreacion) {
+      <siaf-modificacion-clasificador
+        [registros]="registros()"
+        [permiteEditar]="!elaborado()"
+        (registrosChange)="registros.set($event)"
+        (modified)="avisarCambio()"
+        (opened)="abrirDetalleRegistro($event)"
+      />
+    } @else {
     <section class="rounded-siaf-md bg-surface p-siaf-lg">
       <header class="flex items-center justify-between gap-siaf-md">
         <h2 class="m-0 text-sm font-bold uppercase leading-normal text-text">Registro de clasificador</h2>
@@ -423,6 +432,7 @@
         </div>
       }
     </section>
+    }
 
     @if (comentarioDeRespuesta(); as comentario) {
       <siaf-detail-history-tabs [comentario]="comentario" [entries]="historialDeRespuestas()" />
@@ -689,7 +699,10 @@
 
   <siaf-upload-side-nav [open]="panelSustentoAbierto()" (closed)="panelSustentoAbierto.set(false)" (confirmed)="onSustentoConfirmado($event)" />
 
-  <siaf-snackbar [variant]="aviso()" [requestNumber]="numeroDocumento()" [requestAction]="avisoAccion()" [open]="avisoAbierto()" (closed)="avisoAbierto.set(false)" />
+  <!-- Fijo al pie de la ventana: en una solicitud larga el aviso quedaba fuera de la vista. -->
+  <div class="fixed bottom-siaf-md left-siaf-md z-50 w-[min(430px,calc(100vw-32px))] md:left-20">
+    <siaf-snackbar [variant]="aviso()" [message]="avisoMensaje()" [requestType]="esCreacion ? '' : 'modificación'" [requestNumber]="numeroDocumento()" [requestAction]="avisoAccion()" [open]="avisoAbierto()" (closed)="avisoAbierto.set(false)" />
+  </div>
 </div>
 
 <ng-template #avisoPlazo>

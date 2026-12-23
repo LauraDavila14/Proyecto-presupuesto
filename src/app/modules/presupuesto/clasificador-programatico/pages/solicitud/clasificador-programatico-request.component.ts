@@ -51,6 +51,7 @@ import { CadenaSearchPanelComponent } from './cadena-search-panel/cadena-search-
 import { CadenasElegidasComponent } from './cadenas-elegidas/cadenas-elegidas.component';
 import { ColumnaSeleccion, SeleccionSimplePanelComponent } from './seleccion-simple-panel/seleccion-simple-panel.component';
 import { ModalComponent } from '../../../../../shared/ui/modal/modal.component';
+import { ModificacionClasificadorComponent } from './modificacion/modificacion-clasificador.component';
 import { RegistroDetalleComponent } from './registro-detalle/registro-detalle.component';
 import { VerClasificadorPanelComponent } from './ver-clasificador/ver-clasificador-panel.component';
 import {
@@ -118,6 +119,12 @@ type ModoActividad = 'ninguno' | 'predeterminada' | 'inversion' | 'apnop';
 const UNIDAD_EJECUTORA = '111110008001 MINISTERIO DE RELACIONES EXTERIORES - SECRETARÍA GENERAL';
 const ENTE_RECTOR = 'DIRECCIÓN GENERAL DE PRESUPUESTO PÚBLICO';
 const COMENTARIO_DE_EVALUACION = 'La información registrada se encuentra completa.';
+/** De una solicitud guardada manda su tipo de acción; de una nueva, el `actionType` de la ruta. */
+function esSolicitudDeCreacion(route: ActivatedRoute, solicitudes: ClasificadorSolicitudesService): boolean {
+  const id = route.snapshot.queryParamMap.get('id');
+  const guardada = id ? solicitudes.buscar(id) : undefined;
+  return guardada ? guardada.tipoAccion !== 'Modificación' : route.snapshot.queryParamMap.get('actionType') !== 'modificacion';
+}
 
 function formatearFechaApertura(fecha: Date): string {
   const dos = (n: number) => String(n).padStart(2, '0');
@@ -130,6 +137,7 @@ function formatearFechaApertura(fecha: Date): string {
   standalone: true,
   imports: [
     DetailHistoryTabsComponent,
+    ModificacionClasificadorComponent,
     NgTemplateOutlet,
     BadgeComponent,
     SideNavComponent,
@@ -246,7 +254,7 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly verifyDisabled = computed(() => !this.elaborado());
 
   /** Solo la solicitud de Creación (por defecto) muestra el aviso y la tarjeta «Ver clasificador programático». */
-  readonly esCreacion = this.route.snapshot.queryParamMap.get('actionType') !== 'modificacion';
+  readonly esCreacion = esSolicitudDeCreacion(this.route, this.solicitudes);
   /** El aviso de la creación («Apertura…» o «Administración del clasificador») se cierra con la ×. */
   readonly avisoCreacionVisible = signal(true);
 
@@ -281,10 +289,10 @@ export class ClasificadorProgramaticoRequestComponent {
       funcion: codigoFuncional(r.estructura.funcional['funcion']),
       division: codigoFuncional(r.estructura.funcional['division']),
       grupo: codigoFuncional(r.estructura.funcional['grupo']),
-      vigenciaProgramacion: 'Si',
-      vigenciaGestion: 'Si',
+      vigenciaProgramacion: r.modificacion?.programacion ?? 'Si',
+      vigenciaGestion: r.modificacion?.gestion ?? 'Si',
       vigenciaEvaluacion: 'Si',
-      estado: 'Si',
+      estado: r.modificacion?.vigente ?? 'Si',
       fechaDesde: '-',
       ...(r.nuevo && { nuevo: 'Nuevo' }),
       ...(r.observacion && { observacion: r.observacion }),
@@ -1106,7 +1114,7 @@ export class ClasificadorProgramaticoRequestComponent {
       id: this.solicitudId,
       numero: this.numeroDocumento(),
       tipoDocumento: this.heading,
-      tipoAccion: this.route.snapshot.queryParamMap.get('actionType') === 'modificacion' ? 'Modificación' : 'Creación',
+      tipoAccion: this.esCreacion ? 'Creación' : 'Modificación',
       estado: 'Elaborado',
       fecha: this.fechaElaboracion().slice(0, 10),
       entidadCodigo: this.flujoRree() ? '0008' : '0001',
@@ -1327,7 +1335,15 @@ export class ClasificadorProgramaticoRequestComponent {
   /** Verbo del aviso cuando no basta el de la variante («revisado», «validado»). */
   readonly avisoAccion = signal('');
 
-  private mostrarAviso(variante: SnackbarVariant, accion = ''): void {
+  /** Texto del aviso cuando no sale de una variante. */
+  readonly avisoMensaje = signal('');
+
+  avisarCambio(): void {
+    this.mostrarAviso('custom', '', '¡Los cambios se han realizado con éxito!');
+  }
+
+  private mostrarAviso(variante: SnackbarVariant, accion = '', mensaje = ''): void {
+    this.avisoMensaje.set(mensaje);
     this.avisoAccion.set(accion);
     this.aviso.set(variante);
     this.avisoAbierto.set(true);

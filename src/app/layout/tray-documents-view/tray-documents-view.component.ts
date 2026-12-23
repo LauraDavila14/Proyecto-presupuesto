@@ -69,7 +69,7 @@ type AppliedCustomFilter = {
  * @accesibilidad
  * - **Pendiente · 1.3.1 Información y relaciones (A)**: `h1`, `h2` y `<table>` con `<th>` están bien, pero la ruta de
  *   navegación es un `nav` hecho a mano, sin `ol`/`li` ni `aria-current` (`siaf-breadcrumb` ya lo resuelve); las
- *   columnas de casilla e Historial tienen `<th>` vacío y el encabezado «Fecha de re...» viene cortado en el texto.
+ *   columnas de casilla e Historial tienen `<th>` vacío y los encabezados se cortan con «...» si no entran.
  * - **Pendiente · 1.4.3 Contraste mínimo (AA)**: celdas en `text-neutral-medium` sobre la superficie (14.53:1 / 12.87:1),
  *   pero la etiqueta Observado (`siaf-flow-status-tag`) queda en 3.39:1 en claro.
  * - **2.4.3 Orden del foco (A)**: el panel de filtros personalizados (`siaf-custom-filter`) recibe el foco al abrirse,
@@ -163,18 +163,18 @@ type AppliedCustomFilter = {
                 <thead>
                   <tr class="h-10 bg-[var(--sys-color-bg-surfaces-surface-high)] text-xs font-bold uppercase text-text">
                     <th class="w-12 rounded-l-siaf-sm px-siaf-sm py-siaf-sm"></th>
-                    <th class="w-[260px] px-siaf-md py-siaf-sm">Documento</th>
-                    <th class="w-[90px] px-siaf-md py-siaf-sm">N&uacute;mero</th>
-                    <th class="w-[140px] px-siaf-md py-siaf-sm">Tipo de acci&oacute;n</th>
-                    <th class="w-[120px] px-siaf-md py-siaf-sm">Estado</th>
-                    <th class="w-[200px] px-siaf-md py-siaf-sm">Sistema</th>
+                    <th class="truncate max-w-[260px] w-[260px] px-siaf-md py-siaf-sm" siafTooltip>Documento</th>
+                    <th class="truncate max-w-[90px] w-[90px] px-siaf-md py-siaf-sm" siafTooltip>N&uacute;mero</th>
+                    <th class="truncate max-w-[140px] w-[140px] px-siaf-md py-siaf-sm" siafTooltip>Tipo de acci&oacute;n</th>
+                    <th class="truncate max-w-[120px] w-[120px] px-siaf-md py-siaf-sm" siafTooltip>Estado</th>
+                    <th class="truncate max-w-[200px] w-[200px] px-siaf-md py-siaf-sm" siafTooltip>Sistema</th>
                     @if (formatoRree) {
-                      <th class="w-[120px] px-siaf-md py-siaf-sm">Fecha de registro</th>
-                      <th class="w-[280px] px-siaf-md py-siaf-sm">Unidad ejecutora</th>
+                      <th class="truncate max-w-[120px] w-[120px] px-siaf-md py-siaf-sm" siafTooltip>Fecha de registro</th>
+                      <th class="truncate max-w-[280px] w-[280px] px-siaf-md py-siaf-sm" siafTooltip>Unidad ejecutora</th>
                     } @else {
-                      <th class="w-[120px] px-siaf-md py-siaf-sm">Fecha de re...</th>
-                      <th class="w-[131px] px-siaf-md py-siaf-sm">ID Entidad</th>
-                      <th class="w-[286px] px-siaf-md py-siaf-sm">Entidad</th>
+                      <th class="truncate max-w-[120px] w-[120px] px-siaf-md py-siaf-sm" siafTooltip>Fecha de registro</th>
+                      <th class="truncate max-w-[131px] w-[131px] px-siaf-md py-siaf-sm" siafTooltip>ID Entidad</th>
+                      <th class="truncate max-w-[286px] w-[286px] px-siaf-md py-siaf-sm" siafTooltip>Entidad</th>
                     }
                     <th class="sticky right-0 w-14 rounded-r-siaf-sm bg-[var(--sys-color-bg-surfaces-surface-high)] px-siaf-sm py-siaf-sm"></th>
                   </tr>

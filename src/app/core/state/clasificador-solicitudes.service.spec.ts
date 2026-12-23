@@ -26,9 +26,14 @@ describe('ClasificadorSolicitudesService', () => {
     localStorage.removeItem(CLAVE_SOLICITUDES_CLASIFICADOR);
     TestBed.resetTestingModule();
     const conEjemplos = TestBed.inject(ClasificadorSolicitudesService);
-    expect(conEjemplos.solicitudes()).toEqual(SOLICITUDES_CLASIFICADOR_DE_EJEMPLO);
-    expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([2, 2, 7, 2]);
-    expect(conEjemplos.siguienteNumero()).toBe('0012');
+    expect(conEjemplos.solicitudes().slice(0, SOLICITUDES_CLASIFICADOR_DE_EJEMPLO.length)).toEqual(SOLICITUDES_CLASIFICADOR_DE_EJEMPLO);
+    for (const rol of ['reviewer', 'evaluator', 'approver'] as const) {
+      const tipos = conEjemplos.bandeja(rol, 'ent-rree', 'Recibidos').map((s) => s.tipoAccion);
+      expect(tipos).withContext(rol).toContain('Creación');
+      expect(tipos).withContext(rol).toContain('Modificación');
+    }
+    expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([2, 3, 7, 2]);
+    expect(conEjemplos.siguienteNumero()).toBe('0015');
     for (const seccion of ['Recibidos', 'Enviados', 'Borradores', 'Papelera']) {
       expect(conEjemplos.bandeja('creator', 'ent-rree', seccion).length).withContext(seccion).toBe(({ Recibidos: 6, Enviados: 3 } as Record<string, number>)[seccion] ?? 1);
     }
@@ -40,7 +45,7 @@ describe('ClasificadorSolicitudesService', () => {
     const conEjemplos = TestBed.inject(ClasificadorSolicitudesService);
     const bandeja = (seccion: string) => conEjemplos.bandeja('evaluator', 'ent-rree', seccion);
 
-    expect(bandeja('Recibidos').map((s) => s.estado)).toEqual(['Revisado']);
+    expect(bandeja('Recibidos').map((s) => s.estado)).toEqual(['Revisado', 'Revisado']);
     expect(bandeja('Enviados').map((s) => s.estado)).toEqual(['Validado']);
 
     for (const [estado, sigue] of [['Observado', true], ['Rechazado', true], ['Aprobado', false]] as const) {
@@ -119,7 +124,7 @@ describe('ClasificadorSolicitudesService', () => {
     TestBed.resetTestingModule();
     const recuperadas = TestBed.inject(ClasificadorSolicitudesService).solicitudes();
     expect(recuperadas[0].id).toBe('a');
-    expect(recuperadas.length).toBe(12);
+    expect(recuperadas.length).toBe(15);
     for (const numero of ['0001', '0002', '0003', '0004', '0005']) {
       expect(recuperadas.find((s) => s.id === `clf-documento-${numero}`)?.numero).toBe(numero);
     }

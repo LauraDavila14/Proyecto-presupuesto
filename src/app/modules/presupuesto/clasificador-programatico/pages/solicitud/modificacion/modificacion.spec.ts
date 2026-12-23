@@ -94,4 +94,28 @@ describe('Modificación del clasificador', () => {
     expect(resaltados.length).toBe(1);
     expect(resaltados[0].textContent).toContain('No');
   });
+
+  it('quien atiende ve la modificación de ejemplo solo de lectura, con sus botones', () => {
+    localStorage.removeItem(CLAVE_SOLICITUDES_CLASIFICADOR);
+    for (const rol of ['reviewer', 'evaluator', 'approver'] as const) {
+      TestBed.resetTestingModule();
+      const ejemplo = TestBed.inject(ClasificadorSolicitudesService).solicitudes().find((s) => s.tipoAccion === 'Modificación' && s.id.startsWith('clf-ejemplo-bandeja-'))!;
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [ClasificadorProgramaticoRequestComponent],
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ id: ejemplo.id }) } } },
+        ],
+      });
+      TestBed.inject(PermissionService).setRole(rol);
+      const fixture = TestBed.createComponent(ClasificadorProgramaticoRequestComponent);
+      fixture.detectChanges();
+      const elemento = fixture.nativeElement as HTMLElement;
+      expect(elemento.querySelectorAll('siaf-modificacion-clasificador tbody tr').length).withContext(rol).toBe(3);
+      expect(elemento.querySelector('siaf-modificacion-clasificador tbody siaf-checkbox')).withContext(rol).toBeNull();
+    }
+  });
 });

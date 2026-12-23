@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 
+import { REGISTROS_MODIFICADOS_DE_EJEMPLO } from '../../modules/presupuesto/clasificador-programatico/models/registros-modificados.mock';
 import type { RegistroClasificador } from '../../modules/presupuesto/clasificador-programatico/models/clasificador-programatico.model';
 import type { UserRole } from '../auth/role.model';
 import { ESTADO, ESTADOS_RESPUESTA_APROBADOR } from '../models/documento.model';
@@ -254,36 +255,50 @@ function conEstadosVigentes(s: SolicitudClasificador): SolicitudClasificador {
 }
 
 /** Bandejas del Revisor, del Evaluador y del Aprobador, con el ejemplo que repone cada una si queda vacía. */
-const BANDEJAS_QUE_NO_QUEDAN_VACIAS: { rol: UserRole; seccion: 'Recibidos' | 'Enviados'; estado: EstadoSolicitudClasificador; acciones: AccionFlujo[] }[] = [
-  { rol: 'reviewer', seccion: 'Recibidos', estado: ESTADO.VERIFICADO, acciones: [VERIFICADA_POR_CREADOR] },
-  { rol: 'evaluator', seccion: 'Recibidos', estado: 'Revisado', acciones: APROBACION_COMPLETA.slice(0, 2) },
+const BANDEJAS_QUE_NO_QUEDAN_VACIAS: { rol: UserRole; seccion: 'Recibidos' | 'Enviados'; estado: EstadoSolicitudClasificador; acciones: AccionFlujo[]; tipoAccion?: 'Creación' | 'Modificación' }[] = [
+  ...(['Creación', 'Modificación'] as const).flatMap((tipoAccion) => [
+    { rol: 'reviewer' as const, seccion: 'Recibidos' as const, estado: ESTADO.VERIFICADO, acciones: [VERIFICADA_POR_CREADOR], tipoAccion },
+    { rol: 'evaluator' as const, seccion: 'Recibidos' as const, estado: 'Revisado' as const, acciones: APROBACION_COMPLETA.slice(0, 2), tipoAccion },
+    { rol: 'approver' as const, seccion: 'Recibidos' as const, estado: 'Validado' as const, acciones: APROBACION_COMPLETA.slice(0, 3), tipoAccion },
+  ]),
   { rol: 'reviewer', seccion: 'Enviados', estado: 'Revisado', acciones: APROBACION_COMPLETA.slice(0, 2) },
-  { rol: 'approver', seccion: 'Recibidos', estado: 'Validado', acciones: APROBACION_COMPLETA.slice(0, 3) },
   { rol: 'evaluator', seccion: 'Enviados', estado: 'Validado', acciones: APROBACION_COMPLETA.slice(0, 3) },
 ];
+
+/**
+ * Modificación de ejemplo repuesta para que «Recibidos» no quede vacío: a quien ya figura en su recorrido no se le
+ * muestra como enviada, salvo que la haya atendido de verdad.
+ */
+const esEnvioSembrado = (s: SolicitudClasificador, rol: UserRole): boolean =>
+  s.id.startsWith('clf-ejemplo-bandeja-') &&
+  s.tipoAccion === 'Modificación' &&
+  !!s.acciones?.filter((a) => a.rol === rol).every((a) => APROBACION_COMPLETA.some((previa) => JSON.stringify(previa) === JSON.stringify(a)));
 
 /** Lo que entra en «Recibidos» o «Enviados» de quien revisa o evalúa en Relaciones Exteriores. */
 function estaEnBandejaRree(s: SolicitudClasificador, rol: UserRole, seccion: 'Recibidos' | 'Enviados'): boolean {
   if (s.flujo !== 'rree') return false;
   if (seccion === 'Recibidos') return s.estado === PENDIENTE_DE[rol];
   const estados = ESTADOS_DE_ENVIADOS[rol];
-  return !!s.acciones?.some((a) => a.rol === rol) && (!estados || estados.includes(s.estado));
+  return !!s.acciones?.some((a) => a.rol === rol) && (!estados || estados.includes(s.estado)) && !esEnvioSembrado(s, rol);
 }
 
 /**
- * Para la demostración: el Revisor y el Evaluador siempre tienen algo en «Recibidos» y en «Enviados», y el Aprobador en
- * «Recibidos». Si ya atendieron todo, se suma una solicitud de ejemplo con el siguiente correlativo. Solo donde hay ejemplos cargados.
+ * Para la demostración: en «Recibidos», el Revisor, el Evaluador y el Aprobador siempre tienen una solicitud de creación
+ * y otra de modificación; el Revisor y el Evaluador, además, algo en «Enviados». Si ya atendieron todo, se suma una solicitud de ejemplo con el siguiente correlativo. Solo donde hay ejemplos cargados.
  */
 function conBandejasAtendidas(lista: SolicitudClasificador[]): SolicitudClasificador[] {
   if (!lista.some((s) => s.id.startsWith('clf-ejemplo-'))) return lista;
   const completa = [...lista];
-  for (const { rol, seccion, estado, acciones } of BANDEJAS_QUE_NO_QUEDAN_VACIAS) {
-    if (completa.some((s) => estaEnBandejaRree(s, rol, seccion))) continue;
+  for (const { rol, seccion, estado, acciones, tipoAccion } of BANDEJAS_QUE_NO_QUEDAN_VACIAS) {
+    if (completa.some((s) => estaEnBandejaRree(s, rol, seccion) && (!tipoAccion || s.tipoAccion === tipoAccion))) continue;
     const mayor = completa.reduce((max, s) => Math.max(max, Number(s.numero) || 0), 0);
     const numero = String(mayor + 1).padStart(4, '0');
-    const nueva = { ...ejemploRree(numero, estado, acciones), id: `clf-ejemplo-bandeja-${numero}` };
+    const nueva = { ...ejemploRree(numero, estado, acciones), id: `clf-ejemplo-bandeja-${numero}`, tipoAccion: tipoAccion ?? 'Creación' };
     // Lo que está por atender lleva un registro «Nuevo», para poder observarlo.
-    const registros = seccion === 'Enviados' && estado === 'Validado' ? nueva.registros : [...(nueva.registros ?? []), REGISTRO_NUEVO_DE_EJEMPLO];
+    const registros =
+      tipoAccion === 'Modificación'
+        ? REGISTROS_MODIFICADOS_DE_EJEMPLO
+        : seccion === 'Enviados' && estado === 'Validado' ? nueva.registros : [...(nueva.registros ?? []), REGISTRO_NUEVO_DE_EJEMPLO];
     completa.push({ ...nueva, registros });
   }
   return completa;
@@ -345,7 +360,7 @@ export class ClasificadorSolicitudesService {
       return [];
     }
     if (seccion === 'Recibidos') return respondidas;
-    if (seccion === 'Enviados') return en(ESTADO.VERIFICADO, 'Revisado', 'Validado');
+    if (seccion === 'Enviados') return en(ESTADO.VERIFICADO, 'Revisado', 'Validado').filter((s) => !esEnvioSembrado(s, 'creator'));
     if (seccion === 'Borradores') return en(ESTADO.ELABORADO);
     if (seccion === 'Papelera') return en(ESTADO.ELIMINADO);
     return propias;

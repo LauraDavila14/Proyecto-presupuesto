@@ -134,4 +134,19 @@ describe('TrayDocumentsViewComponent', () => {
     el().querySelector<HTMLElement>('tbody tr td:nth-child(2)')!.click();
     expect(navegar).toHaveBeenCalledOnceWith(['/procesos/clasificador-programatico/solicitud'], { queryParams: { id: 'clf-f' } });
   });
+
+  it('para quien aprueba: sin columna Sistema, número sin enlace y la fila se abre con Enter', () => {
+    const solicitudes = TestBed.inject(ClasificadorSolicitudesService);
+    solicitudes.cambiarEstado(bandeja.rowsForCurrentTray[0].id, 'Verificado');
+    TestBed.inject(PermissionService).setRole('approver');
+    fixture.componentRef.setInput('title', 'Recibidos');
+    fixture.detectChanges();
+    const titulos = Array.from(el().querySelectorAll('thead th'), (th) => th.textContent!.trim());
+    expect(titulos).not.toContain('Sistema');
+    const fila = el().querySelector<HTMLElement>('tbody tr')!;
+    expect(fila.querySelector('button[aria-label^="Abrir solicitud"]')).toBeNull();
+    const abrir = spyOn(bandeja, 'abrir');
+    fila.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(abrir).toHaveBeenCalled();
+  });
 });

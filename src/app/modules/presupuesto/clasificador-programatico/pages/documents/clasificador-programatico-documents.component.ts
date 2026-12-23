@@ -4,20 +4,40 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { CurrentUserService } from '../../../../../core/auth/current-user.service';
 import { PermissionService } from '../../../../../core/auth/permission.service';
-import { ENTIDAD_FLUJO_RREE } from '../../../../../core/state/clasificador-solicitudes.service';
+import { ENTIDAD_FLUJO_DGPP, ENTIDAD_FLUJO_RREE } from '../../../../../core/state/clasificador-solicitudes.service';
 import { DocumentsRecordsPageComponent } from '../../../../../shared/components/documents-records-page/documents-records-page.component';
-import type { DocumentsRecordsRow } from '../../../../../shared/types/documents-records.types';
+import type { DocumentsRecordsConfig, DocumentsRecordsRow } from '../../../../../shared/types/documents-records.types';
 import { CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG } from '../../config/clasificador-programatico-documents.config';
 import { RegistroDetalleComponent } from '../solicitud/registro-detalle/registro-detalle.component';
 import { registroDesdeFila } from './registro-desde-fila';
 
 const AVISO_INCORPORADA = 'La cadena ha sido incorporada por DGPP';
+const ENTE_RECTOR_DGPP = 'DIRECCIÓN GENERAL DE PRESUPUESTO PÚBLICO';
+
+/**
+ * Vista de quien crea en la DGPP: en Documentos, «Unidad ejecutora» pasa a ser «Ente rector» (y sale la columna de
+ * ente rector que ya había); en Registros no va la fila de agrupación de la unidad ejecutora.
+ */
+function vistaDelEnteRector(config: DocumentsRecordsConfig): DocumentsRecordsConfig {
+  return {
+    ...config,
+    documentColumns: config.documentColumns
+      .filter((columna) => columna.key !== 'enteRector')
+      .map((columna) => (columna.key === 'entity' ? { ...columna, label: 'Ente rector' } : columna)),
+    documentRows: config.documentRows.map((fila) => ({ ...fila, entity: ENTE_RECTOR_DGPP })),
+    fieldsMenuOptions: config.fieldsMenuOptions?.filter((opcion) => opcion.label !== 'Unidad ejecutora'),
+    filterCampoOptions: config.filterCampoOptions
+      ?.filter((opcion) => opcion.value !== 'enteRector')
+      .map((opcion) => (opcion.value === 'entity' ? { ...opcion, label: 'Ente rector' } : opcion)),
+    recordGroupLabel: undefined,
+  };
+}
 
 /**
  * «Documentos y registros» del clasificador programático (nodo de Figma 406:10759): pantalla de ejemplo
  * del taller, sin proceso real detrás. La pantalla entera la arma `siaf-documents-records-page`; acá se
  * le pasa la configuración fija con las filas del diseño y, al pulsar un registro, se muestra su detalle. Al creador de
- * Relaciones Exteriores le marca la cadena que incorporó la DGPP. Con `?pestana=registros` abre esa pestaña.
+ * Relaciones Exteriores le marca la cadena que incorporó la DGPP, y el de la DGPP la ve con su «Ente rector». Con `?pestana=registros` abre esa pestaña.
  */
 @Component({
   selector: 'siaf-clasificador-programatico-documents',
@@ -44,7 +64,10 @@ export class ClasificadorProgramaticoDocumentsComponent implements AfterViewInit
   readonly configDeLaLista = computed(() => {
     const rol = this.permisos.currentRole();
     if (['reviewer', 'evaluator', 'approver'].includes(rol)) return { ...this.config, createDocumentOptions: [] };
-    if (rol !== 'creator' || this.usuario.user().entidadId !== ENTIDAD_FLUJO_RREE) return this.config;
+    if (rol !== 'creator') return this.config;
+    const entidadId = this.usuario.user().entidadId;
+    if (entidadId === ENTIDAD_FLUJO_DGPP) return vistaDelEnteRector(this.config);
+    if (entidadId !== ENTIDAD_FLUJO_RREE) return this.config;
     return { ...this.config, recordRows: this.config.recordRows.map((fila, i) => (i === 0 ? { ...fila, aviso: AVISO_INCORPORADA } : fila)) };
   });
   readonly fila = signal<DocumentsRecordsRow | null>(null);

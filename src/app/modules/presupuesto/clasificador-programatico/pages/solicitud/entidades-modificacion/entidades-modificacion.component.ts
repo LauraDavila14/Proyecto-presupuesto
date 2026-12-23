@@ -4,11 +4,12 @@ import { FormTableSearchComponent } from '../../../../../../shared/components/fo
 import { PaginationComponent } from '../../../../../../shared/components/pagination/pagination.component';
 import { TableControlsComponent } from '../../../../../../shared/components/table-controls/table-controls.component';
 import { CheckboxComponent } from '../../../../../../shared/ui/checkbox/checkbox.component';
+import { IconComponent } from '../../../../../../shared/ui/icon/icon.component';
 import { TextFieldComponent } from '../../../../../../shared/ui/text-field/text-field.component';
 import { TooltipDirective } from '../../../../../../shared/ui/tooltip/tooltip.directive';
 import { VER_CLASIFICADOR_COLUMNAS } from '../../../config/clasificador-programatico-documents.config';
 import { ModificacionRegistro, RegistroClasificador } from '../../../models/clasificador-programatico.model';
-import { filaDelClasificador, valoresOriginales } from '../modificacion/modificacion.util';
+import { filaDelClasificador, fueEditado, valoresOriginales } from '../modificacion/modificacion.util';
 
 export interface CambioDeVigencia {
   id: string;
@@ -45,12 +46,12 @@ const GRUPOS = [
 
 /**
  * «Identificar más entidades» en la modificación de la DGPP: una fila por entidad, con Si / No en Programación, Gestión
- * y Estado, buscador, paginación y «Borrar» para las marcadas. Sin `editable` es de solo lectura.
+ * y Estado, el ícono que marca las filas editadas, buscador, paginación y «Borrar» para las marcadas. Sin `editable` es de solo lectura.
  */
 @Component({
   selector: 'siaf-entidades-modificacion',
   standalone: true,
-  imports: [CheckboxComponent, FormTableSearchComponent, PaginationComponent, TableControlsComponent, TextFieldComponent, TooltipDirective],
+  imports: [CheckboxComponent, FormTableSearchComponent, IconComponent, PaginationComponent, TableControlsComponent, TextFieldComponent, TooltipDirective],
   template: `
     <div class="flex flex-col gap-siaf-md">
       <siaf-form-table-search [value]="busqueda()" [showFilter]="false" [showMore]="false" (valueChange)="buscar($event)" />
@@ -93,8 +94,11 @@ const GRUPOS = [
             @for (fila of filasPagina(); track fila.id) {
               <tr class="h-10 cursor-pointer border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)] hover:bg-surface-muted" (click)="opened.emit(fila.id)">
                 @if (editable) {
-                  <td class="px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
-                    <siaf-checkbox [checked]="marcadas().includes(fila.id)" (checkedChange)="marcar(fila.id, $event)" />
+                  <td class="whitespace-nowrap px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
+                    <div class="flex items-center gap-siaf-sm">
+                      <siaf-checkbox [checked]="marcadas().includes(fila.id)" (checkedChange)="marcar(fila.id, $event)" />
+                      <siaf-icon [name]="fila.editado ? 'edit_note' : 'notes'" [size]="24" role="img" [attr.aria-label]="fila.editado ? 'Registro editado' : 'Sin cambios'" />
+                    </div>
                   </td>
                 }
                 @for (col of columnas; track col.key) {
@@ -181,7 +185,7 @@ export class EntidadesModificacionComponent {
         vigenciaGestion: cambios.gestion,
         vigente: cambios.vigente,
       };
-      return { id: r.id, valores };
+      return { id: r.id, valores, editado: fueEditado(r) };
     }),
   );
   readonly filtradas = computed(() => {

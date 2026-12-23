@@ -20,6 +20,16 @@ export type EstadoSolicitudClasificador =
 
 /** Identificador de la entidad cuyas solicitudes recorren Revisor → Evaluador (DGPP) → Aprobador. */
 export const ENTIDAD_FLUJO_RREE = 'ent-rree';
+/** Quien crea en la DGPP tiene bandejas propias; todavía no hay quien atienda sus solicitudes. */
+export const ENTIDAD_FLUJO_DGPP = 'ent-dgpp';
+
+export type FlujoClasificador = 'rree' | 'dgpp';
+
+/** Recorrido con bandejas propias al que pertenece el perfil; sin él, es el del Ministerio de Economía y Finanzas. */
+export function flujoDe(rol: UserRole, entidadId: string | null | undefined): FlujoClasificador | undefined {
+  if (rol === 'reviewer' || rol === 'evaluator' || entidadId === ENTIDAD_FLUJO_RREE) return 'rree';
+  return rol === 'creator' && entidadId === ENTIDAD_FLUJO_DGPP ? 'dgpp' : undefined;
+}
 
 /** Lo que cada quien hizo con la solicitud: de ahí salen «Verificado por», «Revisado por»… y sus Enviados. */
 export interface AccionFlujo {
@@ -62,11 +72,6 @@ export function filasDeHistorial(s: SolicitudClasificador) {
   });
 }
 
-/** Revisor y Evaluador solo existen en este recorrido; creador y aprobador, según su entidad. */
-export function esDelFlujoRree(rol: UserRole, entidadId: string | null | undefined): boolean {
-  return rol === 'reviewer' || rol === 'evaluator' || entidadId === ENTIDAD_FLUJO_RREE;
-}
-
 export type SeccionBandeja = 'Recibidos' | 'Enviados' | 'Borradores' | 'Papelera';
 
 /**
@@ -90,8 +95,8 @@ export interface SolicitudClasificador {
   fecha: string;
   entidadCodigo: string;
   entidad: string;
-  /** `'rree'` cuando recorre Revisor → Evaluador → Aprobador. */
-  flujo?: 'rree';
+  /** `'rree'` cuando recorre Revisor → Evaluador → Aprobador; `'dgpp'`, la de quien crea en la DGPP. */
+  flujo?: FlujoClasificador;
   registros?: RegistroClasificador[];
   elaboradoPor?: string;
   fechaElaboracion?: string;
@@ -204,7 +209,27 @@ const DOCUMENTOS_APROBADOS: SolicitudClasificador[] = NUMEROS_DE_DOCUMENTOS_APRO
   id: idDeDocumentoAprobado(numero),
 }));
 
-const EJEMPLOS_RREE: SolicitudClasificador[] = [...EJEMPLOS_DE_BANDEJA, ...DOCUMENTOS_APROBADOS];
+const ejemploDgpp = (numero: string, estado: EstadoSolicitudClasificador, acciones: AccionFlujo[] = []): SolicitudClasificador => ({
+  ...ejemplo(numero, estado),
+  id: `clf-ejemplo-dgpp-${numero}`,
+  flujo: 'dgpp',
+  elaboradoPor: 'Ana Torres Díaz',
+  fechaElaboracion: '15/06/2026   09:00:00',
+  acciones,
+});
+
+const VERIFICADA_EN_DGPP = accion('creator', ESTADO.VERIFICADO, 'Ana Torres Díaz', '09:30:00');
+
+/** Una por bandeja de quien crea en la DGPP: Borradores, Enviados, Recibidos y Papelera. */
+const EJEMPLOS_DGPP: SolicitudClasificador[] = [
+  ejemploDgpp('0004', ESTADO.ELIMINADO, [accion('creator', ESTADO.ELIMINADO, 'Ana Torres Díaz', '09:45:00')]),
+  ejemploDgpp('0003', ESTADO.APROBADO, [VERIFICADA_EN_DGPP, accion('approver', ESTADO.APROBADO, 'Luis Ramírez Soto', '12:00:00')]),
+  ejemploDgpp('0002', ESTADO.VERIFICADO, [VERIFICADA_EN_DGPP]),
+  ejemploDgpp('0001', ESTADO.ELABORADO),
+];
+
+/** Los ejemplos de los recorridos con bandejas propias. */
+const EJEMPLOS_CON_FLUJO: SolicitudClasificador[] = [...EJEMPLOS_DE_BANDEJA, ...DOCUMENTOS_APROBADOS, ...EJEMPLOS_DGPP];
 
 /**
  * Solicitudes de ejemplo con las que arranca el navegador: en el MEF, una por sección de la Bandeja (Borradores,
@@ -215,20 +240,20 @@ export const SOLICITUDES_CLASIFICADOR_DE_EJEMPLO: SolicitudClasificador[] = [
   ejemplo('0003', ESTADO.APROBADO),
   ejemplo('0002', ESTADO.VERIFICADO),
   ejemplo('0001', ESTADO.ELABORADO),
-  ...EJEMPLOS_RREE,
+  ...EJEMPLOS_CON_FLUJO,
 ].map(conRegistroNuevo);
 
 /**
- * Suma los ejemplos de Relaciones Exteriores a lo que el navegador ya tenía guardado, sin tocar esas solicitudes.
+ * Suma los ejemplos de Relaciones Exteriores y de la DGPP a lo que el navegador ya tenía guardado, sin tocar esas solicitudes.
  * Si el correlativo de un ejemplo de bandeja ya está usado en ese recorrido, toma el siguiente libre; los de la pestaña
  * Documentos conservan el suyo, que es el que se lista ahí.
  */
 function conEjemplosRree(guardadas: SolicitudClasificador[]): SolicitudClasificador[] {
   if (guardadas.length === 0) return guardadas;
   const lista = [...guardadas];
-  for (const nueva of [...EJEMPLOS_RREE].reverse()) {
+  for (const nueva of [...EJEMPLOS_CON_FLUJO].reverse()) {
     if (lista.some((s) => s.id === nueva.id)) continue;
-    const usado = !nueva.id.startsWith('clf-documento-') && lista.some((s) => s.flujo === 'rree' && s.numero === nueva.numero);
+    const usado = !nueva.id.startsWith('clf-documento-') && lista.some((s) => s.flujo === nueva.flujo && s.numero === nueva.numero);
     const mayor = Math.max(...lista.map((s) => Number(s.numero) || 0));
     lista.push(usado ? { ...nueva, numero: String(mayor + 1).padStart(4, '0') } : nueva);
   }
@@ -345,12 +370,12 @@ export class ClasificadorSolicitudesService {
 
   /** Lo que cada rol ve en cada sección de la Bandeja. Cada recorrido ve solo sus solicitudes. */
   bandeja(rol: UserRole, entidadId: string | null | undefined, seccion: string): SolicitudClasificador[] {
-    const rree = esDelFlujoRree(rol, entidadId);
-    const propias = this.lista().filter((s) => (s.flujo === 'rree') === rree);
+    const flujo = flujoDe(rol, entidadId);
+    const propias = this.lista().filter((s) => s.flujo === flujo);
     const en = (...estados: EstadoSolicitudClasificador[]) => propias.filter((s) => estados.includes(s.estado));
     const respondidas = en(...ESTADOS_RESPUESTA_APROBADOR);
 
-    if (rree && PENDIENTE_DE[rol]) {
+    if (flujo === 'rree' && PENDIENTE_DE[rol]) {
       if (seccion !== 'Recibidos' && seccion !== 'Enviados') return [];
       return propias.filter((x) => estaEnBandejaRree(x, rol, seccion));
     }

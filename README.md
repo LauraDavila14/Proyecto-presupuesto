@@ -27,17 +27,18 @@ contraseña con un clic.
 
 | Usuario | DNI | Perfil | Qué puede hacer |
 | --- | --- | --- | --- |
-| Ana Torres Díaz | `11111111` | Creador | Crear, grabar, editar, verificar y eliminar solicitudes |
-| Luis Ramírez Soto | `22222222` | Aprobador | Aprobar, observar (con comentario) o rechazar lo verificado |
-| Carla Mendoza Ríos | `33333333` | Creador y Aprobador | Lo mismo que los dos anteriores: cambia de perfil desde su menú de usuario |
 | Rosa Quispe Huamán | `44444444` | Creador (RR. EE.) | Crea y envía el clasificador programático de Relaciones Exteriores |
 | Jorge Salas Vega | `55555555` | Revisor (RR. EE.) | Revisa u observa lo verificado |
 | Elena Paredes Campos | `66666666` | Evaluador (DGPP) | Valida u observa lo revisado |
 | Mario Cárdenas León | `77777777` | Aprobador (RR. EE.) | Aprueba, observa o rechaza lo validado |
+| Ana Torres Díaz | `11111111` | Creador (DGPP) | Crea y envía el clasificador programático desde sus propias bandejas |
 
 El clasificador programático de Relaciones Exteriores recorre Creador → Revisor → Evaluador → Aprobador. Cada uno abre
 la solicitud desde la campana o desde **Bandeja → Recibidos**. Si se observa, vuelve al creador y el recorrido empieza
-de nuevo. En el Ministerio de Economía y Finanzas (Ana, Luis y Carla) el recorrido es Creador → Aprobador.
+de nuevo. Las solicitudes de Ana (DGPP) quedan en sus propias bandejas: todavía no hay un rol que las atienda.
+
+Luis (`22222222`, aprobador) y Carla (`33333333`, creador y aprobador), del Ministerio de Economía y Finanzas, no salen en
+la lista del login, pero se puede entrar con su DNI.
 
 «Olvidé mi contraseña» también funciona: con el correo de un usuario (por ejemplo `ana.torres@taller.pe`) el código de
 verificación es `123456`.
@@ -51,7 +52,7 @@ verificación es `123456`.
    enviar**.
 4. Entrar como Jorge (revisa), Elena (valida) y Mario (aprueba): cada uno tiene su aviso en la campana.
 5. **Consultas y reportes**: elegir parámetros, probar favoritos, filtros y columnas, y **Exportar** a PDF, Excel o CSV.
-6. Entrar como Carla y cambiar de perfil desde el menú del usuario.
+6. Entrar con el DNI de Carla y cambiar de perfil desde el menú del usuario.
 7. **Catálogo de componentes** en `/ui-kit` (enlace «Ver componentes» del login): cada componente con su ficha, sus
    entradas y su ejemplo.
 

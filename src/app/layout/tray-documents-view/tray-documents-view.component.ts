@@ -10,7 +10,7 @@ import { IconDropdownMenuComponent, IconDropdownMenuItem } from '../../shared/ui
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { RecordsSearchToolbarComponent } from '../../shared/components/records-search-toolbar/records-search-toolbar.component';
 import { TableControlsComponent } from '../../shared/components/table-controls/table-controls.component';
-import { ClasificadorSolicitudesService, SolicitudClasificador, esDelFlujoRree, filasDeHistorial, veSeccionDeBandeja } from '../../core/state/clasificador-solicitudes.service';
+import { ClasificadorSolicitudesService, SolicitudClasificador, filasDeHistorial, flujoDe, veSeccionDeBandeja } from '../../core/state/clasificador-solicitudes.service';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { PermissionService } from '../../core/auth/permission.service';
 import { TooltipDirective } from '../../shared/ui/tooltip/tooltip.directive';
@@ -375,12 +375,12 @@ export class TrayDocumentsViewComponent implements OnChanges {
   }
 
   /**
-   * Bandejas del flujo de Relaciones Exteriores (Figma 1804:282968), para sus cuatro roles: «Unidad ejecutora» en
+   * Bandejas con recorrido propio (Relaciones Exteriores y DGPP; Figma 1804:282968): «Unidad ejecutora» en
    * lugar de ID Entidad y Entidad, y las filas en mayúsculas salvo la etiqueta de estado.
    */
   get formatoRree(): boolean {
     const role = this.permissionService.currentRole();
-    return ['Recibidos', 'Enviados', 'Borradores', 'Papelera'].includes(this.title) && esDelFlujoRree(role, this.currentUser.user().entidadId);
+    return ['Recibidos', 'Enviados', 'Borradores', 'Papelera'].includes(this.title) && !!flujoDe(role, this.currentUser.user().entidadId);
   }
 
   /** Revisor, Evaluador y Aprobador: grilla sin la columna Sistema. */

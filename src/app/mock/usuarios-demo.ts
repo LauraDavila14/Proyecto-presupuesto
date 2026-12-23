@@ -3,9 +3,8 @@ import type { PerfilItem } from '../core/api/auth-api.service';
 /**
  * Usuarios de demostración del taller. Entran con su DNI y la contraseña común.
  *
- * - Ana (creador) registra y verifica solicitudes.
- * - Luis (aprobador) aprueba, observa o rechaza lo verificado.
- * - Carla tiene los dos perfiles: sirve para mostrar el cambio de perfil desde el menú del usuario.
+ * - Ana es creadora en la DGPP, con bandejas propias.
+ * - Luis (aprobador) y Carla (creador y aprobador), del Ministerio de Economía y Finanzas, están ocultos en el login.
  * - Rosa, Jorge, Elena y Mario recorren el clasificador programático de Relaciones Exteriores:
  *   creador, revisor, evaluador (DGPP) y aprobador.
  *
@@ -22,6 +21,8 @@ export interface UsuarioDemo {
   apellidoMaterno: string;
   /** Qué muestra en el panel de usuarios del login. */
   descripcion: string;
+  /** No sale en la lista del login, aunque se puede entrar con su DNI. */
+  oculto?: boolean;
   perfiles: PerfilItem[];
 }
 
@@ -60,6 +61,7 @@ const DGPP = {
   ...ENTIDAD,
   unidad: 'Dirección General de Presupuesto Público',
   unidadSigla: 'DGPP',
+  entidadId: 'ent-dgpp',
   oficina: 'Dirección General de Presupuesto Público',
   unidadId: 'uo-dgpp',
 };
@@ -100,13 +102,14 @@ export const USUARIOS_DEMO: UsuarioDemo[] = [
     nombres: 'Ana',
     apellidoPaterno: 'Torres',
     apellidoMaterno: 'Díaz',
-    descripcion: 'Creador: registra y verifica solicitudes',
-    perfiles: [perfil('perfil-ana-creador', 'CREADOR', 'Creador', 'Operador del clasificador programático')],
+    descripcion: 'Creador · DGPP (clasificador programático)',
+    perfiles: [perfil('perfil-ana-creador', 'CREADOR', 'Creador', 'Creador de clasificador programático', DGPP)],
   },
   {
     id: 'usr-luis',
     dni: '22222222',
     email: 'luis.ramirez@taller.pe',
+    oculto: true,
     nombres: 'Luis',
     apellidoPaterno: 'Ramírez',
     apellidoMaterno: 'Soto',
@@ -117,6 +120,7 @@ export const USUARIOS_DEMO: UsuarioDemo[] = [
     id: 'usr-carla',
     dni: '33333333',
     email: 'carla.mendoza@taller.pe',
+    oculto: true,
     nombres: 'Carla',
     apellidoPaterno: 'Mendoza',
     apellidoMaterno: 'Ríos',

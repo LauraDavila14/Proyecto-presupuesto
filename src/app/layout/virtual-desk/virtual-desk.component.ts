@@ -13,7 +13,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { NotificationsStateService } from '../../core/realtime/notifications-state.service';
 import { AuthApiService } from '../../core/api/auth-api.service';
 import { CurrentUserService } from '../../core/auth/current-user.service';
-import { ClasificadorSolicitudesService, esDelFlujoRree, veSeccionDeBandeja } from '../../core/state/clasificador-solicitudes.service';
+import { ClasificadorSolicitudesService, flujoDe, veSeccionDeBandeja } from '../../core/state/clasificador-solicitudes.service';
 import { ESTADO, ESTADOS_RESPUESTA_APROBADOR } from '../../core/models/documento.model';
 
 type DeskCard = {
@@ -157,7 +157,7 @@ export class VirtualDeskComponent implements OnInit {
 
   /** El escritorio de Relaciones Exteriores y de la DGPP cuenta las solicitudes del clasificador de ese recorrido. */
   private enFlujoRree(): boolean {
-    return esDelFlujoRree(this.permissionService.currentRole(), this.usuarioActual.user().entidadId);
+    return !!flujoDe(this.permissionService.currentRole(), this.usuarioActual.user().entidadId);
   }
 
   private contarRree(seccion: string): number {

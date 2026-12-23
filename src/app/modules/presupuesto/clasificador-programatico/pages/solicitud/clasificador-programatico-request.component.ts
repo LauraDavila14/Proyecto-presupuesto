@@ -9,7 +9,7 @@ import {
   ClasificadorSolicitudesService,
   EstadoSolicitudClasificador,
   PENDIENTE_DE,
-  esDelFlujoRree,
+  flujoDe,
 } from '../../../../../core/state/clasificador-solicitudes.service';
 import {
   DetailHistoryComment,
@@ -230,7 +230,8 @@ export class ClasificadorProgramaticoRequestComponent {
     const rol = this.permisos.currentRole();
     return rol === 'reviewer' || rol === 'evaluator' || rol === 'approver' ? rol : 'creator';
   });
-  private readonly flujoRree = computed(() => esDelFlujoRree(this.permisos.currentRole(), this.currentUser.user().entidadId));
+  private readonly flujo = computed(() => flujoDe(this.permisos.currentRole(), this.currentUser.user().entidadId));
+  private readonly flujoRree = computed(() => this.flujo() === 'rree');
   /** La solicitud espera la acción del rol que la está mirando (recorrido de Relaciones Exteriores). */
   readonly pendienteDeMi = computed(() => this.flujoRree() && !!this.estado() && PENDIENTE_DE[this.rol()] === this.estado());
   readonly etiquetaAccion = computed(() => ({ creator: 'Aprobar', reviewer: 'Revisar', evaluator: 'Validar', approver: 'Aprobar' })[this.rol()]);
@@ -1119,7 +1120,7 @@ export class ClasificadorProgramaticoRequestComponent {
       fecha: this.fechaElaboracion().slice(0, 10),
       entidadCodigo: this.flujoRree() ? '0008' : '0001',
       entidad: this.flujoRree() ? 'Ministerio de Relaciones Exteriores' : 'Ministerio de Economía y Finanzas',
-      ...(this.flujoRree() ? { flujo: 'rree' as const } : {}),
+      ...(this.flujo() ? { flujo: this.flujo() } : {}),
       registros: this.registros(),
       elaboradoPor: this.elaboradoPor(),
       fechaElaboracion: this.fechaElaboracion(),

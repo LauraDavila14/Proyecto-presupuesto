@@ -674,6 +674,13 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "descripcion": null
       },
       {
+        "nombre": "cincoColumnas",
+        "tipo": "boolean",
+        "porDefecto": "false",
+        "requerida": false,
+        "descripcion": "En pantallas anchas reparte las tarjetas en cinco columnas fijas: las que haya quedan a la izquierda."
+      },
+      {
         "nombre": "description",
         "tipo": "string",
         "porDefecto": "'Lorem ipsum dolor sit amet, consectetur adipiscing elit, s…",

@@ -387,18 +387,8 @@
     </section>
 
     @if (elaborado()) {
-      <section class="grid gap-siaf-md rounded-siaf-md bg-surface p-siaf-lg" [class.md:grid-cols-2]="acciones().length > 0">
-        <div class="flex flex-col gap-siaf-xs">
-          <readonly-field caption="Elaborado por" [value]="elaboradoPor().toUpperCase()" />
-          <readonly-field caption="Fecha" [value]="fechaElaboracion()" />
-        </div>
-        @for (accion of acciones(); track $index) {
-          <div class="flex flex-col gap-siaf-xs">
-            <readonly-field [caption]="accion.estado + ' por'" [value]="accion.por.toUpperCase()" />
-            <readonly-field caption="Fecha" [value]="accion.fecha" />
-          </div>
-        }
-      </section>
+      <!-- Trazabilidad: una columna por paso ya dado (Elaborado, Verificado, Revisado, Validado, Aprobado). -->
+      <siaf-action-tracker [showTabs]="false" [showSummaryCards]="true" [cincoColumnas]="true" [summaryItems]="trazabilidad()" />
     }
   </siaf-solicitude-page-layout>
   }

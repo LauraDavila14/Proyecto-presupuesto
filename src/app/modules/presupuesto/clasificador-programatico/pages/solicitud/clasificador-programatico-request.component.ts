@@ -16,6 +16,7 @@ import { FormTableSearchComponent } from '../../../../../shared/components/form-
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
 import { SolicitudeInfoCardComponent, SolicitudeInfoField } from '../../../../../shared/components/solicitude-info-card/solicitude-info-card.component';
 import { SolicitudePageLayoutComponent } from '../../../../../shared/components/solicitude-page-layout/solicitude-page-layout.component';
+import { ActionTrackerComponent, ActionTrackerSummary } from '../../../../../shared/ui/action-tracker/action-tracker.component';
 import { AlertComponent } from '../../../../../shared/ui/alert/alert.component';
 import { ButtonComponent } from '../../../../../shared/ui/button/button.component';
 import { IconComponent } from '../../../../../shared/ui/icon/icon.component';
@@ -27,7 +28,6 @@ import { RadioComponent, RadioOption } from '../../../../../shared/ui/radio/radi
 import { RequestApprovalModalsComponent } from '../../../../../shared/components/request-approval-modals/request-approval-modals.component';
 import { SolicitudeHeaderState } from '../../../../../shared/components/solicitude-header/solicitude-header.component';
 import { DocumentSummaryCardComponent } from '../../../../../shared/ui/document-summary-card/document-summary-card.component';
-import { ReadonlyFieldComponent } from '../../../../../shared/ui/readonly-field/readonly-field.component';
 import { TextAreaControlComponent } from '../../../../../shared/ui/text-area-control/text-area-control.component';
 import { UploadedFileCardComponent, UploadedFileInfo } from '../../../../../shared/ui/uploaded-file-card/uploaded-file-card.component';
 import { UploadSideNavComponent } from '../../../../../shared/ui/upload-side-nav/upload-side-nav.component';
@@ -118,7 +118,7 @@ function formatearFechaApertura(fecha: Date): string {
   selector: 'siaf-clasificador-programatico-request',
   standalone: true,
   imports: [
-    AlertComponent,
+    ActionTrackerComponent, AlertComponent,
     ButtonComponent,
     IconComponent,
     SwitchComponent,
@@ -126,7 +126,6 @@ function formatearFechaApertura(fecha: Date): string {
     VerClasificadorPanelComponent,
     CheckboxComponent,
     DocumentSummaryCardComponent,
-    ReadonlyFieldComponent,
     RequestApprovalModalsComponent,
     DateTimePickerComponent,
     FormTableSearchComponent,
@@ -1102,6 +1101,12 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly respuesta = computed(() =>
     this.estado() === 'Observado' || this.estado() === 'Rechazado' ? (this.acciones().at(-1) ?? null) : null,
   );
+
+  /** Quién hizo cada paso y cuándo, para el pie de la solicitud. */
+  readonly trazabilidad = computed<ActionTrackerSummary[]>(() => [
+    { label: 'Elaborado por', actionBy: this.elaboradoPor().toUpperCase(), date: this.fechaElaboracion() },
+    ...this.acciones().map((a) => ({ label: `${a.estado} por`, actionBy: a.por.toUpperCase(), date: a.fecha })),
+  ]);
 
   private registrar(estado: EstadoSolicitudClasificador, extra: { comentario?: string; motivo?: string } = {}): void {
     const accion: AccionFlujo = { rol: this.rol(), estado, por: this.currentUser.name, fecha: this.fechaYHoraActual(), ...extra };

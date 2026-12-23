@@ -153,7 +153,7 @@ const DETAIL_LABELS: Record<ActionTrackerDetailType, string> = {
 
       @if (showSummaryCards) {
         <div class="w-full rounded-siaf-md bg-surface px-siaf-lg py-siaf-md">
-          <div class="flex w-full flex-wrap items-start gap-siaf-lg">
+          <div class="flex w-full flex-wrap items-start gap-siaf-lg" [class.xl:grid]="cincoColumnas" [class.xl:grid-cols-5]="cincoColumnas">
             @for (item of summaryItems; track item.label) {
               <div class="flex min-w-[164px] flex-1 flex-col gap-siaf-xs">
                 <div class="flex flex-col gap-siaf-xxs">
@@ -198,6 +198,8 @@ export class ActionTrackerComponent {
   @Input() variant: ActionTrackerVariant = 'default';
   @Input() activeTab: ActionTrackerTab = 'detail';
   @Input() detailType: ActionTrackerDetailType = 'default';
+  /** En pantallas anchas reparte las tarjetas en cinco columnas fijas: las que haya quedan a la izquierda. */
+  @Input() cincoColumnas = false;
   @Input() description =
     'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.';
   @Input() showTabs = false;

@@ -124,6 +124,8 @@ export type DocumentsRecordsConfig = {
   serverRecordsQuery?: { total: number };
   recordRows: DocumentsRecordsRow[];
   documentColumns: DocumentsRecordsColumn[];
+  /** Pestaña Documentos con filas más bajas y columnas ajustadas a su contenido. */
+  documentosCompactos?: boolean;
   recordColumns: DocumentsRecordsColumn[];
   documentTableMinWidthClass: string;
   recordTableMinWidthClass: string;

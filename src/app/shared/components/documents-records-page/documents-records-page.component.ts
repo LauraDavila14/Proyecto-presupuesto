@@ -372,6 +372,7 @@ type DocumentsRecordsRoleMode = 'creator' | 'approver' | 'readOnly';
                   [recordTrackKey]="effectiveConfig.recordTrackKey"
                   [selectable]="activeTab === 'records' && !!effectiveConfig.recordSelectable"
                   [mayusculas]="!!effectiveConfig.contenidoEnMayusculas"
+                  [compacta]="activeTab === 'documents' && !!effectiveConfig.documentosCompactos"
                   [grupoFilas]="activeTab === 'records' ? (effectiveConfig.recordGroupLabel ?? '') : ''"
                   [documentRoute]="documentRoute"
                   [selectionDisabled]="selectionDisabled"

@@ -30,11 +30,12 @@ const TIPOS_ACCION_CREAR = ['Creación', 'Modificación'];
  */
 
 const documentColumns: DocumentsRecordsColumn[] = [
-  { key: 'number', label: 'Número solicitud', visibility: 'visible', group: 'default', widthClass: 'w-[180px]' },
-  { key: 'actionType', label: 'Tipo de acción', visibility: 'visible', group: 'default', widthClass: 'w-[140px]' },
-  { key: 'status', label: 'Estado', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', kind: 'flow-status' },
-  { key: 'date', label: 'Fecha de registro', visibility: 'visible', group: 'default', widthClass: 'w-[140px]' },
-  { key: 'entity', label: 'Unidad ejecutora', visibility: 'visible', group: 'default', widthClass: 'w-[320px]' },
+  { key: 'number', label: 'Número solicitud', visibility: 'visible', group: 'default', widthClass: 'w-px' },
+  { key: 'actionType', label: 'Tipo de acción', visibility: 'visible', group: 'default', widthClass: 'w-px' },
+  { key: 'status', label: 'Estado', visibility: 'visible', group: 'default', widthClass: 'w-px', kind: 'flow-status' },
+  { key: 'date', label: 'Fecha de registro', visibility: 'visible', group: 'default', widthClass: 'w-px' },
+  { key: 'entity', label: 'Unidad ejecutora', visibility: 'visible', group: 'default', widthClass: 'w-px' },
+  { key: 'enteRector', label: 'Ente rector', visibility: 'visible', group: 'default', widthClass: 'w-px' },
 ];
 
 const ESTRUCTURA = 'Estructura programática';
@@ -71,6 +72,7 @@ const fieldsMenuOptions: DocumentsRecordsMenuOption[] = [
   { label: 'Estado' },
   { label: 'Fecha de registro' },
   { label: 'Unidad ejecutora' },
+  { label: 'Ente rector' },
 ];
 
 const filterCampoOptions: DocumentsRecordsFilterOption[] = [
@@ -78,6 +80,7 @@ const filterCampoOptions: DocumentsRecordsFilterOption[] = [
   { label: 'Tipo de acción', value: 'actionType' },
   { label: 'Estado', value: 'status' },
   { label: 'Unidad ejecutora', value: 'entity' },
+  { label: 'Ente rector', value: 'enteRector' },
 ];
 
 const filterValorOptions: DocumentsRecordsFilterOption[] = [{ label: 'Aprobado', value: 'Aprobado' }];
@@ -91,6 +94,8 @@ const documentRows: DocumentsRecordsRow[] = NUMEROS_DE_DOCUMENTOS_APROBADOS.map(
   status: 'Aprobado',
   date: '15/06/2026',
   entity: 'Ministerio de Relaciones Exteriores',
+  // Solo la 0002 tiene ente rector; el guion indica que no hay dato.
+  enteRector: numero === '0002' ? 'DGPP' : '-',
 }));
 
 // Registros de ejemplo del diseño (nodo de Figma 3326:462158): estructura programática, clasificador funcional y vigencia.
@@ -182,6 +187,7 @@ export const CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG: DocumentsRecordsConfig 
   modoConsulta: true,
   breadcrumbs: buildProcessBreadcrumbs(PROCESS_ID, PROCESS_ROUTE),
   documentRows,
+  documentosCompactos: true,
   recordRows,
   recordSelectable: true,
   recordGroupLabel: '111110008001 UE Secretaría General',

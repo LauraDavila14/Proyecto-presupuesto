@@ -88,8 +88,11 @@ export type DocumentsRecordsSelectionChange = {
             @for (column of columns; track column.key; let i = $index) {
               @if (!column.encabezadoDoble) {
               <!-- MFD RF-01: al superponer el mouse se muestra el texto completo de la columna -->
-              <th class="truncate px-siaf-md py-siaf-sm" siafTooltip [class.border-l]="iniciaGrupo(i)" [class.border-[var(--sys-color-divider-strong)]]="iniciaGrupo(i)" [ngClass]="[column.widthClass || 'w-[180px]', column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left']">{{ column.label }}</th>
+              <th class="truncate py-siaf-sm" [class.px-siaf-md]="!compacta" [class.px-siaf-xs]="compacta" siafTooltip [class.border-l]="iniciaGrupo(i)" [class.border-[var(--sys-color-divider-strong)]]="iniciaGrupo(i)" [ngClass]="[column.widthClass || 'w-[180px]', column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left']">{{ column.label }}</th>
               }
+            }
+            @if (grupos.length === 0 && compacta) {
+              <th class="w-full" aria-hidden="true"></th>
             }
             @if (grupos.length === 0 && historial) {
               <th class="sticky right-0 w-14 rounded-r-siaf-sm border-l border-[var(--sys-color-divider-strong)] bg-surface-high px-siaf-sm py-siaf-sm"></th>
@@ -117,9 +120,9 @@ export type DocumentsRecordsSelectionChange = {
             </tr>
           }
           @for (row of grupoFilas && !grupoAbierto ? [] : rows; track rowTrackValue(row, $index)) {
-            <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.h-12]="activeTab === 'records'" [class.cursor-pointer]="seAbre(row)" (click)="abrirDesdeFila($event, row)">
+            <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.h-12]="activeTab === 'records'" [class.cursor-pointer]="seAbre(row)" (click)="abrirDesdeFila($event, row)" [attr.tabindex]="seAbre(row) ? 0 : null" (keydown.enter)="abrirDesdeFila($event, row)">
               @if (conCasillas) {
-                <td class="px-siaf-sm py-siaf-xs" [class.h-[58px]]="activeTab === 'documents'">
+                <td class="px-siaf-sm py-siaf-xs" [class.h-[58px]]="activeTab === 'documents' && !compacta" [class.h-10]="compacta">
                   <input
                     class="size-4 disabled:cursor-not-allowed"
                     type="checkbox"
@@ -130,7 +133,7 @@ export type DocumentsRecordsSelectionChange = {
                 </td>
               }
               @for (column of columns; track column.key; let i = $index) {
-                <td class="px-siaf-md py-siaf-sm" [class.border-l]="iniciaGrupo(i)" [class.border-[var(--sys-color-divider-default)]]="iniciaGrupo(i)" [ngClass]="[column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left', column.kind === 'document-link' ? 'max-w-[440px]' : '']">
+                <td [class.px-siaf-md]="!compacta" [class.px-siaf-xs]="compacta" [class.py-siaf-sm]="!compacta" [class.py-siaf-xxs]="compacta" [class.border-l]="iniciaGrupo(i)" [class.border-[var(--sys-color-divider-default)]]="iniciaGrupo(i)" [ngClass]="[column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left', column.kind === 'document-link' ? 'max-w-[440px]' : '']">
                   @if (column.kind === 'document-link') {
                     <span class="flex min-w-0 items-center gap-siaf-xs">
                       <a class="min-w-0 flex-1 truncate text-sm leading-normal text-text hover:text-brand-primary" siafTooltip [routerLink]="documentRoute(row)" (click)="onDocumentClick(row)">{{ row[column.key] }}</a>
@@ -143,14 +146,18 @@ export type DocumentsRecordsSelectionChange = {
                   } @else if (column.kind === 'record-status') {
                     <siaf-record-status-tag [status]="recordStatus(row[column.key])" [size]="activeTab === 'records' ? 'small' : 'standard'" />
                   } @else if (column.key === 'number' && seAbre(row)) {
-                    <button class="rounded-siaf-sm underline underline-offset-2 hover:text-text focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[var(--sys-color-border-states-focus)]" type="button" [attr.aria-label]="'Abrir solicitud ' + row[column.key]" (click)="rowOpened.emit(row)">{{ row[column.key] }}</button>
+                    <!-- Solo informativo: pulsar el número no abre la solicitud. -->
+                    <span class="block truncate" data-solo-informativo>{{ row[column.key] }}</span>
                   } @else {
                     <span class="block truncate" siafTooltip>{{ row[column.key] }}</span>
                   }
                 </td>
               }
+@if (compacta) {
+              <td aria-hidden="true"></td>
+              }
 @if (historial) {
-              <td class="sticky right-0 border-l border-[var(--sys-color-divider-strong)] bg-surface px-siaf-sm py-siaf-xs">
+              <td class="sticky right-0 border-l border-[var(--sys-color-divider-strong)] bg-surface px-siaf-sm" [class.py-siaf-xs]="!compacta" [class.py-siaf-xxs]="compacta">
                 <button class="inline-flex size-8 items-center justify-center rounded-siaf-md transition hover:bg-surface-muted active:bg-[var(--sys-color-bg-states-dark-pressed)]" type="button" [attr.aria-label]="activeTab === 'records' ? 'Historial de registro' : 'Historial de documento'" [siafTooltip]="activeTab === 'records' ? 'Historial de registro' : 'Historial de documento'" (click)="historyOpened.emit(row)">
                   <siaf-icon name="history" [size]="20" />
                 </button>
@@ -175,6 +182,8 @@ export class DocumentsRecordsTableComponent {
   @Input() historial = true;
   /** Muestra en MAYÚSCULAS el contenido de las filas (solo al mostrar: los datos no cambian); las etiquetas de estado conservan su estilo. */
   @Input() mayusculas = false;
+  /** Filas más bajas y columnas ajustadas a su contenido; el espacio que sobra queda al final. */
+  @Input() compacta = false;
   /** Fila de grupo desplegable sobre las filas (con chevron); vacío = lista plana. */
   @Input() grupoFilas = '';
   grupoAbierto = true;
@@ -186,7 +195,7 @@ export class DocumentsRecordsTableComponent {
 
   @Output() selectionChanged = new EventEmitter<DocumentsRecordsSelectionChange>();
   @Output() historyOpened = new EventEmitter<DocumentsRecordsRow>();
-  /** Clic en una fila de Documentos que trae `solicitudId` (o en su número). */
+  /** Clic (o Enter) en una fila de Documentos que trae `solicitudId`; su número es solo informativo. */
   @Output() rowOpened = new EventEmitter<DocumentsRecordsRow>();
 
   seAbre(row: DocumentsRecordsRow): boolean {
@@ -195,7 +204,7 @@ export class DocumentsRecordsTableComponent {
 
   /** La casilla, los botones y los enlaces de la fila hacen lo suyo. */
   abrirDesdeFila(event: Event, row: DocumentsRecordsRow): void {
-    if (!this.seAbre(row) || (event.target as HTMLElement).closest('button, a, input, label')) return;
+    if (!this.seAbre(row) || (event.target as HTMLElement).closest('button, a, input, label, [data-solo-informativo]')) return;
     this.rowOpened.emit(row);
   }
 

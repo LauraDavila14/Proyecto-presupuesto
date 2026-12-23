@@ -61,7 +61,8 @@ describe('historialDelRegistro', () => {
 
   it('la pestaña Documentos no muestra Documento ni Sistema, filtra por Fecha de registro, y sus filas están Aprobadas', () => {
     const cfg = CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG;
-    expect(cfg.documentColumns.map((c) => c.label)).toEqual(['Número solicitud', 'Tipo de acción', 'Estado', 'Fecha de registro', 'Unidad ejecutora']);
+    expect(cfg.documentColumns.map((c) => c.label)).toEqual(['Número solicitud', 'Tipo de acción', 'Estado', 'Fecha de registro', 'Unidad ejecutora', 'Ente rector']);
+    expect(cfg.documentRows.map((f) => f['enteRector'])).toEqual(['-', '-', '-', 'DGPP', '-']);
     expect(cfg.documentRows.every((f) => f['entity'] === 'Ministerio de Relaciones Exteriores' && !!f['solicitudId'])).toBe(true);
     expect(cfg.documentFilter2?.label).toBe('Fecha de registro');
     expect(cfg.documentRows.every((f) => f['status'] === 'Aprobado')).toBe(true);

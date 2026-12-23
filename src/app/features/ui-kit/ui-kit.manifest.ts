@@ -4993,6 +4993,13 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "descripcion": null
       },
       {
+        "nombre": "compacta",
+        "tipo": "boolean",
+        "porDefecto": "false",
+        "requerida": false,
+        "descripcion": "Filas más bajas y columnas ajustadas a su contenido; el espacio que sobra queda al final."
+      },
+      {
         "nombre": "documentRoute",
         "tipo": "(row: DocumentsRecordsRow) => string",
         "porDefecto": "() => ''",
@@ -5065,7 +5072,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
       {
         "nombre": "rowOpened",
         "tipo": "DocumentsRecordsRow",
-        "descripcion": "Clic en una fila de Documentos que trae `solicitudId` (o en su número)."
+        "descripcion": "Clic (o Enter) en una fila de Documentos que trae `solicitudId`; su número es solo informativo."
       },
       {
         "nombre": "selectionChanged",
@@ -5082,6 +5089,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
       "roles": [],
       "atributos": [
         "aria-expanded",
+        "aria-hidden",
         "aria-label"
       ]
     },
@@ -5116,12 +5124,6 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "via": [
           "bg-surface-high",
           "bg-surface-muted"
-        ]
-      },
-      {
-        "token": "--sys-color-border-states-focus",
-        "via": [
-          "var()"
         ]
       },
       {
@@ -5160,7 +5162,14 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "via": [
           "gap-siaf-xs",
           "mr-siaf-xs",
+          "px-siaf-xs",
           "py-siaf-xs"
+        ]
+      },
+      {
+        "token": "--sys-gap-base-xxs",
+        "via": [
+          "py-siaf-xxs"
         ]
       },
       {
@@ -5174,7 +5183,6 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "via": [
           "rounded-l-siaf-sm",
           "rounded-r-siaf-sm",
-          "rounded-siaf-sm",
           "rounded-tl-siaf-sm"
         ]
       }

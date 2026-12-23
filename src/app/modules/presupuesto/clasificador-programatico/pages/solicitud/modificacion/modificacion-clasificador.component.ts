@@ -36,6 +36,8 @@ const EDITABLES: Partial<Record<string, keyof ModificacionRegistro>> = {
  * Sección «Modificación del clasificador» de la solicitud: elige registros aprobados en el panel «Seleccionar
  * registro» y deja cambiar Si / No en Programación, Gestión y Estado de vigencia. El ícono junto a la casilla marca los
  * registros que cambiaron.
+ *
+ * Con `revisar` (quien atiende la solicitud) la grilla suma casillas, «Descargar» y «Observar» sobre los marcados.
  */
 @Component({
   selector: 'siaf-modificacion-clasificador',
@@ -73,7 +75,11 @@ const EDITABLES: Partial<Record<string, keyof ModificacionRegistro>> = {
             [checked]="todasMarcadas()"
             [indeterminate]="marcadas().length > 0 && !todasMarcadas()"
             [selectedCount]="marcadas().length"
-            [showSelection]="editable()"
+            [showSelection]="conSeleccion()"
+            [showExportAction]="revisando()"
+            [exportAlways]="true"
+            exportLabel="Descargar"
+            (exported)="downloaded.emit(marcadas())"
             [showDeleteAction]="editable()"
             deleteLabel="Borrar"
             [page]="pagina()"
@@ -84,17 +90,24 @@ const EDITABLES: Partial<Record<string, keyof ModificacionRegistro>> = {
             (delete)="borrarMarcadas()"
             (previous)="pagina.set(pagina() - 1)"
             (next)="pagina.set(pagina() + 1)"
-          />
+          >
+            @if (revisando()) {
+              <siaf-button tableAction variant="text" size="md" icon="content_paste_search" [iconOnly]="true" ariaLabel="Observar" siafTooltip="Observar" (click)="observed.emit(marcadas())" />
+            }
+          </siaf-table-controls>
 
           <div class="min-h-[220px] overflow-x-auto">
             <table class="w-full border-collapse text-left text-sm">
               <thead>
                 <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-center">
-                  @if (editable()) {
+                  @if (conSeleccion()) {
                     <th rowspan="2" class="border-b border-[var(--sys-color-divider-strong)] px-siaf-sm"></th>
                   }
                   @for (grupo of grupos; track grupo.nombre) {
                     <th [attr.colspan]="grupo.columnas" class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>{{ grupo.nombre }}</th>
+                  }
+                  @if (hayObservaciones()) {
+                    <th rowspan="2" class="sticky right-0 w-12 border-b border-l border-[var(--sys-color-divider-strong)] bg-[var(--sys-color-bg-surfaces-surface-high)] px-siaf-xs"><span class="sr-only">Observación</span></th>
                   }
                 </tr>
                 <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-left">
@@ -106,11 +119,13 @@ const EDITABLES: Partial<Record<string, keyof ModificacionRegistro>> = {
               <tbody class="uppercase">
                 @for (item of filasPagina(); track item.registro.id) {
                   <tr class="h-10 cursor-pointer border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)] hover:bg-surface-muted" (click)="opened.emit(item.registro.id)">
-                    @if (editable()) {
+                    @if (conSeleccion()) {
                       <td class="whitespace-nowrap px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
                         <div class="flex items-center gap-siaf-sm">
                           <siaf-checkbox [checked]="marcadas().includes(item.registro.id)" (checkedChange)="marcar(item.registro.id, $event)" />
-                          <siaf-icon [name]="item.editado ? 'edit_note' : 'notes'" [size]="24" role="img" [attr.aria-label]="item.editado ? 'Registro editado' : 'Sin cambios'" />
+                          @if (editable()) {
+                            <siaf-icon [name]="item.editado ? 'edit_note' : 'notes'" [size]="24" role="img" [attr.aria-label]="item.editado ? 'Registro editado' : 'Sin cambios'" />
+                          }
                         </div>
                       </td>
                     }
@@ -125,10 +140,17 @@ const EDITABLES: Partial<Record<string, keyof ModificacionRegistro>> = {
                         <td class="whitespace-nowrap px-siaf-xs py-siaf-xxs">{{ campoDe(col.key) ? valorDe(item.registro, campoDe(col.key)!) : item.fila[col.key] }}</td>
                       }
                     }
+                    @if (hayObservaciones()) {
+                      <td class="sticky right-0 border-l border-[var(--sys-color-divider-default)] bg-surface px-siaf-xs py-siaf-xxs text-center" (click)="$event.stopPropagation()">
+                        @if (item.registro.observacion; as observacion) {
+                          <siaf-button variant="text" size="sm" icon="content_paste_search" [iconOnly]="true" ariaLabel="Ver observación" [siafTooltip]="observacion" (click)="observationOpened.emit(item.registro.id)" />
+                        }
+                      </td>
+                    }
                   </tr>
                 } @empty {
                   <tr>
-                    <td [attr.colspan]="columnas.length + (editable() ? 1 : 0)" class="px-siaf-md py-siaf-lg text-center text-text-muted">No se encontraron resultados.</td>
+                    <td [attr.colspan]="columnas.length + (conSeleccion() ? 1 : 0) + (hayObservaciones() ? 1 : 0)" class="px-siaf-md py-siaf-lg text-center text-text-muted">No se encontraron resultados.</td>
                   </tr>
                 }
               </tbody>
@@ -180,7 +202,15 @@ export class ModificacionClasificadorComponent {
 
   @Input() set registros(valor: RegistroClasificador[]) {
     this.registrosSig.set(valor);
+    // Al anotar una observación llegan registros nuevos: las casillas quedan libres.
+    if (!this.editableSig()) this.marcadas.set([]);
   }
+  /** La solicitud espera la revisión de quien la mira: casillas, «Descargar» y «Observar». */
+  @Input() set revisar(valor: boolean) {
+    this.revisandoSig.set(valor);
+  }
+  private readonly revisandoSig = signal(false);
+  readonly revisando = this.revisandoSig.asReadonly();
   /** Sin edición (solicitud grabada): sin buscar registros, casillas, ícono de edición ni desplegables. */
   @Input() set permiteEditar(valor: boolean) {
     this.editableSig.set(valor);
@@ -192,6 +222,12 @@ export class ModificacionClasificadorComponent {
   @Output() modified = new EventEmitter<void>();
   /** Clic en una fila, para ver su detalle. */
   @Output() opened = new EventEmitter<string>();
+  /** «Observar» con los registros marcados. */
+  @Output() observed = new EventEmitter<string[]>();
+  /** Clic en el ícono de observación de un registro. */
+  @Output() observationOpened = new EventEmitter<string>();
+  /** «Descargar»: los registros marcados o, vacío, todos. */
+  @Output() downloaded = new EventEmitter<string[]>();
 
   readonly panelAbierto = signal(false);
   readonly busqueda = signal('');
@@ -202,6 +238,8 @@ export class ModificacionClasificadorComponent {
   readonly aplicados = signal<FiltrosModificacion>({});
   readonly borrador = signal<FiltrosModificacion>({});
 
+  readonly conSeleccion = computed(() => this.editable() || this.revisando());
+  readonly hayObservaciones = computed(() => this.registrosSig().some((r) => r.observacion));
   readonly ids = computed(() => this.registrosSig().map((r) => r.id));
   readonly filas = computed(() =>
     this.registrosSig().flatMap((registro) => {

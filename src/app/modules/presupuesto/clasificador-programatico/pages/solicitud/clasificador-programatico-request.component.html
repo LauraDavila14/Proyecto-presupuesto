@@ -78,6 +78,10 @@
       <siaf-modificacion-clasificador
         [registros]="registros()"
         [permiteEditar]="!elaborado()"
+        [revisar]="puedeRevisar()"
+        (observed)="observarMarcados($event)"
+        (observationOpened)="abrirObservacion($event)"
+        (downloaded)="descargarRegistros($event)"
         (registrosChange)="registros.set($event)"
         (modified)="avisarCambio()"
         (opened)="abrirDetalleRegistro($event)"

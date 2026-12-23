@@ -40,6 +40,7 @@ import { UploadSideNavComponent } from '../../../../../shared/ui/upload-side-nav
 import { TagComponent } from '../../../../../shared/ui/tag/tag.component';
 import { BadgeComponent } from '../../../../../shared/ui/badge/badge.component';
 import { SideNavComponent } from '../../../../../shared/ui/side-nav/side-nav.component';
+import { filaDelClasificador } from './modificacion/modificacion.util';
 import { descargarRegistrosCsv } from '../../utils/registros-csv.util';
 import { SidePanelComponent } from '../../../../../shared/ui/side-panel/side-panel.component';
 import { SnackbarComponent, SnackbarVariant } from '../../../../../shared/ui/snackbar/snackbar.component';
@@ -293,7 +294,7 @@ export class ClasificadorProgramaticoRequestComponent {
       vigenciaGestion: r.modificacion?.gestion ?? 'Si',
       vigenciaEvaluacion: 'Si',
       estado: r.modificacion?.vigente ?? 'Si',
-      fechaDesde: '-',
+      fechaDesde: r.modificacion ? String(filaDelClasificador(r.id)?.['fechaDesde'] ?? '-') : '-',
       ...(r.nuevo && { nuevo: 'Nuevo' }),
       ...(r.observacion && { observacion: r.observacion }),
     })),
@@ -315,11 +316,11 @@ export class ClasificadorProgramaticoRequestComponent {
 
   // ── Observaciones por registro de quien atiende la solicitud ─────────────────────────
   /** El Revisor, el Evaluador o el Aprobador tiene delante una solicitud de creación que le toca atender. */
-  readonly puedeRevisar = computed(() => this.esCreacion && this.rol() !== 'creator' && this.pendienteDeMi());
+  readonly puedeRevisar = computed(() => this.rol() !== 'creator' && this.pendienteDeMi());
   /** El aviso del plazo sobre la grilla es para quien atiende la solicitud en el recorrido de Relaciones Exteriores. */
   readonly muestraPlazo = computed(() => this.rol() !== 'creator' && this.flujoRree());
   /** El Evaluador solo observa los registros «Nuevo» (hechos con «Registrar cadena»); el Revisor y el Aprobador, cualquiera. */
-  readonly soloRegistrosNuevos = computed(() => this.puedeRevisar() && this.rol() === 'evaluator');
+  readonly soloRegistrosNuevos = computed(() => this.esCreacion && this.puedeRevisar() && this.rol() === 'evaluator');
   readonly conSeleccion = computed(() => {
     if (this.soloRegistrosNuevos()) return this.registros().some((r) => r.nuevo);
     return !this.elaborado() || this.puedeRevisar();
@@ -335,9 +336,9 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly textoObservacion = signal('');
   readonly observacionExistente = computed(() => this.registros().some((r) => this.observando().includes(r.id) && r.observacion));
 
-  observarMarcados(): void {
+  observarMarcados(ids: string[] = this.filasMarcadas()): void {
     this.textoObservacion.set('');
-    this.observando.set(this.filasMarcadas());
+    this.observando.set(ids);
   }
 
   /** Clic en el ícono de la fila: quien tiene el turno edita; los demás solo leen. */
@@ -375,8 +376,7 @@ export class ClasificadorProgramaticoRequestComponent {
   }
 
   /** CSV de los registros marcados o, sin marcas, de todos. */
-  descargarRegistros(): void {
-    const marcados = this.filasMarcadas();
+  descargarRegistros(marcados: string[] = this.filasMarcadas()): void {
     const filas = this.filasTabla().filter((f) => marcados.length === 0 || marcados.includes(f.id));
     descargarRegistrosCsv(
       `clasificador-programatico-${this.numeroDocumento()}`,

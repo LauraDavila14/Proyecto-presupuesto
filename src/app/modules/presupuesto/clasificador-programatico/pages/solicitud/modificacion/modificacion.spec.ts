@@ -3,8 +3,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
+import { CurrentUserService } from '../../../../../../core/auth/current-user.service';
 import { PermissionService } from '../../../../../../core/auth/permission.service';
-import { CLAVE_SOLICITUDES_CLASIFICADOR, ClasificadorSolicitudesService } from '../../../../../../core/state/clasificador-solicitudes.service';
+import { CLAVE_SOLICITUDES_CLASIFICADOR, ClasificadorSolicitudesService, PENDIENTE_DE } from '../../../../../../core/state/clasificador-solicitudes.service';
 import { ClasificadorProgramaticoRequestComponent } from '../clasificador-programatico-request.component';
 import { ModificacionClasificadorComponent } from './modificacion-clasificador.component';
 import { fueEditado } from './modificacion.util';
@@ -95,11 +96,11 @@ describe('Modificación del clasificador', () => {
     expect(resaltados[0].textContent).toContain('No');
   });
 
-  it('quien atiende ve la modificación de ejemplo solo de lectura, con sus botones', () => {
+  it('quien atiende puede marcar y observar registros de la modificación, sin editarla', () => {
     localStorage.removeItem(CLAVE_SOLICITUDES_CLASIFICADOR);
     for (const rol of ['reviewer', 'evaluator', 'approver'] as const) {
       TestBed.resetTestingModule();
-      const ejemplo = TestBed.inject(ClasificadorSolicitudesService).solicitudes().find((s) => s.tipoAccion === 'Modificación' && s.id.startsWith('clf-ejemplo-bandeja-'))!;
+      const ejemplo = TestBed.inject(ClasificadorSolicitudesService).solicitudes().find((s) => s.tipoAccion === 'Modificación' && s.id.startsWith('clf-ejemplo-bandeja-') && s.estado === PENDIENTE_DE[rol])!;
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         imports: [ClasificadorProgramaticoRequestComponent],
@@ -111,11 +112,20 @@ describe('Modificación del clasificador', () => {
         ],
       });
       TestBed.inject(PermissionService).setRole(rol);
+      TestBed.inject(CurrentUserService).setUser({ name: rol, office: '', entidadId: rol === 'evaluator' ? 'ent-mef' : 'ent-rree' });
       const fixture = TestBed.createComponent(ClasificadorProgramaticoRequestComponent);
       fixture.detectChanges();
       const elemento = fixture.nativeElement as HTMLElement;
       expect(elemento.querySelectorAll('siaf-modificacion-clasificador tbody tr').length).withContext(rol).toBe(3);
-      expect(elemento.querySelector('siaf-modificacion-clasificador tbody siaf-checkbox')).withContext(rol).toBeNull();
+      expect(elemento.querySelectorAll('siaf-modificacion-clasificador tbody siaf-checkbox').length).withContext(rol).toBe(3);
+
+      const pagina = fixture.componentInstance;
+      pagina.observarMarcados(['reg-2']);
+      pagina.textoObservacion.set('Revisar la vigencia');
+      pagina.guardarObservacion();
+      fixture.detectChanges();
+      expect(elemento.querySelectorAll('siaf-modificacion-clasificador [aria-label="Ver observación"]').length).withContext(rol).toBeGreaterThan(0);
+      expect(pagina.bloqueadaPorObservaciones()).withContext(rol).toBeTrue();
     }
   });
 });

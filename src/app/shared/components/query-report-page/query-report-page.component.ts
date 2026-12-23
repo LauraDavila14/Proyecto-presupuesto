@@ -133,7 +133,8 @@ let siguienteId = 0;
  *
  * Opciones de la configuración: `excelLayouts` (submenú «Natural» y «Lineal» en Excel), `compact` (filas bajas) y, en los
  * campos de fecha, `rangeTo` (desde y hasta en una sola tarjeta de «Parámetros aplicados»). Con favoritos, la pantalla pasa
- * `hasFavorites` y `activeFavorite` (etiqueta sobre la tabla; su × emite `favoriteRemoved`).
+ * `hasFavorites` y `activeFavorite` (etiqueta sobre la tabla; su × emite `favoriteRemoved`). Los filtros avanzados aplicados
+ * van junto a ella con `activeFilters` (la × emite `filterRemoved`).
  */
 @Component({
   selector: 'siaf-query-report-page',
@@ -337,9 +338,14 @@ let siguienteId = 0;
                   (columns)="columnsRequested.emit()"
                 />
 
-                @if (activeFavorite) {
-                  <div class="flex" data-favorito-activo>
-                    <siaf-tag variant="input" icon="star" [selected]="true" [removable]="true" [removeLabel]="'Quitar favorito ' + activeFavorite" (removed)="favoriteRemoved.emit()">{{ activeFavorite }}</siaf-tag>
+                @if (activeFavorite || activeFilters.length) {
+                  <div class="flex flex-wrap items-center gap-siaf-sm" data-etiquetas-activas>
+                    @if (activeFavorite) {
+                      <siaf-tag variant="input" icon="star" [selected]="true" [removable]="true" [removeLabel]="'Quitar favorito ' + activeFavorite" (removed)="favoriteRemoved.emit()" data-favorito-activo>{{ activeFavorite }}</siaf-tag>
+                    }
+                    @for (etiqueta of activeFilters; track $index; let i = $index) {
+                      <siaf-tag variant="input" icon="filter_list" [selected]="true" [removable]="true" [removeLabel]="'Quitar filtro ' + etiqueta" (removed)="filterRemoved.emit(i)" data-filtro-activo>{{ etiqueta }}</siaf-tag>
+                    }
                   </div>
                 }
 
@@ -414,6 +420,10 @@ export class QueryReportPageComponent {
   @Input() hasFavorites = false;
   /** Nombre del favorito aplicado: se muestra como etiqueta sobre la tabla. */
   @Input() activeFavorite: string | null = null;
+  /** Texto de cada filtro avanzado aplicado: una etiqueta por cada uno, sobre la tabla. */
+  @Input() activeFilters: readonly string[] = [];
+  /** La × de un filtro, con su posición en `activeFilters`. */
+  @Output() filterRemoved = new EventEmitter<number>();
   /** La × de la etiqueta del favorito. */
   @Output() favoriteRemoved = new EventEmitter<void>();
   /** Pestaña activa al empezar; por defecto, la primera. */

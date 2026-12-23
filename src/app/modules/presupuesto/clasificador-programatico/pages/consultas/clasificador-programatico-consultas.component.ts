@@ -6,7 +6,7 @@ import type { QueryReportParameters, QueryReportResult, QueryReportRow } from '.
 import { GRUPOS_DE_COLUMNAS, configDeConsulta } from '../../config/clasificador-programatico-consultas.config';
 import { consultarClasificador, exportarClasificador } from '../../utils/consulta-clasificador.util';
 import { FavoritoConsulta, guardarFavoritos, leerFavoritos } from '../../utils/favoritos-consulta.util';
-import { CondicionFiltro, filtrarPorCondiciones } from '../../utils/filtros-consulta.util';
+import { CondicionFiltro, etiquetaDeCondicion, filtrarPorCondiciones } from '../../utils/filtros-consulta.util';
 import { ColumnasVisiblesPanelComponent } from './columnas-visibles-panel.component';
 import { FavoritosPanelComponent, ResumenDeConsulta } from './favoritos-panel.component';
 import { FiltrosAvanzadosPanelComponent } from './filtros-avanzados-panel.component';
@@ -28,6 +28,8 @@ import { FiltrosAvanzadosPanelComponent } from './filtros-avanzados-panel.compon
       [activeFavorite]="activo()?.descripcion ?? null"
       (favoritesRequested)="abrirFavoritos()"
       (favoriteRemoved)="activoId.set(null)"
+      [activeFilters]="etiquetasDeFiltro()"
+      (filterRemoved)="quitarFiltro($event)"
     />
     <siaf-filtros-avanzados-panel
       [values]="condiciones()"
@@ -54,6 +56,7 @@ export class ClasificadorProgramaticoConsultasComponent {
   readonly panelColumnas = signal(false);
   readonly panelFiltros = signal(false);
   readonly condiciones = signal<CondicionFiltro[]>([]);
+  readonly etiquetasDeFiltro = computed(() => this.condiciones().map(etiquetaDeCondicion));
   /** Lo que devolvió la consulta, antes de los filtros avanzados. */
   private readonly consulta = signal<{ filas: QueryReportRow[]; anio: string } | null>(null);
   /** El total, la tabla, las gráficas y lo exportado parten de las filas filtradas. */
@@ -146,6 +149,10 @@ export class ClasificadorProgramaticoConsultasComponent {
     this.activoId.set(null);
     // «Limpiar todo» deja el panel abierto; «Aplicar» con condiciones lo cierra.
     if (condiciones.length) this.panelFiltros.set(false);
+  }
+
+  quitarFiltro(indice: number): void {
+    this.aplicarFiltros(this.condiciones().filter((_, i) => i !== indice));
   }
 
   aplicarColumnas(ocultas: string[]): void {

@@ -95,4 +95,22 @@ describe('Consultas del clasificador programático', () => {
     pantalla.aplicarFavorito(pantalla.favoritos()[0]);
     expect(pantalla.resultado()?.rows.length).toBe(1);
   });
+
+  it('muestra una etiqueta por filtro y su × quita solo ese filtro', () => {
+    TestBed.configureTestingModule({ imports: [ClasificadorProgramaticoConsultasComponent], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(ClasificadorProgramaticoConsultasComponent);
+    const el = fixture.nativeElement as HTMLElement;
+    const etiquetas = () => Array.from(el.querySelectorAll('[data-filtro-activo]')).map((t) => t.textContent!.replace('filter_list', '').replace('close', '').trim());
+    fixture.detectChanges();
+    fixture.debugElement.children[0].componentInstance.aplicar(ejemplo);
+    fixture.componentInstance.aplicarFiltros([{ campo: 'anio', operador: 'igual', valor: '2026' }, { campo: 'categoria', operador: 'distinto', valor: 'AC' }]);
+    fixture.detectChanges();
+    expect(etiquetas()).toEqual(['Año: 2026', 'Cat. pres. ≠ AC']);
+    expect(el.querySelectorAll('tbody tr').length).toBe(6);
+
+    (el.querySelectorAll('[data-filtro-activo] [data-tag-quitar]')[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(etiquetas()).toEqual(['Año: 2026']);
+    expect(el.querySelectorAll('tbody tr').length).toBe(10);
+  });
 });

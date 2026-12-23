@@ -21,6 +21,13 @@ export const OPERADORES_FILTRO: { value: OperadorFiltro; label: string }[] = [
 
 export const condicionCompleta = (c: CondicionFiltro): boolean => !!c.campo && !!c.operador && !!c.valor.trim();
 
+/** Texto de la etiqueta de una condición: «Año: 2026», «Año ≠ 2026» o «Programa contiene: 00». */
+export function etiquetaDeCondicion({ campo, operador, valor }: CondicionFiltro): string {
+  const nombre = CAMPOS_FILTRO.find((c) => c.value === campo)?.label ?? campo;
+  if (operador === 'distinto') return `${nombre} ≠ ${valor.trim()}`;
+  return operador === 'contiene' ? `${nombre} contiene: ${valor.trim()}` : `${nombre}: ${valor.trim()}`;
+}
+
 /** Sin mayúsculas ni tildes. */
 const normalizar = (texto: string): string => texto.trim().normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 

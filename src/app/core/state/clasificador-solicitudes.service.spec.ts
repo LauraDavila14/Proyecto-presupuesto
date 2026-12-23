@@ -32,7 +32,7 @@ describe('ClasificadorSolicitudesService', () => {
       expect(tipos).withContext(rol).toContain('Creación');
       expect(tipos).withContext(rol).toContain('Modificación');
     }
-    expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([3, 4, 8, 3]);
+    expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([3, 3, 9, 3]);
     expect(conEjemplos.siguienteNumero()).toBe('0015');
     for (const seccion of ['Recibidos', 'Enviados', 'Borradores', 'Papelera']) {
       expect(conEjemplos.bandeja('creator', 'ent-rree', seccion).length).withContext(seccion).toBe(({ Recibidos: 6, Enviados: 3 } as Record<string, number>)[seccion] ?? 1);
@@ -145,8 +145,14 @@ describe('veSeccionDeBandeja', () => {
 
     for (const seccion of ['Borradores', 'Enviados', 'Recibidos', 'Papelera']) {
       const filas = servicio.bandeja('creator', ENTIDAD_FLUJO_DGPP, seccion);
-      expect(filas.map((s) => s.flujo)).withContext(seccion).toEqual(['dgpp']);
+      const esperadas = seccion === 'Recibidos' || seccion === 'Enviados' ? ['dgpp', 'dgpp'] : ['dgpp'];
+      expect(filas.map((s) => s.flujo)).withContext(seccion).toEqual(esperadas as 'dgpp'[]);
     }
+    // En «Enviados» se ven como se enviaron; en «Recibidos», como las dejó el sistema.
+    const estados = (seccion: string) => servicio.bandeja('creator', ENTIDAD_FLUJO_DGPP, seccion).map((s) => s.estado);
+    expect(estados('Enviados')).toEqual(['Verificado', 'Verificado']);
+    expect(estados('Recibidos')).toEqual(['Aprobado', 'Aprobado']);
+    expect(historialDeSolicitud(servicio.bandeja('creator', ENTIDAD_FLUJO_DGPP, 'Recibidos')[0]).at(-1)?.por).toBe('Sistema SIAF-RP');
     expect(servicio.bandeja('approver', 'ent-rree', 'Recibidos').some((s) => s.flujo !== 'rree')).toBeFalse();
   });
 });

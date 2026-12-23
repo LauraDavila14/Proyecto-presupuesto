@@ -20,7 +20,7 @@ export type EstadoSolicitudClasificador =
 
 /** Identificador de la entidad cuyas solicitudes recorren Revisor → Evaluador (DGPP) → Aprobador. */
 export const ENTIDAD_FLUJO_RREE = 'ent-rree';
-/** Quien crea en la DGPP tiene bandejas propias; todavía no hay quien atienda sus solicitudes. */
+/** Quien crea en la DGPP tiene bandejas propias; sus solicitudes de creación las aprueba el sistema. */
 export const ENTIDAD_FLUJO_DGPP = 'ent-dgpp';
 
 export type FlujoClasificador = 'rree' | 'dgpp';
@@ -33,7 +33,8 @@ export function flujoDe(rol: UserRole, entidadId: string | null | undefined): Fl
 
 /** Lo que cada quien hizo con la solicitud: de ahí salen «Verificado por», «Revisado por»… y sus Enviados. */
 export interface AccionFlujo {
-  rol: UserRole;
+  /** `'sistema'`: la aprobación automática del SIAF-RP. */
+  rol: UserRole | 'sistema';
   estado: EstadoSolicitudClasificador;
   por: string;
   /** dd/mm/aaaa   hh:mm:ss */
@@ -43,6 +44,9 @@ export interface AccionFlujo {
   /** Motivo elegido al rechazar. */
   motivo?: string;
 }
+
+/** La aprobación automática con la que el SIAF-RP cierra una solicitud de creación de la DGPP. */
+export const aprobacionDelSistema = (fecha: string): AccionFlujo => ({ rol: 'sistema', estado: ESTADO.APROBADO, por: 'Sistema SIAF-RP', fecha });
 
 /** Quien revisa, evalúa o aprueba en el recorrido de Relaciones Exteriores, y el estado en el que le llega. */
 export const PENDIENTE_DE: Partial<Record<UserRole, EstadoSolicitudClasificador>> = {
@@ -63,7 +67,7 @@ export function filasDeHistorial(s: SolicitudClasificador) {
     const [fecha, hora = ''] = paso.fecha.split(/\s+/);
     return {
       usuario: paso.por,
-      rol: paso.rol === 'evaluator' ? 'DGPP' : s.entidad,
+      rol: paso.rol === 'sistema' ? 'SIAF-RP' : paso.rol === 'evaluator' ? 'DGPP' : s.entidad,
       fecha,
       hora,
       estado: paso.estado.toUpperCase(),
@@ -223,8 +227,8 @@ const VERIFICADA_EN_DGPP = accion('creator', ESTADO.VERIFICADO, 'Ana Torres Día
 /** Una por bandeja de quien crea en la DGPP: Borradores, Enviados, Recibidos y Papelera. */
 const EJEMPLOS_DGPP: SolicitudClasificador[] = [
   ejemploDgpp('0004', ESTADO.ELIMINADO, [accion('creator', ESTADO.ELIMINADO, 'Ana Torres Díaz', '09:45:00')]),
-  ejemploDgpp('0003', ESTADO.APROBADO, [VERIFICADA_EN_DGPP, accion('approver', ESTADO.APROBADO, 'Luis Ramírez Soto', '12:00:00')]),
-  ejemploDgpp('0002', ESTADO.VERIFICADO, [VERIFICADA_EN_DGPP]),
+  ejemploDgpp('0003', ESTADO.APROBADO, [VERIFICADA_EN_DGPP, aprobacionDelSistema('15/06/2026   09:30:00')]),
+  ejemploDgpp('0002', ESTADO.APROBADO, [VERIFICADA_EN_DGPP, aprobacionDelSistema('15/06/2026   09:30:00')]),
   ejemploDgpp('0001', ESTADO.ELABORADO),
 ];
 
@@ -329,13 +333,20 @@ function conBandejasAtendidas(lista: SolicitudClasificador[]): SolicitudClasific
   return completa;
 }
 
+/** Lo que la DGPP dejó Verificado antes de existir la aprobación automática se aprueba al leerlo. */
+function conAprobacionDelSistema(s: SolicitudClasificador): SolicitudClasificador {
+  if (s.flujo !== 'dgpp' || s.tipoAccion !== 'Creación' || s.estado !== ESTADO.VERIFICADO) return s;
+  const aprobacion = aprobacionDelSistema(s.acciones?.at(-1)?.fecha ?? s.fecha);
+  return { ...s, estado: aprobacion.estado, acciones: [...(s.acciones ?? []), aprobacion], historial: [...historialDeSolicitud(s), aprobacion] };
+}
+
 /** Lo guardado en el navegador; si no hay nada guardado todavía, los ejemplos. */
 function leer(): SolicitudClasificador[] {
   try {
     const crudo = localStorage.getItem(CLAVE_SOLICITUDES_CLASIFICADOR);
     if (crudo === null) return SOLICITUDES_CLASIFICADOR_DE_EJEMPLO;
     const datos: unknown = JSON.parse(crudo);
-    return Array.isArray(datos) ? conEjemplosRree((datos as SolicitudClasificador[]).map(conEstadosVigentes)) : [];
+    return Array.isArray(datos) ? conEjemplosRree((datos as SolicitudClasificador[]).map(conEstadosVigentes).map(conAprobacionDelSistema)) : [];
   } catch {
     return [];
   }
@@ -385,6 +396,10 @@ export class ClasificadorSolicitudesService {
       return [];
     }
     if (seccion === 'Recibidos') return respondidas;
+    // La DGPP conserva en «Enviados» lo que verificó, como lo envió, aunque el sistema ya lo haya aprobado.
+    if (seccion === 'Enviados' && flujo === 'dgpp') {
+      return en(ESTADO.VERIFICADO, ESTADO.APROBADO).map((s) => ({ ...s, estado: ESTADO.VERIFICADO }));
+    }
     if (seccion === 'Enviados') return en(ESTADO.VERIFICADO, 'Revisado', 'Validado').filter((s) => !esEnvioSembrado(s, 'creator'));
     if (seccion === 'Borradores') return en(ESTADO.ELABORADO);
     if (seccion === 'Papelera') return en(ESTADO.ELIMINADO);

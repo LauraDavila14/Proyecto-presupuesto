@@ -10,6 +10,7 @@ import {
   EstadoSolicitudClasificador,
   PENDIENTE_DE,
   flujoDe,
+  aprobacionDelSistema,
 } from '../../../../../core/state/clasificador-solicitudes.service';
 import {
   DetailHistoryComment,
@@ -1250,6 +1251,8 @@ export class ClasificadorProgramaticoRequestComponent {
     this.registros.update((registros) => registros.map(({ observacion: _anterior, ...r }) => r));
     this.guardarRegistros();
     this.registrar('Verificado');
+    // En la creación de la DGPP no interviene nadie más: el SIAF-RP la aprueba enseguida.
+    if (this.esCreacion && this.flujo() === 'dgpp') this.aprobarPorSistema();
     this.mostrarAviso('creation-verified');
   }
 
@@ -1397,6 +1400,13 @@ export class ClasificadorProgramaticoRequestComponent {
     this.solicitudes.registrarAccion(this.solicitudId, accion);
     this.acciones.set(this.solicitudes.buscar(this.solicitudId)?.acciones ?? [accion]);
     this.estado.set(estado);
+  }
+
+  private aprobarPorSistema(): void {
+    const aprobacion = aprobacionDelSistema(this.fechaYHoraActual());
+    this.solicitudes.registrarAccion(this.solicitudId, aprobacion);
+    this.acciones.set(this.solicitudes.buscar(this.solicitudId)?.acciones ?? [aprobacion]);
+    this.estado.set(aprobacion.estado);
   }
 
   /** Abre una solicitud ya grabada (desde la Bandeja): `?id=…`. */

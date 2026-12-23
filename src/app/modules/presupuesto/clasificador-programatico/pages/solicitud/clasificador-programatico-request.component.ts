@@ -1154,6 +1154,13 @@ export class ClasificadorProgramaticoRequestComponent {
     }
   }
 
+  /** La ventana de «Observar» llega con lo anotado en los registros; se puede editar antes de aceptar. */
+  abrirObservarSolicitud(): void {
+    const anotadas = this.registros().flatMap((r) => (r.observacion ? [r.observacion] : []));
+    this.comentario.set([...new Set(anotadas)].join(' ').slice(0, 500));
+    this.modalObservar.set(true);
+  }
+
   onConfirmarObservar(): void {
     if (!this.pendienteDeMi() || !this.comentario().trim()) return;
     this.registrar('Observado', { comentario: this.comentario().trim() });

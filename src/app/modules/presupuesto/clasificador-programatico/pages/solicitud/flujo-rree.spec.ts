@@ -92,7 +92,7 @@ describe('Clasificador programático · recorrido de Relaciones Exteriores', () 
     aprobador.fixture.detectChanges();
     expect(estado()).toBe('Aprobado');
     for (const titulo of ['Verificado por', 'Revisado por', 'Validado por', 'Aprobado por']) expect(aprobador.texto()).toContain(titulo);
-    expect(servicio.bandeja('reviewer', 'ent-rree', 'Enviados').length).toBe(1);
+    expect(servicio.bandeja('reviewer', 'ent-rree', 'Enviados').length).withContext('aprobada: ya no está en los enviados del Revisor').toBe(0);
   });
 
   it('una observación vuelve al creador, que la corrige y el recorrido empieza otra vez por el Revisor', () => {

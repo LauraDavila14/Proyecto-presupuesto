@@ -40,6 +40,8 @@ export const PENDIENTE_DE: Partial<Record<UserRole, EstadoSolicitudClasificador>
   approver: 'Validado',
 };
 
+const ESTADOS_DE_ENVIADOS_DEL_REVISOR: EstadoSolicitudClasificador[] = ['Revisado', 'Rechazado', 'Observado'];
+
 /** Filas de «Historial del documento», del paso más antiguo al más reciente. */
 export function filasDeHistorial(s: SolicitudClasificador) {
   return historialDeSolicitud(s).map((paso) => {
@@ -172,6 +174,7 @@ const EJEMPLOS_DE_BANDEJA: SolicitudClasificador[] = [
   { ...ejemploRree('0008', ESTADO.APROBADO, APROBACION_COMPLETA), id: 'clf-ejemplo-0007' },
   { ...ejemploRree('0007', ESTADO.VERIFICADO, [VERIFICADA_POR_CREADOR]), id: 'clf-ejemplo-0006' },
   { ...ejemploRree('0006', ESTADO.ELABORADO), id: 'clf-ejemplo-0005' },
+  { ...ejemploRree('0010', 'Revisado', [VERIFICADA_POR_CREADOR, accion('reviewer', 'Revisado', 'Jorge Salas Vega', '10:15:00')]), id: 'clf-ejemplo-revisado' },
 ];
 
 /** Números de las solicitudes aprobadas que lista la pestaña Documentos de «Documentos y registros». */
@@ -282,7 +285,11 @@ export class ClasificadorSolicitudesService {
 
     if (rree && PENDIENTE_DE[rol]) {
       if (seccion === 'Recibidos') return en(PENDIENTE_DE[rol]!);
-      if (seccion === 'Enviados') return propias.filter((s) => s.acciones?.some((a) => a.rol === rol));
+      if (seccion === 'Enviados') {
+        const atendidas = propias.filter((s) => s.acciones?.some((a) => a.rol === rol));
+        // El Revisor solo sigue las que quedaron como las dejó él: revisadas, rechazadas u observadas.
+        return rol === 'reviewer' ? atendidas.filter((s) => ESTADOS_DE_ENVIADOS_DEL_REVISOR.includes(s.estado)) : atendidas;
+      }
       return [];
     }
     if (rol === 'approver') {

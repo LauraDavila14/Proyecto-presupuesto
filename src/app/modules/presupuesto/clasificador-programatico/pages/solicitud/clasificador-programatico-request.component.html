@@ -17,7 +17,7 @@
     [approveDisabled]="bloqueadaPorObservaciones()"
     [rejectDisabled]="bloqueadaPorObservaciones()"
     (approved)="modalAccion.set(true)"
-    (observed)="modalObservar.set(true)"
+    (observed)="abrirObservarSolicitud()"
     (rejected)="modalRechazar.set(true)"
     (returned)="regresar()"
     (canceled)="regresar()"

@@ -590,6 +590,10 @@ describe('ClasificadorProgramaticoRequestComponent · observaciones del Revisor'
     expect(TestBed.inject(ClasificadorSolicitudesService).buscar('clf-ejemplo-0006')!.registros![0].observacion).toBe('La relación no es adecuada.');
     expect(el.querySelector('button[aria-label="Ver observación"]')).not.toBeNull();
 
+    pagina.abrirObservarSolicitud();
+    expect(pagina.comentario()).toBe('La relación no es adecuada.');
+    pagina.cerrarModalesDeRespuesta();
+
     pagina.abrirObservacion('reg-1');
     pagina.quitarObservacion();
     expect(pagina.bloqueadaPorObservaciones()).toBeFalse();

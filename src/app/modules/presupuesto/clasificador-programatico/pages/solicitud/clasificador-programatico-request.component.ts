@@ -1253,7 +1253,8 @@ export class ClasificadorProgramaticoRequestComponent {
     this.registrar('Verificado');
     // En la DGPP no interviene nadie más: el SIAF-RP la aprueba enseguida.
     if (this.flujo() === 'dgpp') this.aprobarPorSistema();
-    this.mostrarAviso('creation-verified');
+    // El aviso dice en qué quedó la solicitud: la de la DGPP ya está aprobada.
+    this.mostrarAviso(this.flujo() === 'dgpp' ? 'creation-approved' : 'creation-verified');
   }
 
   onConfirmarEliminar(): void {

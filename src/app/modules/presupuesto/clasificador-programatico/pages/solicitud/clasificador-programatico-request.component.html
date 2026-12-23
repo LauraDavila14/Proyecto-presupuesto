@@ -90,9 +90,7 @@
       @if (agregando()) {
         <div class="mt-siaf-md flex flex-col gap-siaf-lg">
           @if (estaMarcado('P')) {
-            <siaf-alert tone="neutral" icon="schedule">
-              <span class="text-xs leading-[normal]">Quedan <strong>68 días</strong> del <strong>plazo de programación</strong> a partir del 01/01/2028 al 31/03/2028. Solo se considerarán los registros aprobados dentro de este plazo.</span>
-            </siaf-alert>
+            <ng-container [ngTemplateOutlet]="avisoPlazo" />
           }
           <div class="flex flex-col gap-siaf-sm">
             <h3 class="m-0 text-sm font-bold uppercase text-text">Proceso</h3>
@@ -298,6 +296,10 @@
         </div>
       } @else {
         <div class="mt-siaf-md flex flex-col gap-siaf-md">
+          @if (rol() === 'reviewer') {
+            <ng-container [ngTemplateOutlet]="avisoPlazo" />
+          }
+
           <siaf-form-table-search [value]="busquedaRegistros()" (valueChange)="buscarRegistros($event)" />
 
           <siaf-table-controls
@@ -419,6 +421,10 @@
         </div>
       }
     </section>
+
+    @if (comentarioDeRespuesta(); as comentario) {
+      <siaf-detail-history-tabs [comentario]="comentario" [entries]="historialDeRespuestas()" />
+    }
 
     @if (elaborado()) {
       <!-- Trazabilidad: una columna por paso ya dado (Elaborado, Verificado, Revisado, Validado, Aprobado). -->
@@ -677,3 +683,9 @@
 
   <siaf-snackbar [variant]="aviso()" [requestNumber]="numeroDocumento()" [requestAction]="avisoAccion()" [open]="avisoAbierto()" (closed)="avisoAbierto.set(false)" />
 </div>
+
+<ng-template #avisoPlazo>
+  <siaf-alert tone="neutral" icon="schedule">
+    <span class="text-xs leading-[normal]">Quedan <strong>68 días</strong> del <strong>plazo de programación</strong> a partir del 01/01/2028 al 31/03/2028. Solo se considerarán los registros aprobados dentro de este plazo.</span>
+  </siaf-alert>
+</ng-template>

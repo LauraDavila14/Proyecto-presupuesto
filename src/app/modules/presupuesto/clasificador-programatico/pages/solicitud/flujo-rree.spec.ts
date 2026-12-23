@@ -105,6 +105,9 @@ describe('Clasificador programático · recorrido de Relaciones Exteriores', () 
     expect(estado()).toBe('Observado');
     revisor.fixture.detectChanges();
     expect(revisor.texto()).withContext('sin recuadro ni trazabilidad para el Revisor').not.toContain('Observado por');
+    expect(revisor.texto()).toContain('Comentario de observación');
+    expect(revisor.texto()).toContain('Falta la finalidad');
+    expect(revisor.texto()).toContain('plazo de programación');
 
     const creador = entrar('creator', 'Creador', id);
     expect(creador.pagina.headerState()).toBe('observed');
@@ -116,6 +119,21 @@ describe('Clasificador programático · recorrido de Relaciones Exteriores', () 
     expect(estado()).toBe('Verificado');
     expect(creador.pagina.acciones().length).toBe(1);
     expect(TestBed.inject(ClasificadorSolicitudesService).bandeja('reviewer', 'ent-rree', 'Recibidos').length).toBe(1);
+  });
+
+  it('tras rechazar, el Revisor lee el motivo en «Detalle» y el Creador ve quién rechazó', () => {
+    const id = enviarComoCreador();
+    const revisor = entrar('reviewer', 'Revisor', id);
+    revisor.pagina.comentario.set('Registro de clasificador errado.');
+    revisor.pagina.onConfirmarRechazar();
+    revisor.fixture.detectChanges();
+    expect(estado()).toBe('Rechazado');
+    expect(revisor.texto()).toContain('Motivo de rechazo');
+    expect(revisor.texto()).toContain('Registro de clasificador errado.');
+    expect(revisor.texto()).not.toContain('Rechazado por');
+    expect(revisor.pagina.historialDeRespuestas().map((h) => h.proceso)).toEqual(['Rechazar Solicitud']);
+
+    expect(entrar('creator', 'Creador', id).texto()).toContain('Rechazado por');
   });
 
   it('solo el Aprobador puede rechazar, y un rol fuera de turno no cambia nada', () => {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { CurrentUserService } from '../../../../../core/auth/current-user.service';
@@ -10,6 +11,11 @@ import {
   PENDIENTE_DE,
   esDelFlujoRree,
 } from '../../../../../core/state/clasificador-solicitudes.service';
+import {
+  DetailHistoryComment,
+  DetailHistoryEntry,
+  DetailHistoryTabsComponent,
+} from '../../../../../shared/components/detail-history-tabs/detail-history-tabs.component';
 import { BreadcrumbItem } from '../../../../../shared/components/breadcrumb/breadcrumb.component';
 import { TableControlsComponent } from '../../../../../shared/components/table-controls/table-controls.component';
 import { FormTableSearchComponent } from '../../../../../shared/components/form-table-search/form-table-search.component';
@@ -121,6 +127,8 @@ function formatearFechaApertura(fecha: Date): string {
   selector: 'siaf-clasificador-programatico-request',
   standalone: true,
   imports: [
+    DetailHistoryTabsComponent,
+    NgTemplateOutlet,
     BadgeComponent,
     SideNavComponent,
     ActionTrackerComponent, AlertComponent,
@@ -1172,7 +1180,7 @@ export class ClasificadorProgramaticoRequestComponent {
     if (!this.pendienteDeMi() || (this.rol() !== 'approver' && this.rol() !== 'reviewer') || this.bloqueadaPorObservaciones() || !this.comentario().trim()) return;
     this.registrar('Rechazado', { comentario: this.comentario().trim(), motivo: this.motivoRechazo() });
     this.cerrarModalesDeRespuesta();
-    this.mostrarAviso('creation-rejected');
+    if (this.rol() !== 'reviewer') this.mostrarAviso('creation-rejected');
   }
 
   cerrarModalesDeRespuesta(): void {
@@ -1182,19 +1190,56 @@ export class ClasificadorProgramaticoRequestComponent {
     this.motivoRechazo.set('');
   }
 
-  /** El Revisor no ve su propia observación en pantalla (ni recuadro ni «Observado por»); quien corrige, sí. */
-  private readonly seMuestra = (a: AccionFlujo) => !(this.rol() === 'reviewer' && a.estado === 'Observado');
+  /** La observación o el rechazo vigente. */
+  private readonly respuestaVigente = computed(() =>
+    this.estado() === 'Observado' || this.estado() === 'Rechazado' ? (this.acciones().at(-1) ?? null) : null,
+  );
 
-  /** La observación o el rechazo vigente, para mostrarlo sobre la solicitud. */
-  readonly respuesta = computed(() => {
-    const ultima = this.estado() === 'Observado' || this.estado() === 'Rechazado' ? this.acciones().at(-1) : undefined;
-    return ultima && this.seMuestra(ultima) ? ultima : null;
+  /** Recuadro sobre la solicitud con la respuesta vigente; el Revisor la lee en las pestañas. */
+  readonly respuesta = computed(() => (this.rol() === 'reviewer' ? null : this.respuestaVigente()));
+
+  /** Pestaña «Detalle» del Revisor cuando la solicitud quedó observada o rechazada. */
+  readonly comentarioDeRespuesta = computed<DetailHistoryComment | null>(() => {
+    const r = this.rol() === 'reviewer' ? this.respuestaVigente() : null;
+    if (!r) return null;
+    return {
+      label: r.estado === 'Observado' ? 'Comentario de observación' : 'Motivo de rechazo',
+      texto: this.textoDeRespuesta(r),
+    };
   });
 
-  /** Quién hizo cada paso y cuándo, para el pie de la solicitud. */
+  /** Pestaña «Historial»: observaciones y rechazos, del más reciente al más antiguo. */
+  readonly historialDeRespuestas = computed<DetailHistoryEntry[]>(() => {
+    let iteracion = 1;
+    return this.acciones()
+      .filter((a) => a.estado === 'Observado' || a.estado === 'Rechazado')
+      .map((a) => {
+        const observado = a.estado === 'Observado';
+        const [fecha, hora = ''] = a.fecha.split(/\s+/);
+        return {
+          iteracion: observado ? iteracion++ : iteracion,
+          proceso: observado ? 'Observar Solicitud' : 'Rechazar Solicitud',
+          comentario: observado ? 'Comentario de observación' : 'Motivo de rechazo',
+          descripcion: this.textoDeRespuesta(a),
+          fecha,
+          hora,
+          rol: ({ creator: 'Creador', reviewer: 'Revisor', evaluator: 'Evaluador', approver: 'Aprobador' } as Partial<Record<string, string>>)[a.rol] ?? a.rol,
+          usuario: a.por,
+        };
+      })
+      .reverse();
+  });
+
+  private textoDeRespuesta(a: AccionFlujo): string {
+    return (a.motivo ? `${a.motivo}: ` : '') + (a.comentario ?? '');
+  }
+
+  /** Quién hizo cada paso y cuándo, para el pie de la solicitud. El Revisor no ve «Observado por» ni «Rechazado por». */
   readonly trazabilidad = computed<ActionTrackerSummary[]>(() => [
     { label: 'Elaborado por', actionBy: this.elaboradoPor().toUpperCase(), date: this.fechaElaboracion() },
-    ...this.acciones().filter(this.seMuestra).map((a) => ({ label: `${a.estado} por`, actionBy: a.por.toUpperCase(), date: a.fecha })),
+    ...this.acciones()
+      .filter((a) => this.rol() !== 'reviewer' || (a.estado !== 'Observado' && a.estado !== 'Rechazado'))
+      .map((a) => ({ label: `${a.estado} por`, actionBy: a.por.toUpperCase(), date: a.fecha })),
   ]);
 
   private registrar(estado: EstadoSolicitudClasificador, extra: { comentario?: string; motivo?: string } = {}): void {

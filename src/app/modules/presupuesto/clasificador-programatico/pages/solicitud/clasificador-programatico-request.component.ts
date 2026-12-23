@@ -193,9 +193,11 @@ export class ClasificadorProgramaticoRequestComponent {
   private readonly fechaApertura = formatearFechaApertura(new Date());
 
   readonly camposEntidad = computed<SolicitudeInfoField[]>(() => {
+    const delEnteRector = this.flujo() === 'dgpp';
     return [
-      { label: 'Fecha', value: this.fechaApertura },
-      this.rol() === 'evaluator'
+      // Sin valor, la tarjeta pone la fecha de apertura con el año completo (diseño de la DGPP).
+      { label: 'Fecha', value: delEnteRector ? '' : this.fechaApertura },
+      delEnteRector || this.rol() === 'evaluator'
         ? { label: 'Ente rector', value: ENTE_RECTOR }
         : { label: 'Unidad ejecutora', value: UNIDAD_EJECUTORA },
     ];
@@ -260,9 +262,15 @@ export class ClasificadorProgramaticoRequestComponent {
   /** El aviso de la creación («Apertura…» o «Administración del clasificador») se cierra con la ×. */
   readonly avisoCreacionVisible = signal(true);
 
-  /** Es la primera solicitud de creación: no hay otra solicitud de clasificador guardada además de esta (que cuenta una vez grabada). */
+  /** La DGPP, como ente rector, verifica sin «enviar»: nadie más atiende todavía sus solicitudes. */
+  readonly etiquetaVerificar = computed(() => (this.flujo() === 'dgpp' ? 'Verificar' : 'Verificar y enviar'));
+
+  /**
+   * Es la primera solicitud de creación: no hay otra solicitud de clasificador guardada además de esta (que cuenta una
+   * vez grabada). Para la DGPP el clasificador ya existe, así que siempre lo administra.
+   */
   get esPrimeraCreacion(): boolean {
-    return this.solicitudes.solicitudes().every((s) => s.id === this.solicitudId);
+    return this.flujo() !== 'dgpp' && this.solicitudes.solicitudes().every((s) => s.id === this.solicitudId);
   }
   readonly modalGrabar = signal(false);
   readonly modalVerificar = signal(false);

@@ -12,7 +12,7 @@
     [cancelDisabled]="agregando()"
     [saveDisabled]="saveDisabled() || agregando()"
     [verifyDisabled]="verifyDisabled() || agregando()"
-    verifyLabel="Verificar y enviar"
+    [verifyLabel]="etiquetaVerificar()"
     [approveLabel]="etiquetaAccion()"
     [approveDisabled]="bloqueadaPorObservaciones()"
     [rejectDisabled]="bloqueadaPorObservaciones()"

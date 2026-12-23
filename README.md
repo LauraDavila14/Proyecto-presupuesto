@@ -30,6 +30,14 @@ contraseña con un clic.
 | Ana Torres Díaz | `11111111` | Creador | Crear, grabar, editar, verificar y eliminar solicitudes |
 | Luis Ramírez Soto | `22222222` | Aprobador | Aprobar, observar (con comentario) o rechazar lo verificado |
 | Carla Mendoza Ríos | `33333333` | Creador y Aprobador | Lo mismo que los dos anteriores: cambia de perfil desde su menú de usuario |
+| Rosa Quispe Huamán | `44444444` | Creador (RR. EE.) | Crea y envía el clasificador programático de Relaciones Exteriores |
+| Jorge Salas Vega | `55555555` | Revisor (RR. EE.) | Revisa u observa lo verificado |
+| Elena Paredes Campos | `66666666` | Evaluador (DGPP) | Evalúa u observa lo revisado |
+| Mario Cárdenas León | `77777777` | Aprobador (RR. EE.) | Aprueba, observa o rechaza lo evaluado |
+
+El clasificador programático de Relaciones Exteriores recorre Creador → Revisor → Evaluador → Aprobador. Cada uno abre
+la solicitud desde **Bandeja → Recibidos**, con el número del documento. Si se observa, vuelve al creador y el recorrido
+empieza de nuevo.
 
 «Olvidé mi contraseña» también funciona: con el correo de un usuario (por ejemplo `ana.torres@taller.pe`) el código de
 verificación es `123456`.

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges, inject } from '@angular/core';
+import { Router } from '@angular/router';
 
 import { CustomFilterApplyEvent, CustomFilterComponent, FilterRow } from '../../shared/components/custom-filter/custom-filter.component';
 import { FilterPillComponent } from '../../shared/components/filter-pill/filter-pill.component';
@@ -9,11 +10,13 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 import { RecordsSearchToolbarComponent } from '../../shared/components/records-search-toolbar/records-search-toolbar.component';
 import { TableControlsComponent } from '../../shared/components/table-controls/table-controls.component';
 import { ClasificadorSolicitudesService, SolicitudClasificador } from '../../core/state/clasificador-solicitudes.service';
+import { CurrentUserService } from '../../core/auth/current-user.service';
 import { PermissionService } from '../../core/auth/permission.service';
 import { TooltipDirective } from '../../shared/ui/tooltip/tooltip.directive';
 import { ESTADO, ESTADOS_RESPUESTA_APROBADOR } from '../../core/models/documento.model';
 
 type TrayDocumentRow = {
+  id: string;
   document: string;
   number: string;
   actionType: string;
@@ -24,7 +27,7 @@ type TrayDocumentRow = {
   entity: string;
 };
 
-type TrayDocumentStatus = 'Elaborado' | 'Verificado' | 'Eliminado' | 'Aprobado' | 'Observado' | 'Rechazado';
+type TrayDocumentStatus = 'Elaborado' | 'Revisado' | 'Evaluado' | 'Verificado' | 'Eliminado' | 'Aprobado' | 'Observado' | 'Rechazado';
 type TrayTitle = 'Recibidos' | 'Enviados' | 'Borradores' | 'Papelera' | string;
 
 type AppliedCustomFilter = {
@@ -175,7 +178,9 @@ type AppliedCustomFilter = {
                     <tr class="h-[58px] border-b border-[var(--sys-color-divider-default)] bg-surface text-[var(--sys-color-text-neutral-medium)] hover:bg-[var(--sys-color-bg-states-light-hover)]">
                       <td class="px-siaf-sm py-siaf-sm"><input class="size-4 accent-[var(--sys-color-icon-states-enabled)]" type="checkbox" /></td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.document }}</td>
-                      <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.number }}</td>
+                      <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">
+                        <button class="rounded-siaf-sm underline underline-offset-2 hover:text-text focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[var(--sys-color-border-states-focus)]" type="button" [attr.aria-label]="'Abrir solicitud ' + row.number" (click)="abrir(row)">{{ row.number }}</button>
+                      </td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.actionType }}</td>
                       <td class="px-siaf-md py-siaf-sm">
                         <siaf-flow-status-tag [status]="row.status" size="small" />
@@ -235,6 +240,8 @@ type AppliedCustomFilter = {
 export class TrayDocumentsViewComponent implements OnChanges {
   private readonly clasificador = inject(ClasificadorSolicitudesService);
   private readonly permissionService = inject(PermissionService);
+  private readonly currentUser = inject(CurrentUserService);
+  private readonly router = inject(Router);
 
   @Input() title = 'Borradores';
 
@@ -274,6 +281,8 @@ export class TrayDocumentsViewComponent implements OnChanges {
   readonly filterValorOptions = [
     { label: ESTADO.ELABORADO, value: ESTADO.ELABORADO },
     { label: ESTADO.VERIFICADO, value: ESTADO.VERIFICADO },
+    { label: 'Revisado', value: 'Revisado' },
+    { label: 'Evaluado', value: 'Evaluado' },
     { label: ESTADO.ELIMINADO, value: ESTADO.ELIMINADO },
     { label: ESTADO.APROBADO, value: ESTADO.APROBADO },
     { label: ESTADO.OBSERVADO, value: ESTADO.OBSERVADO },
@@ -299,28 +308,14 @@ export class TrayDocumentsViewComponent implements OnChanges {
     { label: 'Guardar búsqueda actual', value: 'save-search' },
   ];
 
-  /** Estados visibles por sección y rol — define qué muestra cada bandeja. */
-  private readonly SECTION_STATES: Record<string, Record<string, TrayDocumentStatus[]>> = {
-    creator: {
-      Recibidos:  ESTADOS_RESPUESTA_APROBADOR,
-      Enviados:   [ESTADO.VERIFICADO],
-      Borradores: [ESTADO.ELABORADO],
-      Papelera:   [ESTADO.ELIMINADO],
-    },
-    approver: {
-      Recibidos: [ESTADO.VERIFICADO],
-      Enviados:  ESTADOS_RESPUESTA_APROBADOR,
-    },
-  };
-
   readonly documentFilterOptions = ['Solicitud de clasificador programático'];
 
   readonly actionTypeFilterOptions = ['Creación', 'Modificación'];
 
   /** Pendientes primero: Observado/Rechazado arriba en Recibidos del creador; Verificado arriba para el aprobador. */
   private readonly STATUS_PRIORITY_BY_ROLE: Record<string, Record<string, number>> = {
-    approver: { Verificado: 0, Observado: 1, Aprobado: 2, Rechazado: 3 },
-    creator:  { Observado: 0, Rechazado: 1, Elaborado: 2, Verificado: 3, Aprobado: 4, Eliminado: 5 },
+    approver: { Verificado: 0, Revisado: 0, Evaluado: 0, Observado: 1, Aprobado: 2, Rechazado: 3 },
+    creator:  { Observado: 0, Rechazado: 1, Elaborado: 2, Verificado: 3, Revisado: 3, Evaluado: 3, Aprobado: 4, Eliminado: 5 },
   };
 
   readonly rows: TrayDocumentRow[] = [];
@@ -338,7 +333,7 @@ export class TrayDocumentsViewComponent implements OnChanges {
 
     // Pendientes primero según el rol
     const role = this.permissionService.currentRole();
-    const priority = this.STATUS_PRIORITY_BY_ROLE[role] ?? {};
+    const priority = this.STATUS_PRIORITY_BY_ROLE[role === 'creator' ? 'creator' : 'approver'];
     const fallback = 99;
     return [...filtered].sort((a, b) => (priority[a.status] ?? fallback) - (priority[b.status] ?? fallback));
   }
@@ -362,19 +357,18 @@ export class TrayDocumentsViewComponent implements OnChanges {
 
   get rowsForCurrentTray(): TrayDocumentRow[] {
     const role = this.permissionService.currentRole();
-    const roleKey = role === 'approver' ? 'approver' : 'creator';
-    const solicitudes = this.clasificador.solicitudes();
+    return this.clasificador.bandeja(role, this.currentUser.user().entidadId, this.title).map((s) => this.mapSolicitudToRow(s));
+  }
 
-    const allowedStates = this.SECTION_STATES[roleKey][this.title];
-    const filtered = allowedStates
-      ? solicitudes.filter(s => allowedStates.includes(s.estado as TrayDocumentStatus))
-      : solicitudes;
-
-    return filtered.map(s => this.mapSolicitudToRow(s));
+  /** Abre la solicitud. La bandeja tapa la pantalla de la ruta, así que al cerrarse esta se crea con la solicitud nueva. */
+  abrir(row: TrayDocumentRow): void {
+    const queryParams = { id: row.id, ...(row.actionType === 'Modificación' ? { actionType: 'modificacion' } : {}) };
+    void this.router.navigate(['/procesos/clasificador-programatico/solicitud'], { queryParams });
   }
 
   private mapSolicitudToRow(s: SolicitudClasificador): TrayDocumentRow {
     return {
+      id: s.id,
       document: s.tipoDocumento,
       number: s.numero,
       actionType: s.tipoAccion,

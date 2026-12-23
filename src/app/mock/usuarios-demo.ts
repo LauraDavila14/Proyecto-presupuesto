@@ -6,6 +6,8 @@ import type { PerfilItem } from '../core/api/auth-api.service';
  * - Ana (creador) registra y verifica solicitudes.
  * - Luis (aprobador) aprueba, observa o rechaza lo verificado.
  * - Carla tiene los dos perfiles: sirve para mostrar el cambio de perfil desde el menú del usuario.
+ * - Rosa, Jorge, Elena y Mario recorren el clasificador programático de Relaciones Exteriores:
+ *   creador, revisor, evaluador (DGPP) y aprobador.
  *
  * Son datos de ejemplo: no hay contraseñas reales ni se validan contra un servidor.
  */
@@ -42,8 +44,52 @@ const ENTIDAD = {
   entidadAmbitoCodigo: 'GN',
 };
 
-function perfil(id: string, rolCodigo: 'CREADOR' | 'APROBADOR', rol: string, perfilFuncional: string): PerfilItem {
-  return { id, ...ENTIDAD, rol, rolCodigo, perfilFuncional };
+/** Ministerio de Relaciones Exteriores: sus solicitudes de clasificador pasan por Revisor, Evaluador (DGPP) y Aprobador. */
+export const ENTIDAD_RREE = {
+  ...ENTIDAD,
+  entidad: 'Ministerio de Relaciones Exteriores',
+  entidadId: 'ent-rree',
+  entidadCodigo: '0008',
+  entidadSiglas: 'RREE',
+  unidad: 'Secretaría General',
+  unidadSigla: 'SG',
+  unidadId: 'uo-rree-sg',
+};
+
+const DGPP = {
+  ...ENTIDAD,
+  unidad: 'Dirección General de Presupuesto Público',
+  unidadSigla: 'DGPP',
+  oficina: 'Dirección General de Presupuesto Público',
+  unidadId: 'uo-dgpp',
+};
+
+type RolDemo = 'CREADOR' | 'REVISOR' | 'EVALUADOR' | 'APROBADOR';
+
+function perfil(id: string, rolCodigo: RolDemo, rol: string, perfilFuncional: string, entidad = ENTIDAD): PerfilItem {
+  return { id, ...entidad, rol, rolCodigo, perfilFuncional };
+}
+
+function usuarioDelFlujo(
+  id: string,
+  dni: string,
+  nombres: string,
+  apellidoPaterno: string,
+  apellidoMaterno: string,
+  rolCodigo: RolDemo,
+  rol: string,
+  entidad: typeof ENTIDAD,
+): UsuarioDemo {
+  return {
+    id,
+    dni,
+    email: `${nombres}.${apellidoPaterno}@taller.pe`.toLowerCase(),
+    nombres,
+    apellidoPaterno,
+    apellidoMaterno,
+    descripcion: `${rol} · ${entidad === DGPP ? 'DGPP' : 'Relaciones Exteriores'} (clasificador programático)`,
+    perfiles: [perfil(`perfil-${id}`, rolCodigo, rol, `${rol} de clasificador programático`, entidad)],
+  };
 }
 
 export const USUARIOS_DEMO: UsuarioDemo[] = [
@@ -80,6 +126,10 @@ export const USUARIOS_DEMO: UsuarioDemo[] = [
       perfil('perfil-carla-aprobador', 'APROBADOR', 'Aprobador', 'Aprobador de cuentas bancarias'),
     ],
   },
+  usuarioDelFlujo('usr-rosa', '44444444', 'Rosa', 'Quispe', 'Huamán', 'CREADOR', 'Creador', ENTIDAD_RREE),
+  usuarioDelFlujo('usr-jorge', '55555555', 'Jorge', 'Salas', 'Vega', 'REVISOR', 'Revisor', ENTIDAD_RREE),
+  usuarioDelFlujo('usr-elena', '66666666', 'Elena', 'Paredes', 'Campos', 'EVALUADOR', 'Evaluador', DGPP),
+  usuarioDelFlujo('usr-mario', '77777777', 'Mario', 'Cárdenas', 'León', 'APROBADOR', 'Aprobador', ENTIDAD_RREE),
 ];
 
 export function buscarUsuarioPorPerfil(perfilId: string): { usuario: UsuarioDemo; perfil: PerfilItem } | null {

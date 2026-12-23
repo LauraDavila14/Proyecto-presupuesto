@@ -68,6 +68,7 @@ import { SolicitudeHeaderComponent, SolicitudeHeaderRole, SolicitudeHeaderState 
           [saveDisabled]="saveDisabled"
           [verifyDisabled]="verifyDisabled"
           [verifyLabel]="verifyLabel"
+          [approveLabel]="approveLabel"
           [loading]="loading"
           (returned)="returned.emit()"
           (canceled)="canceled.emit()"
@@ -106,6 +107,7 @@ export class SolicitudePageLayoutComponent {
   @Input() saveDisabled = false;
   @Input() verifyDisabled = false;
   @Input() verifyLabel = 'Verificar';
+  @Input() approveLabel = 'Aprobar';
   @Input() trayMenuOpen = false;
   @Input() floatingPanelOpen = false;
   @Input() loading = false;

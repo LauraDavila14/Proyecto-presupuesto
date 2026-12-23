@@ -1,6 +1,7 @@
 export type UserRole =
   | 'creator'
   | 'reviewer'
+  | 'evaluator'
   | 'approver'
   | 'admin_sistema'
   | 'admin_entidad'
@@ -11,6 +12,7 @@ export const ROL_MAP: Record<string, UserRole> = {
   CREADOR: 'creator',
   APROBADOR: 'approver',
   REVISOR: 'reviewer',
+  EVALUADOR: 'evaluator',
   ADMIN_SISTEMA: 'admin_sistema',
   ADMIN_ENTIDAD: 'admin_entidad',
 };
@@ -64,6 +66,7 @@ export type RoleRouteData = {
 export const ROLE_LABELS: Record<UserRole, string> = {
   creator: 'Creador',
   reviewer: 'Revisor',
+  evaluator: 'Evaluador',
   approver: 'Aprobador',
   admin_sistema: 'Administrador del Sistema',
   admin_entidad: 'Administrador de Entidad',
@@ -83,6 +86,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'document.create', 'document.edit', 'document.delete',
     'document.verify', 'document.read',
     'chart_account.read', 'chart_account.create',
+  ],
+  evaluator: [
+    'document.review', 'document.observe', 'document.read',
+    'chart_account.read',
   ],
   reviewer: [
     'document.review', 'document.observe', 'document.read',

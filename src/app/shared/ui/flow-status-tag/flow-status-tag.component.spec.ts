@@ -9,6 +9,7 @@ const TONO_FIGMA: Record<FlowStatus, string> = {
   Verificado: 'info',
   Validado: 'info',
   Revisado: 'info',
+  Evaluado: 'info',
   Generado: 'info',
   'En proceso': 'info',
   Autorizado: 'success',

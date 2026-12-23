@@ -4,6 +4,7 @@ import { BadgeComponent } from '../../shared/ui/badge/badge.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { NotificationsStateService } from '../../core/realtime/notifications-state.service';
 import { ClasificadorSolicitudesService } from '../../core/state/clasificador-solicitudes.service';
+import { CurrentUserService } from '../../core/auth/current-user.service';
 import { PermissionService } from '../../core/auth/permission.service';
 
 type TrayItem = {
@@ -96,6 +97,7 @@ export class TrayMenuComponent {
   private readonly notifications = inject(NotificationsStateService);
   private readonly solicitudes = inject(ClasificadorSolicitudesService);
   private readonly permissionService = inject(PermissionService);
+  private readonly currentUser = inject(CurrentUserService);
 
   @Input() selectedItem = 'Borradores';
   @Output() selected = new EventEmitter<string>();
@@ -107,16 +109,13 @@ export class TrayMenuComponent {
   readonly resolvedItems = computed(() => {
     const role = this.permissionService.currentRole();
     const unread = this.notifications.unreadCount();
-    const isAprobador = role === 'approver';
+    const entidadId = this.currentUser.user().entidadId;
+    const cuantas = (seccion: string) => this.solicitudes.bandeja(role, entidadId, seccion).length;
 
-    // Las verificadas son los Recibidos del aprobador y los Enviados del creador; las respuestas, al revés.
-    const verificadas = this.solicitudes.verificadasCount();
-    const respuestas = this.solicitudes.respuestasCount();
-    const recibidos = isAprobador ? verificadas : respuestas;
-    const enviados = isAprobador ? respuestas : verificadas;
-
-    const borradores = isAprobador ? 0 : this.solicitudes.borradoresCount();
-    const papelera   = isAprobador ? 0 : this.solicitudes.papeleraCount();
+    const recibidos = cuantas('Recibidos');
+    const enviados = cuantas('Enviados');
+    const borradores = cuantas('Borradores');
+    const papelera = cuantas('Papelera');
 
     const base: TrayItem[] = [
       { label: 'Recibidos',      icon: 'description',   count: this.fmt(recibidos) },

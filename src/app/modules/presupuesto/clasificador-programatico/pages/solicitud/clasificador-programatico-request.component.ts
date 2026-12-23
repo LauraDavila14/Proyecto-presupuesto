@@ -2,7 +2,14 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signa
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { CurrentUserService } from '../../../../../core/auth/current-user.service';
-import { ClasificadorSolicitudesService } from '../../../../../core/state/clasificador-solicitudes.service';
+import { PermissionService } from '../../../../../core/auth/permission.service';
+import {
+  AccionFlujo,
+  ClasificadorSolicitudesService,
+  EstadoSolicitudClasificador,
+  PENDIENTE_DE,
+  esDelFlujoRree,
+} from '../../../../../core/state/clasificador-solicitudes.service';
 import { BreadcrumbItem } from '../../../../../shared/components/breadcrumb/breadcrumb.component';
 import { TableControlsComponent } from '../../../../../shared/components/table-controls/table-controls.component';
 import { FormTableSearchComponent } from '../../../../../shared/components/form-table-search/form-table-search.component';
@@ -183,15 +190,42 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly numeroDocumento = signal('');
   readonly elaboradoPor = signal('');
   readonly fechaElaboracion = signal('');
-  /** «Verificar y enviar» confirmado: la solicitud sigue abierta en solo lectura, sin acciones, con «Verificado por». */
-  readonly verificado = signal(false);
+  /** Estado guardado del documento; `null` mientras no se graba. */
+  readonly estado = signal<EstadoSolicitudClasificador | null>(null);
+  /** Lo que cada rol hizo con la solicitud («Verificado por», «Revisado por»…). */
+  readonly acciones = signal<AccionFlujo[]>([]);
+  /** Ya salió de Borradores: queda en solo lectura, sin las acciones de quien la elaboró. */
+  readonly enviada = computed(() => !!this.estado() && this.estado() !== 'Elaborado' && this.estado() !== 'Eliminado');
   /** La solicitud elaborada se eliminó: queda en pantalla, de solo lectura y con el estado «Eliminado». */
-  readonly eliminado = signal(false);
-  readonly verificadoPor = signal('');
-  readonly fechaVerificacion = signal('');
-  readonly headerState = computed<SolicitudeHeaderState>(() =>
-    this.eliminado() ? 'deleted' : this.verificado() ? 'verified' : this.elaborado() ? 'elaborated' : this.enEdicion() ? 'edit' : 'new',
-  );
+  readonly eliminado = computed(() => this.estado() === 'Eliminado');
+
+  private readonly permisos = inject(PermissionService);
+  /** Con qué rol se mira la solicitud; cualquier otro perfil la ve como quien la crea. */
+  readonly rol = computed(() => {
+    const rol = this.permisos.currentRole();
+    return rol === 'reviewer' || rol === 'evaluator' || rol === 'approver' ? rol : 'creator';
+  });
+  private readonly flujoRree = computed(() => esDelFlujoRree(this.permisos.currentRole(), this.currentUser.user().entidadId));
+  /** La solicitud espera la acción del rol que la está mirando (recorrido de Relaciones Exteriores). */
+  readonly pendienteDeMi = computed(() => this.flujoRree() && !!this.estado() && PENDIENTE_DE[this.rol()] === this.estado());
+  readonly etiquetaAccion = computed(() => ({ creator: 'Aprobar', reviewer: 'Revisar', evaluator: 'Evaluar', approver: 'Aprobar' })[this.rol()]);
+
+  readonly headerState = computed<SolicitudeHeaderState>(() => {
+    if (this.rol() !== 'creator') return this.pendienteDeMi() ? 'pending' : 'processed';
+    if (!this.elaborado()) return this.enEdicion() ? 'edit' : 'new';
+    switch (this.estado()) {
+      case 'Eliminado':
+        return 'deleted';
+      case 'Observado':
+        return 'observed';
+      case 'Rechazado':
+        return 'rejected';
+      case 'Aprobado':
+        return 'approved';
+      default:
+        return this.enviada() ? 'verified' : 'elaborated';
+    }
+  });
   /** «Verificar y enviar» solo se habilita con el documento elaborado. */
   readonly verifyDisabled = computed(() => !this.elaborado());
 
@@ -978,9 +1012,14 @@ export class ClasificadorProgramaticoRequestComponent {
       tipoAccion: this.route.snapshot.queryParamMap.get('actionType') === 'modificacion' ? 'Modificación' : 'Creación',
       estado: 'Elaborado',
       fecha: this.fechaElaboracion().slice(0, 10),
-      entidadCodigo: '0001',
-      entidad: 'Ministerio de Economía y Finanzas',
+      entidadCodigo: this.flujoRree() ? '0008' : '0001',
+      entidad: this.flujoRree() ? 'Ministerio de Relaciones Exteriores' : 'Ministerio de Economía y Finanzas',
+      ...(this.flujoRree() ? { flujo: 'rree' as const } : {}),
+      registros: this.registros(),
+      elaboradoPor: this.elaboradoPor(),
+      fechaElaboracion: this.fechaElaboracion(),
     });
+    this.estado.set('Elaborado');
     this.agregando.set(false);
     this.enEdicion.set(false);
     this.elaborado.set(true);
@@ -994,18 +1033,100 @@ export class ClasificadorProgramaticoRequestComponent {
 
   onConfirmarVerificar(): void {
     this.modalVerificar.set(false);
-    this.solicitudes.cambiarEstado(this.solicitudId, 'Verificado');
-    this.verificadoPor.set(this.currentUser.name);
-    this.fechaVerificacion.set(this.fechaYHoraActual());
-    this.verificado.set(true);
+    this.registrar('Verificado');
     this.mostrarAviso('creation-verified');
   }
 
   onConfirmarEliminar(): void {
     this.modalEliminar.set(false);
     this.solicitudes.cambiarEstado(this.solicitudId, 'Eliminado');
-    this.eliminado.set(true);
+    this.estado.set('Eliminado');
     this.mostrarAviso('creation-deleted');
+  }
+
+  // ── Revisor, Evaluador y Aprobador ─────────────────────────────────
+  readonly modalAccion = signal(false);
+  readonly modalObservar = signal(false);
+  readonly modalRechazar = signal(false);
+  readonly comentario = signal('');
+  readonly motivoRechazo = signal('');
+  readonly motivosRechazo = ['Información incompleta', 'No cumple la normativa', 'Registro duplicado', 'Otro'];
+  readonly textosAccion = computed(() => {
+    const textos = {
+      reviewer: { titulo: '¿Revisar solicitud?', descripcion: 'La solicitud pasará al Evaluador.' },
+      evaluator: { titulo: '¿Evaluar solicitud?', descripcion: 'La solicitud pasará al Aprobador.' },
+    };
+    const rol = this.rol();
+    return rol === 'reviewer' || rol === 'evaluator' ? textos[rol] : { titulo: '¿Aprobar solicitud?', descripcion: 'La solicitud será aprobada.' };
+  });
+
+  /** «Revisar», «Evaluar» o «Aprobar», según el rol. */
+  onConfirmarAccion(): void {
+    this.modalAccion.set(false);
+    if (!this.pendienteDeMi()) return;
+    const rol = this.rol();
+    if (rol === 'reviewer') {
+      this.registrar('Revisado');
+      this.mostrarAviso('creation-verified', 'revisado');
+    } else if (rol === 'evaluator') {
+      this.registrar('Evaluado');
+      this.mostrarAviso('creation-verified', 'evaluado');
+    } else {
+      this.registrar('Aprobado');
+      this.mostrarAviso('creation-approved');
+    }
+  }
+
+  onConfirmarObservar(): void {
+    if (!this.pendienteDeMi() || !this.comentario().trim()) return;
+    this.registrar('Observado', { comentario: this.comentario().trim() });
+    this.cerrarModalesDeRespuesta();
+    this.mostrarAviso('creation-observed');
+  }
+
+  onConfirmarRechazar(): void {
+    if (!this.pendienteDeMi() || this.rol() !== 'approver' || !this.comentario().trim()) return;
+    this.registrar('Rechazado', { comentario: this.comentario().trim(), motivo: this.motivoRechazo() });
+    this.cerrarModalesDeRespuesta();
+    this.mostrarAviso('creation-rejected');
+  }
+
+  cerrarModalesDeRespuesta(): void {
+    this.modalObservar.set(false);
+    this.modalRechazar.set(false);
+    this.comentario.set('');
+    this.motivoRechazo.set('');
+  }
+
+  /** La observación o el rechazo vigente, para mostrarlo sobre la solicitud. */
+  readonly respuesta = computed(() =>
+    this.estado() === 'Observado' || this.estado() === 'Rechazado' ? (this.acciones().at(-1) ?? null) : null,
+  );
+
+  private registrar(estado: EstadoSolicitudClasificador, extra: { comentario?: string; motivo?: string } = {}): void {
+    const accion: AccionFlujo = { rol: this.rol(), estado, por: this.currentUser.name, fecha: this.fechaYHoraActual(), ...extra };
+    this.solicitudes.registrarAccion(this.solicitudId, accion);
+    this.acciones.set(this.solicitudes.buscar(this.solicitudId)?.acciones ?? [accion]);
+    this.estado.set(estado);
+  }
+
+  /** Abre una solicitud ya grabada (desde la Bandeja): `?id=…`. */
+  private cargarSolicitud(id: string | null): void {
+    const guardada = id ? this.solicitudes.buscar(id) : undefined;
+    if (!guardada) return;
+    this.solicitudId = guardada.id;
+    this.numeroDocumento.set(guardada.numero);
+    this.registros.set(guardada.registros ?? []);
+    this.correlativo = Math.max(0, ...(guardada.registros ?? []).map((r) => Number(r.id.replace(/\D/g, '')) || 0));
+    this.elaboradoPor.set(guardada.elaboradoPor ?? 'Creador');
+    this.fechaElaboracion.set(guardada.fechaElaboracion ?? guardada.fecha);
+    this.acciones.set(guardada.acciones ?? []);
+    this.estado.set(guardada.estado);
+    this.elaborado.set(true);
+  }
+
+  constructor() {
+    this.cargarSolicitud(this.route.snapshot.queryParamMap.get('id'));
   }
 
   regresar(): void {
@@ -1029,7 +1150,11 @@ export class ClasificadorProgramaticoRequestComponent {
     return { programa: null, producto: null, proyecto: null, actividad: null };
   }
 
-  private mostrarAviso(variante: SnackbarVariant): void {
+  /** Verbo del aviso cuando no basta el de la variante («revisado», «evaluado»). */
+  readonly avisoAccion = signal('');
+
+  private mostrarAviso(variante: SnackbarVariant, accion = ''): void {
+    this.avisoAccion.set(accion);
     this.aviso.set(variante);
     this.avisoAbierto.set(true);
   }

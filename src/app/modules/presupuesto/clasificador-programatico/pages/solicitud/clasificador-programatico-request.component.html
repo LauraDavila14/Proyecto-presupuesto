@@ -4,15 +4,19 @@
   } @else {
   <siaf-solicitude-page-layout
     [breadcrumbs]="breadcrumbs"
-    role="creator"
+    [role]="rol()"
     [state]="headerState()"
     [heading]="heading"
     secondaryText="Creación"
-    [showReturn]="eliminado()"
+    [showReturn]="eliminado() || enviada() || rol() !== 'creator'"
     [cancelDisabled]="agregando()"
     [saveDisabled]="saveDisabled() || agregando()"
     [verifyDisabled]="verifyDisabled() || agregando()"
     verifyLabel="Verificar y enviar"
+    [approveLabel]="etiquetaAccion()"
+    (approved)="modalAccion.set(true)"
+    (observed)="modalObservar.set(true)"
+    (rejected)="modalRechazar.set(true)"
     (returned)="regresar()"
     (canceled)="regresar()"
     (saved)="grabar()"
@@ -20,7 +24,7 @@
     (verified)="modalVerificar.set(true)"
     (deleted)="modalEliminar.set(true)"
   >
-    @if (esCreacion && avisoCreacionVisible() && !verificado() && !eliminado()) {
+    @if (esCreacion && avisoCreacionVisible() && !enviada() && !eliminado() && rol() === 'creator') {
       <siaf-alert
         tone="info"
         [title]="esPrimeraCreacion ? 'Apertura del clasificador programático' : 'Administración del clasificador'"
@@ -34,10 +38,18 @@
       />
     }
 
+    @if (respuesta(); as r) {
+      <siaf-alert
+        tone="info"
+        [title]="(r.estado === 'Observado' ? 'Observado por ' : 'Rechazado por ') + r.por"
+        [description]="(r.motivo ? r.motivo + ': ' : '') + r.comentario"
+      />
+    }
+
     <section class="grid gap-siaf-md" [class.lg:grid-cols-[1fr_360px]]="elaborado()">
       <siaf-solicitude-info-card [fields]="camposEntidad()" [captureOpenDate]="true" />
       @if (elaborado()) {
-        <siaf-document-summary-card [documentNumber]="numeroDocumento()" [status]="eliminado() ? 'Eliminado' : verificado() ? 'Verificado' : 'Elaborado'" />
+        <siaf-document-summary-card [documentNumber]="numeroDocumento()" [status]="estado() ?? 'Elaborado'" />
       }
     </section>
 
@@ -375,15 +387,15 @@
     </section>
 
     @if (elaborado()) {
-      <section class="grid gap-siaf-md rounded-siaf-md bg-surface p-siaf-lg" [class.md:grid-cols-2]="verificado()">
+      <section class="grid gap-siaf-md rounded-siaf-md bg-surface p-siaf-lg" [class.md:grid-cols-2]="acciones().length > 0">
         <div class="flex flex-col gap-siaf-xs">
           <readonly-field caption="Elaborado por" [value]="elaboradoPor().toUpperCase()" />
           <readonly-field caption="Fecha" [value]="fechaElaboracion()" />
         </div>
-        @if (verificado()) {
+        @for (accion of acciones(); track $index) {
           <div class="flex flex-col gap-siaf-xs">
-            <readonly-field caption="Verificado por" [value]="verificadoPor().toUpperCase()" />
-            <readonly-field caption="Fecha" [value]="fechaVerificacion()" />
+            <readonly-field [caption]="accion.estado + ' por'" [value]="accion.por.toUpperCase()" />
+            <readonly-field caption="Fecha" [value]="accion.fecha" />
           </div>
         }
       </section>
@@ -391,7 +403,29 @@
   </siaf-solicitude-page-layout>
   }
 
+  <siaf-modal
+    variant="approve"
+    [open]="modalAccion()"
+    [title]="textosAccion().titulo"
+    [description]="textosAccion().descripcion"
+    confirmVariant="primary"
+    [showIllustration]="true"
+    (confirmed)="onConfirmarAccion()"
+    (canceled)="modalAccion.set(false)"
+    (closed)="modalAccion.set(false)"
+  />
+
   <siaf-request-approval-modals
+    [observeOpen]="modalObservar()"
+    [rejectOpen]="modalRechazar()"
+    [reason]="comentario()"
+    [rejectReasonType]="motivoRechazo()"
+    [rejectReasonTypeOptions]="motivosRechazo"
+    (reasonChange)="comentario.set($event)"
+    (rejectReasonTypeChange)="motivoRechazo.set($event)"
+    (observeConfirmed)="onConfirmarObservar()"
+    (rejectConfirmed)="onConfirmarRechazar()"
+    (approvalClosed)="cerrarModalesDeRespuesta()"
     [saveOpen]="modalGrabar()"
     [verifyOpen]="modalVerificar()"
     [deleteOpen]="modalEliminar()"
@@ -593,5 +627,5 @@
 
   <siaf-upload-side-nav [open]="panelSustentoAbierto()" (closed)="panelSustentoAbierto.set(false)" (confirmed)="onSustentoConfirmado($event)" />
 
-  <siaf-snackbar [variant]="aviso()" [open]="avisoAbierto()" (closed)="avisoAbierto.set(false)" />
+  <siaf-snackbar [variant]="aviso()" [requestNumber]="numeroDocumento()" [requestAction]="avisoAccion()" [open]="avisoAbierto()" (closed)="avisoAbierto.set(false)" />
 </div>

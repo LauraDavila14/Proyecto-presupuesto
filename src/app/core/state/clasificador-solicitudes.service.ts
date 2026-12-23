@@ -1,5 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 
+import type { RegistroClasificador } from '../../modules/presupuesto/clasificador-programatico/models/clasificador-programatico.model';
+import type { UserRole } from '../auth/role.model';
 import { ESTADO, ESTADOS_RESPUESTA_APROBADOR } from '../models/documento.model';
 
 /** Clave de `localStorage` donde se guardan las solicitudes del clasificador programático. */
@@ -8,10 +10,42 @@ export const CLAVE_SOLICITUDES_CLASIFICADOR = 'taller-siaf-rp:clasificador-solic
 export type EstadoSolicitudClasificador =
   | typeof ESTADO.ELABORADO
   | typeof ESTADO.VERIFICADO
+  | 'Revisado'
+  | 'Evaluado'
   | typeof ESTADO.ELIMINADO
   | typeof ESTADO.APROBADO
   | typeof ESTADO.OBSERVADO
   | typeof ESTADO.RECHAZADO;
+
+/** Identificador de la entidad cuyas solicitudes recorren Revisor → Evaluador (DGPP) → Aprobador. */
+export const ENTIDAD_FLUJO_RREE = 'ent-rree';
+
+/** Lo que cada quien hizo con la solicitud: de ahí salen «Verificado por», «Revisado por»… y sus Enviados. */
+export interface AccionFlujo {
+  rol: UserRole;
+  estado: EstadoSolicitudClasificador;
+  por: string;
+  /** dd/mm/aaaa   hh:mm:ss */
+  fecha: string;
+  /** Texto de la observación o del rechazo. */
+  comentario?: string;
+  /** Motivo elegido al rechazar. */
+  motivo?: string;
+}
+
+/** Quien revisa, evalúa o aprueba en el recorrido de Relaciones Exteriores, y el estado en el que le llega. */
+export const PENDIENTE_DE: Partial<Record<UserRole, EstadoSolicitudClasificador>> = {
+  reviewer: ESTADO.VERIFICADO,
+  evaluator: 'Revisado',
+  approver: 'Evaluado',
+};
+
+/** Revisor y Evaluador solo existen en este recorrido; creador y aprobador, según su entidad. */
+export function esDelFlujoRree(rol: UserRole, entidadId: string | null | undefined): boolean {
+  return rol === 'reviewer' || rol === 'evaluator' || entidadId === ENTIDAD_FLUJO_RREE;
+}
+
+export type SeccionBandeja = 'Recibidos' | 'Enviados' | 'Borradores' | 'Papelera';
 
 /** Solicitud de clasificador programático: lo que las bandejas necesitan saber de ella. */
 export interface SolicitudClasificador {
@@ -25,6 +59,12 @@ export interface SolicitudClasificador {
   fecha: string;
   entidadCodigo: string;
   entidad: string;
+  /** `'rree'` cuando recorre Revisor → Evaluador → Aprobador. */
+  flujo?: 'rree';
+  registros?: RegistroClasificador[];
+  elaboradoPor?: string;
+  fechaElaboracion?: string;
+  acciones?: AccionFlujo[];
 }
 
 const ejemplo = (numero: string, estado: EstadoSolicitudClasificador, tipoAccion = 'Creación'): SolicitudClasificador => ({
@@ -64,7 +104,7 @@ function leer(): SolicitudClasificador[] {
 /**
  * Solicitudes del clasificador programático, guardadas en el navegador (no hay backend para este proceso): «Grabar» la
  * deja Elaborada (Borradores del creador), «Verificar y enviar» la pasa a Verificada (Enviados del creador y Recibidos
- * del aprobador) y «Eliminar» la manda a la Papelera. Arranca con una solicitud de ejemplo por sección. Expone también
+ * del aprobador; en Relaciones Exteriores, del revisor, y de ahí al evaluador y al aprobador) y «Eliminar» la manda a la Papelera. Arranca con una solicitud de ejemplo por sección. Expone también
  * los contadores del menú de la Bandeja.
  */
 @Injectable({ providedIn: 'root' })
@@ -82,7 +122,46 @@ export class ClasificadorSolicitudesService {
   readonly verificadasCount = this.contar(ESTADO.VERIFICADO);
   readonly papeleraCount = this.contar(ESTADO.ELIMINADO);
   /** Con la respuesta del aprobador (Aprobado, Observado, Rechazado): Recibidos del creador y Enviados del aprobador. */
-  readonly respuestasCount = computed(() => this.lista().filter((s) => ESTADOS_RESPUESTA_APROBADOR.includes(s.estado)).length);
+  readonly respuestasCount = computed(() => this.lista().filter((s) => (ESTADOS_RESPUESTA_APROBADOR as string[]).includes(s.estado)).length);
+
+  buscar(id: string): SolicitudClasificador | undefined {
+    return this.lista().find((s) => s.id === id);
+  }
+
+  /** Lo que cada rol ve en cada sección de la Bandeja. Cada recorrido ve solo sus solicitudes. */
+  bandeja(rol: UserRole, entidadId: string | null | undefined, seccion: string): SolicitudClasificador[] {
+    const rree = esDelFlujoRree(rol, entidadId);
+    const propias = this.lista().filter((s) => (s.flujo === 'rree') === rree);
+    const en = (...estados: EstadoSolicitudClasificador[]) => propias.filter((s) => estados.includes(s.estado));
+    const respondidas = en(...ESTADOS_RESPUESTA_APROBADOR);
+
+    if (rree && PENDIENTE_DE[rol]) {
+      if (seccion === 'Recibidos') return en(PENDIENTE_DE[rol]!);
+      if (seccion === 'Enviados') return propias.filter((s) => s.acciones?.some((a) => a.rol === rol));
+      return [];
+    }
+    if (rol === 'approver') {
+      if (seccion === 'Recibidos') return en(ESTADO.VERIFICADO);
+      if (seccion === 'Enviados') return respondidas;
+      return [];
+    }
+    if (seccion === 'Recibidos') return respondidas;
+    if (seccion === 'Enviados') return en(ESTADO.VERIFICADO, 'Revisado', 'Evaluado');
+    if (seccion === 'Borradores') return en(ESTADO.ELABORADO);
+    if (seccion === 'Papelera') return en(ESTADO.ELIMINADO);
+    return propias;
+  }
+
+  /** Cambia el estado y deja constancia de quién lo hizo. Verificar y enviar empieza una vuelta nueva. */
+  registrarAccion(id: string, accion: AccionFlujo): void {
+    this.actualizar(
+      this.lista().map((s) =>
+        s.id === id
+          ? { ...s, estado: accion.estado, acciones: accion.estado === ESTADO.VERIFICADO ? [accion] : [...(s.acciones ?? []), accion] }
+          : s,
+      ),
+    );
+  }
 
   /** Siguiente correlativo: sigue al mayor ya usado, aunque esa solicitud esté en la Papelera. */
   siguienteNumero(): string {
@@ -93,7 +172,7 @@ export class ClasificadorSolicitudesService {
   /** Inserta la solicitud o, si ya existe, la actualiza. */
   guardar(solicitud: SolicitudClasificador): void {
     const existe = this.lista().some((s) => s.id === solicitud.id);
-    this.actualizar(existe ? this.lista().map((s) => (s.id === solicitud.id ? solicitud : s)) : [solicitud, ...this.lista()]);
+    this.actualizar(existe ? this.lista().map((s) => (s.id === solicitud.id ? { ...s, ...solicitud } : s)) : [solicitud, ...this.lista()]);
   }
 
   cambiarEstado(id: string, estado: EstadoSolicitudClasificador): void {

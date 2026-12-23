@@ -12,6 +12,8 @@ import { PermissionService } from '../../core/auth/permission.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationsStateService } from '../../core/realtime/notifications-state.service';
 import { AuthApiService } from '../../core/api/auth-api.service';
+import { CurrentUserService } from '../../core/auth/current-user.service';
+import { ClasificadorSolicitudesService, esDelFlujoRree } from '../../core/state/clasificador-solicitudes.service';
 import { ESTADO, ESTADOS_RESPUESTA_APROBADOR } from '../../core/models/documento.model';
 
 type DeskCard = {
@@ -146,13 +148,29 @@ export class VirtualDeskComponent implements OnInit {
   readonly changingPassword = signal(false);
   readonly passwordError = signal<string | null>(null);
 
-  readonly totalBandeja = computed(() => this.solicitudesState.solicitudes().length);
+  readonly totalBandeja = computed(() =>
+    this.enFlujoRree() ? this.recibidosCount() + this.enviadosCount() + this.borradoresCount() : this.solicitudesState.solicitudes().length,
+  );
+
+  private readonly clasificador = inject(ClasificadorSolicitudesService);
+  private readonly usuarioActual = inject(CurrentUserService);
+
+  /** El escritorio de Relaciones Exteriores y de la DGPP cuenta las solicitudes del clasificador de ese recorrido. */
+  private enFlujoRree(): boolean {
+    return esDelFlujoRree(this.permissionService.currentRole(), this.usuarioActual.user().entidadId);
+  }
+
+  private contarRree(seccion: string): number {
+    return this.clasificador.bandeja(this.permissionService.currentRole(), this.usuarioActual.user().entidadId, seccion).length;
+  }
 
   readonly borradoresCount = computed(() =>
+    this.enFlujoRree() ? this.contarRree('Borradores') :
     this.solicitudesState.solicitudes().filter(s => s.estado === ESTADO.ELABORADO).length
   );
 
   readonly enviadosCount = computed(() => {
+    if (this.enFlujoRree()) return this.contarRree('Enviados');
     const role = this.permissionService.currentRole();
     const solicitudes = this.solicitudesState.solicitudes();
     if (role === 'approver') {
@@ -164,6 +182,7 @@ export class VirtualDeskComponent implements OnInit {
   });
 
   readonly recibidosCount = computed(() => {
+    if (this.enFlujoRree()) return this.contarRree('Recibidos');
     const role = this.permissionService.currentRole();
     const solicitudes = this.solicitudesState.solicitudes();
     if (role === 'approver') {

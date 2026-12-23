@@ -6,7 +6,7 @@ import { IconComponent } from '../../ui/icon/icon.component';
 import { TooltipDirective } from '../../ui/tooltip/tooltip.directive';
 
 export type SolicitudeHeaderType = 'readonly' | 'actions';
-export type SolicitudeHeaderRole = 'creator' | 'reviewer' | 'approver';
+export type SolicitudeHeaderRole = 'creator' | 'reviewer' | 'evaluator' | 'approver';
 export type SolicitudeHeaderState =
   | 'new'
   | 'edit'
@@ -209,9 +209,32 @@ const APPROVER_HEADER_CONFIG: Partial<Record<SolicitudeHeaderState, SolicitudeHe
   }
 };
 
+/** Sin botones: el documento no espera ninguna acción de quien lo mira. */
+const SIN_ACCIONES: SolicitudeHeaderConfig = {
+  type: 'readonly',
+  showTag: false,
+  tagLabel: '',
+  tagTone: 'accent',
+  saveVariant: 'secondary',
+  showDelete: false,
+  showEdit: false,
+  showVerify: false
+};
+
+/** Revisor y Evaluador: su acción («Revisar», «Evaluar» vía `approveLabel`) y «Observar». */
+const INTERMEDIATE_HEADER_CONFIG: Partial<Record<SolicitudeHeaderState, SolicitudeHeaderConfig>> = {
+  pending: { ...SIN_ACCIONES, showApprove: true, showObserve: true },
+  processed: SIN_ACCIONES
+};
+
+APPROVER_HEADER_CONFIG.pending = { ...SIN_ACCIONES, showApprove: true, showObserve: true, showReject: true };
+APPROVER_HEADER_CONFIG.processed = SIN_ACCIONES;
+
 const HEADER_CONFIG_BY_ROLE: Partial<Record<SolicitudeHeaderRole, Partial<Record<SolicitudeHeaderState, SolicitudeHeaderConfig>>>> = {
   creator: CREATOR_HEADER_CONFIG,
-  approver: APPROVER_HEADER_CONFIG
+  approver: APPROVER_HEADER_CONFIG,
+  reviewer: INTERMEDIATE_HEADER_CONFIG,
+  evaluator: INTERMEDIATE_HEADER_CONFIG
 };
 
 /** Botón de la barra móvil; el último de la lista es la acción principal. */
@@ -235,7 +258,7 @@ const MOBILE_PRIMARY_ACTION_CLASS =
 /**
  * Encabezado de una pantalla de solicitud: Regresar, título (`heading`) con etiqueta («Nuevo», «Edición»), texto
  * secundario y la botonera del flujo (Cancelar, Grabar, Verificar, Editar, Eliminar, Aprobar, Observar, Rechazar).
- * Qué botones se ven sale de una matriz por `role` (creador o aprobador) y `state` del documento; sin esa combinación
+ * Qué botones se ven sale de una matriz por `role` (creador, revisor, evaluador o aprobador) y `state` del documento; sin esa combinación
  * mandan los inputs sueltos, y `customActions` cambia la botonera por lo proyectado en `[actions]`.
  * En escritorio los botones van a la derecha. En móvil van en una barra fija inferior donde la última acción es la
  * principal (con ícono y el resto del ancho) y las demás van solo con texto. `loading` pinta un esqueleto.

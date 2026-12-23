@@ -5637,7 +5637,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "capa": "ui",
     "importacion": "@siaf/ui/flow-status-tag/flow-status-tag.component",
     "archivo": "src/app/shared/ui/flow-status-tag/flow-status-tag.component.ts",
-    "descripcion": "Etiqueta del estado de flujo de un documento (Elaborado, Verificado, Observado, Anulado…), con el estilo `solid` de\n`siaf-status-tag`: fondo oscuro del tono y texto blanco. El tono de cada estado es el del Figma «flow tags»: gris para\nElaborado y Registrado; azul para Verificado, Validado, Revisado, Generado y En proceso; verde para Autorizado,\nFirmado, Aprobado, Aceptado, Publicado y Procesado; amarillo para Observado, Pendiente y Fallido; y rojo para\nEliminado, Rechazado y Anulado.\n\nJunto con `siaf-record-status-tag` son las etiquetas de estado del proyecto: el mapa de estado a tono vive aquí.",
+    "descripcion": "Etiqueta del estado de flujo de un documento (Elaborado, Verificado, Observado, Anulado…), con el estilo `solid` de\n`siaf-status-tag`: fondo oscuro del tono y texto blanco. El tono de cada estado es el del Figma «flow tags»: gris para\nElaborado y Registrado; azul para Verificado, Validado, Revisado, Evaluado, Generado y En proceso; verde para Autorizado,\nFirmado, Aprobado, Aceptado, Publicado y Procesado; amarillo para Observado, Pendiente y Fallido; y rojo para\nEliminado, Rechazado y Anulado.\n\nJunto con `siaf-record-status-tag` son las etiquetas de estado del proyecto: el mapa de estado a tono vive aquí.",
     "usaSesion": false,
     "proyectaContenido": false,
     "entradas": [
@@ -12001,7 +12001,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "capa": "components",
     "importacion": "@siaf/shared/components/solicitude-header/solicitude-header.component",
     "archivo": "src/app/shared/components/solicitude-header/solicitude-header.component.ts",
-    "descripcion": "Encabezado de una pantalla de solicitud: Regresar, título (`heading`) con etiqueta («Nuevo», «Edición»), texto\nsecundario y la botonera del flujo (Cancelar, Grabar, Verificar, Editar, Eliminar, Aprobar, Observar, Rechazar).\nQué botones se ven sale de una matriz por `role` (creador o aprobador) y `state` del documento; sin esa combinación\nmandan los inputs sueltos, y `customActions` cambia la botonera por lo proyectado en `[actions]`.\nEn escritorio los botones van a la derecha. En móvil van en una barra fija inferior donde la última acción es la\nprincipal (con ícono y el resto del ancho) y las demás van solo con texto. `loading` pinta un esqueleto.",
+    "descripcion": "Encabezado de una pantalla de solicitud: Regresar, título (`heading`) con etiqueta («Nuevo», «Edición»), texto\nsecundario y la botonera del flujo (Cancelar, Grabar, Verificar, Editar, Eliminar, Aprobar, Observar, Rechazar).\nQué botones se ven sale de una matriz por `role` (creador, revisor, evaluador o aprobador) y `state` del documento; sin esa combinación\nmandan los inputs sueltos, y `customActions` cambia la botonera por lo proyectado en `[actions]`.\nEn escritorio los botones van a la derecha. En móvil van en una barra fija inferior donde la última acción es la\nprincipal (con ícono y el resto del ancho) y las demás van solo con texto. `loading` pinta un esqueleto.",
     "usaSesion": false,
     "proyectaContenido": true,
     "entradas": [
@@ -12451,6 +12451,13 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "proyectaContenido": true,
     "entradas": [
       {
+        "nombre": "approveLabel",
+        "tipo": "string",
+        "porDefecto": "'Aprobar'",
+        "requerida": false,
+        "descripcion": null
+      },
+      {
         "nombre": "breadcrumbs",
         "tipo": "BreadcrumbItem[]",
         "porDefecto": "[]",
@@ -12494,7 +12501,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
       },
       {
         "nombre": "role",
-        "tipo": "'creator' | 'reviewer' | 'approver'",
+        "tipo": "'creator' | 'reviewer' | 'evaluator' | 'approver'",
         "porDefecto": "'creator'",
         "requerida": false,
         "descripcion": null
@@ -14690,6 +14697,12 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
       },
       {
         "token": "--sys-color-border-states-active",
+        "via": [
+          "var()"
+        ]
+      },
+      {
+        "token": "--sys-color-border-states-focus",
         "via": [
           "var()"
         ]

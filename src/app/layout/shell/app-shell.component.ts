@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -123,6 +123,7 @@ import { ADMIN_MENU_TREE } from '../../shared/utils/process-tree.util';
 export class AppShellComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
+  private readonly cambios = inject(ChangeDetectorRef);
   private readonly shellNavigation = inject(ShellNavigationService);
   private readonly permissionService = inject(PermissionService);
   private readonly catalogosApi = inject(CatalogosApiService);
@@ -237,6 +238,8 @@ export class AppShellComponent implements OnInit {
         this.trayContentOpen = false;
         this.closeFloatingPanels();
         this.syncNavigationWithUrl(event.urlAfterRedirects);
+        // Se puede navegar desde la propia bandeja (abrir una solicitud): sin esto seguiría pintada encima.
+        this.cambios.markForCheck();
       });
 
     this.shellNavigation.processMenuRequested$

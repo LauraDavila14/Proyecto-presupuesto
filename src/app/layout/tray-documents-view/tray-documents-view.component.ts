@@ -172,7 +172,7 @@ type AppliedCustomFilter = {
                     }
                     @if (formatoRree) {
                       <th class="truncate max-w-[120px] w-[120px] px-siaf-md py-siaf-sm" siafTooltip>Fecha de registro</th>
-                      <th class="truncate max-w-[280px] w-[280px] px-siaf-md py-siaf-sm" siafTooltip>Unidad ejecutora</th>
+                      <th class="truncate max-w-[280px] w-[280px] px-siaf-md py-siaf-sm" siafTooltip>{{ esDgpp ? 'Ente rector' : 'Unidad ejecutora' }}</th>
                     } @else {
                       <th class="truncate max-w-[120px] w-[120px] px-siaf-md py-siaf-sm" siafTooltip>Fecha de registro</th>
                       <th class="truncate max-w-[131px] w-[131px] px-siaf-md py-siaf-sm" siafTooltip>ID Entidad</th>
@@ -383,6 +383,11 @@ export class TrayDocumentsViewComponent implements OnChanges {
     return ['Recibidos', 'Enviados', 'Borradores', 'Papelera'].includes(this.title) && !!flujoDe(role, this.currentUser.user().entidadId);
   }
 
+  /** Quien crea en la DGPP ve «Ente rector» en lugar de «Unidad ejecutora». */
+  get esDgpp(): boolean {
+    return flujoDe(this.permissionService.currentRole(), this.currentUser.user().entidadId) === 'dgpp';
+  }
+
   /** Revisor, Evaluador y Aprobador: grilla sin la columna Sistema. */
   get soloAtiende(): boolean {
     return !veSeccionDeBandeja(this.permissionService.currentRole(), 'Borradores');
@@ -440,7 +445,7 @@ export class TrayDocumentsViewComponent implements OnChanges {
       system: 'Presupuesto',
       date: s.fecha,
       institutionalScope: s.entidadCodigo,
-      entity: s.entidad,
+      entity: this.esDgpp ? 'DGPP' : s.entidad,
     };
   }
 

@@ -296,7 +296,7 @@
         </div>
       } @else {
         <div class="mt-siaf-md flex flex-col gap-siaf-md">
-          @if (rol() === 'reviewer' || rol() === 'evaluator') {
+          @if (muestraPlazo()) {
             <ng-container [ngTemplateOutlet]="avisoPlazo" />
           }
 

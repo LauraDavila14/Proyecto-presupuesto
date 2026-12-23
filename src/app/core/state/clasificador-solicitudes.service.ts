@@ -163,10 +163,11 @@ const REGISTRO_NUEVO_DE_EJEMPLO: RegistroClasificador = {
     funcional: { id: 'rc-fun-0', funcion: '02 Relaciones exteriores', division: '002 Servicio diplomático', grupo: '0002 Servicio diplomático' },
   },
 };
-/** Ejemplos que llevan el registro «Nuevo», mientras sigan en ese estado: el del Revisor y el del Evaluador. */
+/** Ejemplos que llevan el registro «Nuevo», mientras sigan en ese estado: uno por cada rol que atiende. */
 const EJEMPLOS_CON_REGISTRO_NUEVO: Record<string, EstadoSolicitudClasificador> = {
   'clf-ejemplo-0006': ESTADO.VERIFICADO,
   'clf-ejemplo-revisado': 'Revisado',
+  'clf-ejemplo-validado': 'Validado',
 };
 
 const APROBACION_COMPLETA = [
@@ -233,7 +234,7 @@ function conEjemplosRree(guardadas: SolicitudClasificador[]): SolicitudClasifica
   return lista.map(conRegistroNuevo);
 }
 
-/** Suma el registro «Nuevo» a las solicitudes de ejemplo que siguen esperando al Revisor o al Evaluador. */
+/** Suma el registro «Nuevo» a las solicitudes de ejemplo que siguen esperando al Revisor, al Evaluador o al Aprobador. */
 function conRegistroNuevo(s: SolicitudClasificador): SolicitudClasificador {
   const registros = s.registros ?? [];
   if (s.estado !== EJEMPLOS_CON_REGISTRO_NUEVO[s.id] || registros.some((r) => r.nuevo)) return s;
@@ -252,11 +253,12 @@ function conEstadosVigentes(s: SolicitudClasificador): SolicitudClasificador {
   };
 }
 
-/** «Recibidos» y «Enviados» del Revisor y del Evaluador, con el ejemplo que repone cada una si queda vacía. */
+/** Bandejas del Revisor, del Evaluador y del Aprobador, con el ejemplo que repone cada una si queda vacía. */
 const BANDEJAS_QUE_NO_QUEDAN_VACIAS: { rol: UserRole; seccion: 'Recibidos' | 'Enviados'; estado: EstadoSolicitudClasificador; acciones: AccionFlujo[] }[] = [
   { rol: 'reviewer', seccion: 'Recibidos', estado: ESTADO.VERIFICADO, acciones: [VERIFICADA_POR_CREADOR] },
   { rol: 'evaluator', seccion: 'Recibidos', estado: 'Revisado', acciones: APROBACION_COMPLETA.slice(0, 2) },
   { rol: 'reviewer', seccion: 'Enviados', estado: 'Revisado', acciones: APROBACION_COMPLETA.slice(0, 2) },
+  { rol: 'approver', seccion: 'Recibidos', estado: 'Validado', acciones: APROBACION_COMPLETA.slice(0, 3) },
   { rol: 'evaluator', seccion: 'Enviados', estado: 'Validado', acciones: APROBACION_COMPLETA.slice(0, 3) },
 ];
 
@@ -269,8 +271,8 @@ function estaEnBandejaRree(s: SolicitudClasificador, rol: UserRole, seccion: 'Re
 }
 
 /**
- * Para la demostración: el Revisor y el Evaluador siempre tienen algo en «Recibidos» y en «Enviados». Si ya atendieron
- * todo, se suma una solicitud de ejemplo con el siguiente correlativo. Solo donde hay ejemplos cargados.
+ * Para la demostración: el Revisor y el Evaluador siempre tienen algo en «Recibidos» y en «Enviados», y el Aprobador en
+ * «Recibidos». Si ya atendieron todo, se suma una solicitud de ejemplo con el siguiente correlativo. Solo donde hay ejemplos cargados.
  */
 function conBandejasAtendidas(lista: SolicitudClasificador[]): SolicitudClasificador[] {
   if (!lista.some((s) => s.id.startsWith('clf-ejemplo-'))) return lista;
@@ -281,7 +283,7 @@ function conBandejasAtendidas(lista: SolicitudClasificador[]): SolicitudClasific
     const numero = String(mayor + 1).padStart(4, '0');
     const nueva = { ...ejemploRree(numero, estado, acciones), id: `clf-ejemplo-bandeja-${numero}` };
     // Lo que está por atender lleva un registro «Nuevo», para poder observarlo.
-    const registros = estado === 'Validado' ? nueva.registros : [...(nueva.registros ?? []), REGISTRO_NUEVO_DE_EJEMPLO];
+    const registros = seccion === 'Enviados' && estado === 'Validado' ? nueva.registros : [...(nueva.registros ?? []), REGISTRO_NUEVO_DE_EJEMPLO];
     completa.push({ ...nueva, registros });
   }
   return completa;

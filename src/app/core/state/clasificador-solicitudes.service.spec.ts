@@ -49,11 +49,11 @@ describe('ClasificadorSolicitudesService', () => {
     }
   });
 
-  it('el Revisor y el Evaluador nunca se quedan sin «Recibidos» ni «Enviados»', () => {
+  it('quien atiende nunca se queda sin sus bandejas de ejemplo', () => {
     localStorage.removeItem(CLAVE_SOLICITUDES_CLASIFICADOR);
     TestBed.resetTestingModule();
     const conEjemplos = TestBed.inject(ClasificadorSolicitudesService);
-    const bandejas = [['reviewer', 'Recibidos'], ['reviewer', 'Enviados'], ['evaluator', 'Recibidos'], ['evaluator', 'Enviados']] as const;
+    const bandejas = [['reviewer', 'Recibidos'], ['reviewer', 'Enviados'], ['evaluator', 'Recibidos'], ['evaluator', 'Enviados'], ['approver', 'Recibidos']] as const;
 
     for (let vuelta = 0; vuelta < 3; vuelta++) {
       for (const [rol, seccion] of bandejas) {

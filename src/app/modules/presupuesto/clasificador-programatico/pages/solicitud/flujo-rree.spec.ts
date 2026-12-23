@@ -181,6 +181,29 @@ describe('Clasificador programático · recorrido de Relaciones Exteriores', () 
     });
   }
 
+  it('el Aprobador selecciona cualquier registro y, con uno observado, solo puede observar', () => {
+    const id = enviarComoCreador();
+    entrar('reviewer', 'Revisor', id).pagina.onConfirmarAccion();
+    entrar('evaluator', 'Evaluador', id).pagina.onConfirmarAccion();
+    const aprobador = entrar('approver', 'Aprobador', id);
+    for (const texto of ['Rechazar', 'Observar', 'Aprobar', 'plazo de programación']) expect(aprobador.texto()).toContain(texto);
+    expect(aprobador.pagina.conSeleccion()).toBeTrue();
+    expect(aprobador.pagina.seleccionable({})).toBeTrue();
+
+    aprobador.pagina.marcarTodas(true);
+    aprobador.pagina.observarMarcados();
+    aprobador.pagina.textoObservacion.set('Revisar la cadena');
+    aprobador.pagina.guardarObservacion();
+    expect(aprobador.pagina.bloqueadaPorObservaciones()).toBeTrue();
+    aprobador.pagina.onConfirmarAccion();
+    expect(estado()).toBe('Validado');
+
+    aprobador.pagina.abrirObservarSolicitud();
+    expect(aprobador.pagina.comentario()).toBe('Revisar la cadena');
+    aprobador.pagina.onConfirmarObservar();
+    expect(estado()).toBe('Observado');
+  });
+
   it('el Aprobador puede rechazar, y un rol fuera de turno no cambia nada', () => {
     const id = enviarComoCreador();
     const aprobador = entrar('approver', 'Aprobador', id);

@@ -305,10 +305,12 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly todasMarcadas = computed(() => this.filasSeleccionablesPagina().length > 0 && this.filasSeleccionablesPagina().every((f) => this.filasMarcadas().includes(f.id)));
   readonly algunaMarcada = computed(() => this.filasMarcadas().length > 0 && !this.todasMarcadas());
 
-  // ── Observaciones del Revisor y del Evaluador por registro ─────────────────────────
-  /** El Revisor o el Evaluador tiene delante una solicitud de creación que le toca atender. */
-  readonly puedeRevisar = computed(() => this.esCreacion && (this.rol() === 'reviewer' || this.rol() === 'evaluator') && this.pendienteDeMi());
-  /** El Evaluador solo observa los registros «Nuevo» (hechos con «Registrar cadena»); el Revisor, cualquiera. */
+  // ── Observaciones por registro de quien atiende la solicitud ─────────────────────────
+  /** El Revisor, el Evaluador o el Aprobador tiene delante una solicitud de creación que le toca atender. */
+  readonly puedeRevisar = computed(() => this.esCreacion && this.rol() !== 'creator' && this.pendienteDeMi());
+  /** El aviso del plazo sobre la grilla es para quien atiende la solicitud en el recorrido de Relaciones Exteriores. */
+  readonly muestraPlazo = computed(() => this.rol() !== 'creator' && this.flujoRree());
+  /** El Evaluador solo observa los registros «Nuevo» (hechos con «Registrar cadena»); el Revisor y el Aprobador, cualquiera. */
   readonly soloRegistrosNuevos = computed(() => this.puedeRevisar() && this.rol() === 'evaluator');
   readonly conSeleccion = computed(() => {
     if (this.soloRegistrosNuevos()) return this.registros().some((r) => r.nuevo);
@@ -330,7 +332,7 @@ export class ClasificadorProgramaticoRequestComponent {
     this.observando.set(this.filasMarcadas());
   }
 
-  /** Clic en el ícono de la fila: quien revisa o evalúa edita; los demás solo leen. */
+  /** Clic en el ícono de la fila: quien tiene el turno edita; los demás solo leen. */
   abrirObservacion(id: string): void {
     this.textoObservacion.set(this.registros().find((r) => r.id === id)?.observacion ?? '');
     this.observando.set([id]);

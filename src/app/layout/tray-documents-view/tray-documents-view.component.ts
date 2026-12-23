@@ -181,7 +181,7 @@ type AppliedCustomFilter = {
                 </thead>
                 <tbody>
                   @for (row of paginatedRows; track row.document + row.number) {
-                    <tr class="h-[58px] border-b border-[var(--sys-color-divider-default)] bg-surface text-[var(--sys-color-text-neutral-medium)] hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.uppercase]="formatoRree">
+                    <tr class="cursor-pointer h-[58px] border-b border-[var(--sys-color-divider-default)] bg-surface text-[var(--sys-color-text-neutral-medium)] hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.uppercase]="formatoRree" (click)="abrirDesdeFila($event, row)">
                       <td class="px-siaf-sm py-siaf-sm"><input class="size-4 accent-[var(--sys-color-icon-states-enabled)]" type="checkbox" /></td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.document }}</td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">
@@ -376,6 +376,12 @@ export class TrayDocumentsViewComponent implements OnChanges {
   get rowsForCurrentTray(): TrayDocumentRow[] {
     const role = this.permissionService.currentRole();
     return this.clasificador.bandeja(role, this.currentUser.user().entidadId, this.title).map((s) => this.mapSolicitudToRow(s));
+  }
+
+  /** Clic en cualquier parte de la fila; la casilla y los botones hacen lo suyo. */
+  abrirDesdeFila(evento: Event, row: TrayDocumentRow): void {
+    if ((evento.target as HTMLElement).closest('button, a, input, label, siaf-checkbox')) return;
+    this.abrir(row);
   }
 
   /** Abre la solicitud. La bandeja tapa la pantalla de la ruta, así que al cerrarse esta se crea con la solicitud nueva. */

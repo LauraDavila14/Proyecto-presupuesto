@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter , Router } from '@angular/router';
 
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { PermissionService } from '../../core/auth/permission.service';
@@ -112,5 +112,26 @@ describe('TrayDocumentsViewComponent', () => {
     const panel = el().querySelector('siaf-document-history-panel [role="dialog"]')!;
     const estados = Array.from(panel.querySelectorAll('tbody tr siaf-flow-status-tag')).map((t) => t.textContent!.trim());
     expect(estados).toEqual(['Elaborado', 'Eliminado']);
+  });
+
+  it('clic en la fila abre la solicitud; la casilla y el historial no', () => {
+    const navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    TestBed.inject(ClasificadorSolicitudesService).cargarDeMuestra([
+      {
+        id: 'clf-f', numero: '0001', tipoDocumento: 'Solicitud de clasificador programático', tipoAccion: 'Creación',
+        estado: 'Elaborado', fecha: '15/06/2026', entidadCodigo: '0001', entidad: 'Ministerio de Economía y Finanzas',
+      },
+    ]);
+    TestBed.inject(PermissionService).setRole('creator');
+    fixture.componentRef.setInput('title', 'Borradores');
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+
+    el().querySelector<HTMLElement>('tbody tr td:first-child input')?.click();
+    el().querySelector<HTMLButtonElement>('button[aria-label="Historial"]')!.click();
+    expect(navegar).not.toHaveBeenCalled();
+
+    el().querySelector<HTMLElement>('tbody tr td:nth-child(2)')!.click();
+    expect(navegar).toHaveBeenCalledOnceWith(['/procesos/clasificador-programatico/solicitud'], { queryParams: { id: 'clf-f' } });
   });
 });

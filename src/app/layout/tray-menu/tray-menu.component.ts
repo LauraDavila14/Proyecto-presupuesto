@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, comput
 import { BadgeComponent } from '../../shared/ui/badge/badge.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { NotificationsStateService } from '../../core/realtime/notifications-state.service';
-import { ClasificadorSolicitudesService } from '../../core/state/clasificador-solicitudes.service';
+import { ClasificadorSolicitudesService, veSeccionDeBandeja } from '../../core/state/clasificador-solicitudes.service';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { PermissionService } from '../../core/auth/permission.service';
 
@@ -125,7 +125,7 @@ export class TrayMenuComponent {
       { label: 'Papelera',       icon: 'delete',        count: this.fmt(papelera) },
     ];
 
-    return base;
+    return base.filter((i) => veSeccionDeBandeja(role, i.label));
   });
 
   isSelected(item: TrayItem): boolean {

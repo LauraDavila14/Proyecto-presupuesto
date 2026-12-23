@@ -1,3 +1,4 @@
+import { veSeccionDeBandeja } from './clasificador-solicitudes.service';
 import { TestBed } from '@angular/core/testing';
 
 import { CLAVE_SOLICITUDES_CLASIFICADOR, ClasificadorSolicitudesService, SOLICITUDES_CLASIFICADOR_DE_EJEMPLO, historialDeSolicitud, SolicitudClasificador } from './clasificador-solicitudes.service';
@@ -91,5 +92,14 @@ describe('ClasificadorSolicitudesService', () => {
     for (const numero of ['0001', '0002', '0003', '0004', '0005']) {
       expect(recuperadas.find((s) => s.id === `clf-documento-${numero}`)?.numero).toBe(numero);
     }
+  });
+});
+
+describe('veSeccionDeBandeja', () => {
+  it('revisor, evaluador y aprobador no tienen Borradores ni Papelera; el creador tiene todo', () => {
+    for (const rol of ['reviewer', 'evaluator', 'approver'] as const) {
+      expect(['Recibidos', 'Enviados', 'Borradores', 'Notificaciones', 'Papelera'].filter((s) => veSeccionDeBandeja(rol, s))).toEqual(['Recibidos', 'Enviados', 'Notificaciones']);
+    }
+    expect(veSeccionDeBandeja('creator', 'Borradores')).toBeTrue();
   });
 });

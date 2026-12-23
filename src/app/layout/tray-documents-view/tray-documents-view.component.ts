@@ -365,12 +365,12 @@ export class TrayDocumentsViewComponent implements OnChanges {
   }
 
   /**
-   * Bandejas del creador de Relaciones Exteriores (Figma 1804:282968): «Unidad ejecutora» en
+   * Bandejas del flujo de Relaciones Exteriores (Figma 1804:282968), para sus cuatro roles: «Unidad ejecutora» en
    * lugar de ID Entidad y Entidad, y las filas en mayúsculas salvo la etiqueta de estado.
    */
   get formatoRree(): boolean {
     const role = this.permissionService.currentRole();
-    return ['Recibidos', 'Enviados', 'Borradores', 'Papelera'].includes(this.title) && role === 'creator' && esDelFlujoRree(role, this.currentUser.user().entidadId);
+    return ['Recibidos', 'Enviados', 'Borradores', 'Papelera'].includes(this.title) && esDelFlujoRree(role, this.currentUser.user().entidadId);
   }
 
   get rowsForCurrentTray(): TrayDocumentRow[] {

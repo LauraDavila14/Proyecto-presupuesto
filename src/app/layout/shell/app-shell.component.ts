@@ -17,6 +17,7 @@ import { CurrentUserService } from '../../core/auth/current-user.service';
 import { PermissionService } from '../../core/auth/permission.service';
 import { ShellNavigationService } from './shell-navigation.service';
 import { ADMIN_MENU_TREE } from '../../shared/utils/process-tree.util';
+import { veSeccionDeBandeja } from '../../core/state/clasificador-solicitudes.service';
 
 /**
  * Armazón de la app autenticada: navbar, sidebar y los paneles flotantes sobre los que vive el router-outlet.
@@ -146,7 +147,14 @@ export class AppShellComponent implements OnInit {
   trayMenuOpen = false;
   trayContentOpen = false;
   mobileNavigationOpen = false;
-  selectedTrayItem = 'Borradores';
+  private seccionElegida = 'Borradores';
+  /** La sección abierta; si el rol no la ve (cambió de perfil, o es la de inicio), Recibidos. */
+  get selectedTrayItem(): string {
+    return veSeccionDeBandeja(this.permissionService.currentRole(), this.seccionElegida) ? this.seccionElegida : 'Recibidos';
+  }
+  set selectedTrayItem(seccion: string) {
+    this.seccionElegida = seccion;
+  }
   createDocumentOpen = false;
   adminMenuOpen = false;
 

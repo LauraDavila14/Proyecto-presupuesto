@@ -62,6 +62,15 @@ export function esDelFlujoRree(rol: UserRole, entidadId: string | null | undefin
 
 export type SeccionBandeja = 'Recibidos' | 'Enviados' | 'Borradores' | 'Papelera';
 
+/**
+ * Secciones de la Bandeja que ve el rol: quien revisa, valida o aprueba no elabora solicitudes, así que no tiene
+ * Borradores ni Papelera.
+ */
+export function veSeccionDeBandeja(rol: UserRole, seccion: string): boolean {
+  const soloAtiende = rol === 'reviewer' || rol === 'evaluator' || rol === 'approver';
+  return !soloAtiende || (seccion !== 'Borradores' && seccion !== 'Papelera');
+}
+
 /** Solicitud de clasificador programático: lo que las bandejas necesitan saber de ella. */
 export interface SolicitudClasificador {
   id: string;

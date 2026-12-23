@@ -13,7 +13,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { NotificationsStateService } from '../../core/realtime/notifications-state.service';
 import { AuthApiService } from '../../core/api/auth-api.service';
 import { CurrentUserService } from '../../core/auth/current-user.service';
-import { ClasificadorSolicitudesService, esDelFlujoRree } from '../../core/state/clasificador-solicitudes.service';
+import { ClasificadorSolicitudesService, esDelFlujoRree, veSeccionDeBandeja } from '../../core/state/clasificador-solicitudes.service';
 import { ESTADO, ESTADOS_RESPUESTA_APROBADOR } from '../../core/models/documento.model';
 
 type DeskCard = {
@@ -193,12 +193,12 @@ export class VirtualDeskComponent implements OnInit {
     return solicitudes.filter(s => ESTADOS_RESPUESTA_APROBADOR.includes(s.estado)).length;
   });
 
-  readonly smallCards = computed<DeskCard[]>(() => [
+  readonly smallCards = computed<DeskCard[]>(() => ([
     { title: 'Recibidos', value: this.recibidosCount(), icon: 'description', tone: 'success' },
     { title: 'Enviados', value: this.enviadosCount(), icon: 'send', tone: 'accent' },
     { title: 'Borradores', value: this.borradoresCount(), icon: 'edit_note', tone: 'warning' },
     { title: 'Notificaciones', value: this.notificationsState.unreadCount(), icon: 'notifications', tone: 'neutral' },
-  ]);
+  ] as DeskCard[]).filter((c) => veSeccionDeBandeja(this.permissionService.currentRole(), c.title)));
 
   readonly wideCards: Omit<DeskCard, 'value'>[] = [
     { title: 'Consulta y Reportes', icon: 'content_paste_search', tone: 'success' },

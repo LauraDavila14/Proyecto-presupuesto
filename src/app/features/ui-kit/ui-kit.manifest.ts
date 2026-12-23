@@ -12045,6 +12045,13 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "proyectaContenido": true,
     "entradas": [
       {
+        "nombre": "approveDisabled",
+        "tipo": "boolean",
+        "porDefecto": "false",
+        "requerida": false,
+        "descripcion": "Dejan «Aprobar» (o su etiqueta) y «Rechazar» deshabilitados, p. ej. mientras hay registros observados."
+      },
+      {
         "nombre": "approveLabel",
         "tipo": "string",
         "porDefecto": "'Aprobar'",
@@ -12097,6 +12104,13 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "nombre": "observeLabel",
         "tipo": "string",
         "porDefecto": "'Observar'",
+        "requerida": false,
+        "descripcion": null
+      },
+      {
+        "nombre": "rejectDisabled",
+        "tipo": "boolean",
+        "porDefecto": "false",
         "requerida": false,
         "descripcion": null
       },
@@ -12490,6 +12504,13 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "proyectaContenido": true,
     "entradas": [
       {
+        "nombre": "approveDisabled",
+        "tipo": "boolean",
+        "porDefecto": "false",
+        "requerida": false,
+        "descripcion": null
+      },
+      {
         "nombre": "approveLabel",
         "tipo": "string",
         "porDefecto": "'Aprobar'",
@@ -12533,6 +12554,13 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
       },
       {
         "nombre": "loading",
+        "tipo": "boolean",
+        "porDefecto": "false",
+        "requerida": false,
+        "descripcion": null
+      },
+      {
+        "nombre": "rejectDisabled",
         "tipo": "boolean",
         "porDefecto": "false",
         "requerida": false,
@@ -13568,6 +13596,13 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "porDefecto": "'Editar fila seleccionada'",
         "requerida": false,
         "descripcion": null
+      },
+      {
+        "nombre": "exportAlways",
+        "tipo": "boolean",
+        "porDefecto": "false",
+        "requerida": false,
+        "descripcion": "Con `showExportAction`, muestra la descarga aunque no haya filas elegidas."
       },
       {
         "nombre": "exportLabel",

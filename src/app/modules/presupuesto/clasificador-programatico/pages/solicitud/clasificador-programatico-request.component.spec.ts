@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+
+import { PermissionService } from '../../../../../core/auth/permission.service';
 
 import { NotificationsStateService } from '../../../../../core/realtime/notifications-state.service';
 import { EstadoNotificacionesDeMuestra } from '../../../../../features/ui-kit/ejemplos/datos-de-muestra';
@@ -558,3 +560,40 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
     expect(pagina.filasTabla().map((f) => f.actividad)).toEqual(['5004339', '5002719', '5005219']);
   });
 });
+
+describe('ClasificadorProgramaticoRequestComponent · observaciones del Revisor', () => {
+  it('observar un registro lo guarda y bloquea Revisar y Rechazar hasta quitarlo', () => {
+    localStorage.removeItem(CLAVE_SOLICITUDES_CLASIFICADOR);
+    TestBed.configureTestingModule({
+      imports: [ClasificadorProgramaticoRequestComponent],
+      providers: [
+        provideRouter([]),
+        { provide: NotificationsStateService, useClass: EstadoNotificacionesDeMuestra },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ id: 'clf-ejemplo-0006' }) } } },
+      ],
+    });
+    TestBed.inject(PermissionService).setRole('reviewer');
+    const fixture = TestBed.createComponent(ClasificadorProgramaticoRequestComponent);
+    const pagina = fixture.componentInstance;
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(pagina.puedeRevisar()).toBeTrue();
+    expect(el.querySelector('siaf-badge')?.textContent).toContain('Nuevo');
+    expect(el.querySelector('button[aria-label="Descargar"]')).not.toBeNull();
+
+    pagina.marcarFila('reg-1', true);
+    pagina.observarMarcados();
+    pagina.textoObservacion.set('La relación no es adecuada.');
+    pagina.guardarObservacion();
+    fixture.detectChanges();
+    expect(pagina.bloqueadaPorObservaciones()).toBeTrue();
+    expect(TestBed.inject(ClasificadorSolicitudesService).buscar('clf-ejemplo-0006')!.registros![0].observacion).toBe('La relación no es adecuada.');
+    expect(el.querySelector('button[aria-label="Ver observación"]')).not.toBeNull();
+
+    pagina.abrirObservacion('reg-1');
+    pagina.quitarObservacion();
+    expect(pagina.bloqueadaPorObservaciones()).toBeFalse();
+    localStorage.removeItem(CLAVE_SOLICITUDES_CLASIFICADOR);
+  });
+});
+

@@ -14,6 +14,8 @@
     [verifyDisabled]="verifyDisabled() || agregando()"
     verifyLabel="Verificar y enviar"
     [approveLabel]="etiquetaAccion()"
+    [approveDisabled]="bloqueadaPorObservaciones()"
+    [rejectDisabled]="bloqueadaPorObservaciones()"
     (approved)="modalAccion.set(true)"
     (observed)="modalObservar.set(true)"
     (rejected)="modalRechazar.set(true)"
@@ -302,7 +304,11 @@
             [checked]="todasMarcadas()"
             [indeterminate]="algunaMarcada()"
             [selectedCount]="filasMarcadas().length"
-            [showSelection]="!elaborado()"
+            [showSelection]="conSeleccion()"
+            [showExportAction]="puedeRevisar()"
+            [exportAlways]="true"
+            exportLabel="Descargar"
+            (exported)="descargarRegistros()"
             [showDeleteAction]="!elaborado()"
             deleteLabel="Borrar"
             [page]="paginaRegistros()"
@@ -313,19 +319,26 @@
             (delete)="borrarRegistrosMarcados()"
             (previous)="cambiarPaginaRegistros(-1)"
             (next)="cambiarPaginaRegistros(1)"
-          />
+          >
+            @if (puedeRevisar()) {
+              <siaf-button tableAction variant="text" size="md" icon="content_paste_search" [iconOnly]="true" ariaLabel="Observar" siafTooltip="Observar" (click)="observarMarcados()" />
+            }
+          </siaf-table-controls>
 
           <div class="overflow-x-auto">
             <table class="w-full border-collapse text-left text-sm">
               <thead>
                 <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-center">
-                  @if (!elaborado()) {
+                  @if (conSeleccion()) {
                     <th rowspan="2" class="w-12 border-b border-[var(--sys-color-divider-strong)] px-siaf-sm"></th>
                   }
                   <th colspan="7" class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>Estructura programática</th>
                   <th colspan="3" class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>Clasificador funcional</th>
                   <th colspan="3" class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>Vigencia en procesos</th>
                   <th colspan="2" class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>Vigencia</th>
+                  @if (hayObservaciones()) {
+                    <th rowspan="2" class="sticky right-0 w-12 border-b border-l border-[var(--sys-color-divider-strong)] bg-[var(--sys-color-bg-surfaces-surface-high)] px-siaf-xs"><span class="sr-only">Observación</span></th>
+                  }
                 </tr>
                 <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-left">
                   <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text max-w-[72px] truncate" siafTooltip>Categ. pres.</th>
@@ -348,12 +361,17 @@
               <tbody class="uppercase">
                 @for (fila of filasTablaPagina(); track fila.id) {
                   <tr class="cursor-pointer hover:bg-surface-muted" (click)="abrirDetalleRegistro(fila.id)">
-                    @if (!elaborado()) {
+                    @if (conSeleccion()) {
                       <td class="border-b border-[var(--sys-color-divider-default)] px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
                         <siaf-checkbox [checked]="filasMarcadas().includes(fila.id)" (checkedChange)="marcarFila(fila.id, $event)" />
                       </td>
                     }
-                    <td class="border-b border-[var(--sys-color-divider-default)] whitespace-nowrap px-siaf-xs py-siaf-xxs text-[var(--sys-color-text-neutral-medium)]">{{ fila.categoria }}</td>
+                    <td class="border-b border-[var(--sys-color-divider-default)] whitespace-nowrap px-siaf-xs py-siaf-xxs text-[var(--sys-color-text-neutral-medium)]">
+                      {{ fila.categoria }}
+                      @if (fila.nuevo) {
+                        <siaf-badge class="ml-siaf-xxs normal-case" color="primary" [label]="fila.nuevo" />
+                      }
+                    </td>
                     <td class="border-b border-[var(--sys-color-divider-default)] whitespace-nowrap px-siaf-xs py-siaf-xxs text-[var(--sys-color-text-neutral-medium)]">{{ fila.programa }}</td>
                     <td class="border-b border-[var(--sys-color-divider-default)] whitespace-nowrap px-siaf-xs py-siaf-xxs text-[var(--sys-color-text-neutral-medium)]">{{ fila.tipoProducto }}</td>
                     <td class="border-b border-[var(--sys-color-divider-default)] whitespace-nowrap px-siaf-xs py-siaf-xxs text-[var(--sys-color-text-neutral-medium)]">{{ fila.producto }}</td>
@@ -368,10 +386,17 @@
                     <td class="border-b border-[var(--sys-color-divider-default)] whitespace-nowrap px-siaf-xs py-siaf-xxs text-[var(--sys-color-text-neutral-medium)]">{{ fila.vigenciaEvaluacion }}</td>
                     <td class="border-b border-[var(--sys-color-divider-default)] whitespace-nowrap px-siaf-xs py-siaf-xxs text-[var(--sys-color-text-neutral-medium)]">{{ fila.estado }}</td>
                     <td class="border-b border-[var(--sys-color-divider-default)] whitespace-nowrap px-siaf-xs py-siaf-xxs text-[var(--sys-color-text-neutral-medium)]">{{ fila.fechaDesde }}</td>
+                    @if (hayObservaciones()) {
+                      <td class="sticky right-0 border-b border-l border-[var(--sys-color-divider-default)] bg-surface px-siaf-xs py-siaf-xxs text-center" (click)="$event.stopPropagation()">
+                        @if (fila.observacion) {
+                          <siaf-button variant="text" size="sm" icon="content_paste_search" [iconOnly]="true" ariaLabel="Ver observación" [siafTooltip]="fila.observacion" (click)="abrirObservacion(fila.id)" />
+                        }
+                      </td>
+                    }
                   </tr>
                 } @empty {
                   <tr>
-                    <td [attr.colspan]="elaborado() ? 15 : 16" class="px-siaf-md py-siaf-lg text-center text-text-muted">No se encontraron resultados.</td>
+                    <td [attr.colspan]="(conSeleccion() ? 16 : 15) + (hayObservaciones() ? 1 : 0)" class="px-siaf-md py-siaf-lg text-center text-text-muted">No se encontraron resultados.</td>
                   </tr>
                 }
               </tbody>
@@ -413,6 +438,28 @@
     (canceled)="modalAccion.set(false)"
     (closed)="modalAccion.set(false)"
   />
+
+  <siaf-side-nav
+    [open]="observando().length > 0"
+    [title]="puedeRevisar() ? 'Agregar observación' : 'Observación'"
+    [showFooter]="puedeRevisar()"
+    [confirmDisabled]="!textoObservacion().trim()"
+    (confirmed)="guardarObservacion()"
+    (canceled)="cerrarObservacion()"
+    (closed)="cerrarObservacion()"
+  >
+    @if (observando().length > 0) {
+      <div class="grid gap-siaf-md">
+        @if (puedeRevisar()) {
+          <p class="m-0 text-sm text-text">Se observará los registros incorrectos</p>
+        }
+        <text-area-control placeholder="Comentario de observación" [maxlength]="200" [disabled]="!puedeRevisar()" [value]="textoObservacion()" (valueChange)="textoObservacion.set($event)" />
+        @if (puedeRevisar() && observacionExistente()) {
+          <siaf-button class="justify-self-start" variant="text" size="sm" icon="delete" (click)="quitarObservacion()">Quitar observación</siaf-button>
+        }
+      </div>
+    }
+  </siaf-side-nav>
 
   <siaf-request-approval-modals
     [observeOpen]="modalObservar()"

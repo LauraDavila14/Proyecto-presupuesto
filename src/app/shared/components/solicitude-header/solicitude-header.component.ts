@@ -221,7 +221,7 @@ const SIN_ACCIONES: SolicitudeHeaderConfig = {
   showVerify: false
 };
 
-/** Revisor y Evaluador: su acción («Revisar», «Validar» vía `approveLabel`) y «Observar». */
+/** Revisor y Evaluador: su acción («Revisar», «Validar» vía `approveLabel`) y «Observar»; el Revisor, además, «Rechazar». */
 const INTERMEDIATE_HEADER_CONFIG: Partial<Record<SolicitudeHeaderState, SolicitudeHeaderConfig>> = {
   pending: { ...SIN_ACCIONES, showApprove: true, showObserve: true },
   processed: SIN_ACCIONES
@@ -230,10 +230,15 @@ const INTERMEDIATE_HEADER_CONFIG: Partial<Record<SolicitudeHeaderState, Solicitu
 APPROVER_HEADER_CONFIG.pending = { ...SIN_ACCIONES, showApprove: true, showObserve: true, showReject: true };
 APPROVER_HEADER_CONFIG.processed = SIN_ACCIONES;
 
+const REVIEWER_HEADER_CONFIG: Partial<Record<SolicitudeHeaderState, SolicitudeHeaderConfig>> = {
+  pending: { ...SIN_ACCIONES, showApprove: true, showObserve: true, showReject: true },
+  processed: SIN_ACCIONES
+};
+
 const HEADER_CONFIG_BY_ROLE: Partial<Record<SolicitudeHeaderRole, Partial<Record<SolicitudeHeaderState, SolicitudeHeaderConfig>>>> = {
   creator: CREATOR_HEADER_CONFIG,
   approver: APPROVER_HEADER_CONFIG,
-  reviewer: INTERMEDIATE_HEADER_CONFIG,
+  reviewer: REVIEWER_HEADER_CONFIG,
   evaluator: INTERMEDIATE_HEADER_CONFIG
 };
 
@@ -385,7 +390,7 @@ const MOBILE_PRIMARY_ACTION_CLASS =
       @if (!loading && !customActions && resolvedType === 'readonly' && showButtonGroup) {
         <div class="hidden w-full flex-wrap items-center justify-end gap-siaf-sm lg:flex lg:w-auto lg:shrink-0">
           @if (resolvedShowReject) {
-            <siaf-button variant="secondary" size="md" icon="content_paste_off" (click)="rejected.emit()">{{ rejectLabel }}</siaf-button>
+            <siaf-button variant="secondary" size="md" icon="content_paste_off" [disabled]="rejectDisabled" (click)="rejected.emit()">{{ rejectLabel }}</siaf-button>
           }
           @if (resolvedShowObserve) {
             <siaf-button variant="secondary" size="md" icon="assignment_late" (click)="observed.emit()">{{ observeLabel }}</siaf-button>
@@ -397,7 +402,7 @@ const MOBILE_PRIMARY_ACTION_CLASS =
             <siaf-button [variant]="resolvedEditVariant" size="md" icon="edit" (click)="edited.emit()">{{ editLabel }}</siaf-button>
           }
           @if (resolvedShowApprove) {
-            <siaf-button size="md" icon="inventory" (click)="approved.emit()">{{ approveLabel }}</siaf-button>
+            <siaf-button size="md" icon="inventory" [disabled]="approveDisabled" (click)="approved.emit()">{{ approveLabel }}</siaf-button>
           }
           @if (resolvedShowVerify) {
             <siaf-button size="md" icon="task_alt" [disabled]="verifyDisabled" (click)="verified.emit()">{{ verifyLabel }}</siaf-button>
@@ -460,6 +465,9 @@ export class SolicitudeHeaderComponent {
   @Input() cancelDisabled = false;
   @Input() saveDisabled = false;
   @Input() verifyDisabled = false;
+  /** Dejan «Aprobar» (o su etiqueta) y «Rechazar» deshabilitados, p. ej. mientras hay registros observados. */
+  @Input() approveDisabled = false;
+  @Input() rejectDisabled = false;
   @Input() showDelete = false;
   @Input() showEdit = false;
   @Input() showVerify = true;
@@ -565,11 +573,11 @@ export class SolicitudeHeaderComponent {
       return actions;
     }
 
-    add(this.resolvedShowReject, this.rejectLabel, 'content_paste_off', 'secondary', false, this.rejected);
+    add(this.resolvedShowReject, this.rejectLabel, 'content_paste_off', 'secondary', this.rejectDisabled, this.rejected);
     add(this.resolvedShowObserve, this.observeLabel, 'assignment_late', 'secondary', false, this.observed);
     add(this.resolvedShowDelete, this.deleteLabel, 'delete', 'secondary', this.resolvedDeleteDisabled, this.deleted);
     add(this.resolvedShowEdit, this.editLabel, 'edit', this.resolvedEditVariant, false, this.edited);
-    add(this.resolvedShowApprove, this.approveLabel, 'inventory', 'accent', false, this.approved);
+    add(this.resolvedShowApprove, this.approveLabel, 'inventory', 'accent', this.approveDisabled, this.approved);
     add(this.resolvedShowVerify, this.verifyLabel, 'task_alt', 'accent', this.verifyDisabled, this.verified);
     return actions;
   }

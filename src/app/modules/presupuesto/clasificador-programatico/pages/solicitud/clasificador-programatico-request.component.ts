@@ -32,6 +32,9 @@ import { TextAreaControlComponent } from '../../../../../shared/ui/text-area-con
 import { UploadedFileCardComponent, UploadedFileInfo } from '../../../../../shared/ui/uploaded-file-card/uploaded-file-card.component';
 import { UploadSideNavComponent } from '../../../../../shared/ui/upload-side-nav/upload-side-nav.component';
 import { TagComponent } from '../../../../../shared/ui/tag/tag.component';
+import { BadgeComponent } from '../../../../../shared/ui/badge/badge.component';
+import { SideNavComponent } from '../../../../../shared/ui/side-nav/side-nav.component';
+import { descargarRegistrosCsv } from '../../utils/registros-csv.util';
 import { SidePanelComponent } from '../../../../../shared/ui/side-panel/side-panel.component';
 import { SnackbarComponent, SnackbarVariant } from '../../../../../shared/ui/snackbar/snackbar.component';
 import { SummaryCardComponent, SummaryCardField } from '../../../../../shared/ui/summary-card/summary-card.component';
@@ -118,6 +121,8 @@ function formatearFechaApertura(fecha: Date): string {
   selector: 'siaf-clasificador-programatico-request',
   standalone: true,
   imports: [
+    BadgeComponent,
+    SideNavComponent,
     ActionTrackerComponent, AlertComponent,
     ButtonComponent,
     IconComponent,
@@ -269,12 +274,14 @@ export class ClasificadorProgramaticoRequestComponent {
       vigenciaEvaluacion: 'Si',
       estado: 'Si',
       fechaDesde: '-',
+      ...(r.nuevo && { nuevo: 'Nuevo' }),
+      ...(r.observacion && { observacion: r.observacion }),
     })),
   );
   private readonly filasTablaFiltradas = computed(() => {
     const texto = this.busquedaRegistros().trim().toLowerCase();
     if (!texto) return this.filasTabla();
-    return this.filasTabla().filter((f) => Object.values(f).some((v) => v.toLowerCase().includes(texto)));
+    return this.filasTabla().filter((f) => Object.values(f).some((v) => !!v?.toLowerCase().includes(texto)));
   });
   readonly totalRegistros = computed(() => this.filasTablaFiltradas().length);
   readonly totalPaginasRegistros = computed(() => Math.max(1, Math.ceil(this.totalRegistros() / this.filasRegistros())));
@@ -284,6 +291,67 @@ export class ClasificadorProgramaticoRequestComponent {
   });
   readonly todasMarcadas = computed(() => this.filasTablaPagina().length > 0 && this.filasTablaPagina().every((f) => this.filasMarcadas().includes(f.id)));
   readonly algunaMarcada = computed(() => this.filasMarcadas().length > 0 && !this.todasMarcadas());
+
+  // ── Observaciones del Revisor por registro ─────────────────────────
+  /** El Revisor tiene delante una solicitud de creación que le toca atender. */
+  readonly puedeRevisar = computed(() => this.esCreacion && this.rol() === 'reviewer' && this.pendienteDeMi());
+  readonly conSeleccion = computed(() => !this.elaborado() || this.puedeRevisar());
+  readonly hayObservaciones = computed(() => this.registros().some((r) => r.observacion));
+  readonly bloqueadaPorObservaciones = computed(() => this.puedeRevisar() && this.hayObservaciones());
+  /** Registros sobre los que está abierto el panel de observación; vacío si está cerrado. */
+  readonly observando = signal<string[]>([]);
+  readonly textoObservacion = signal('');
+  readonly observacionExistente = computed(() => this.registros().some((r) => this.observando().includes(r.id) && r.observacion));
+
+  observarMarcados(): void {
+    this.textoObservacion.set('');
+    this.observando.set(this.filasMarcadas());
+  }
+
+  /** Clic en el ícono de la fila: el Revisor edita; los demás solo leen. */
+  abrirObservacion(id: string): void {
+    this.textoObservacion.set(this.registros().find((r) => r.id === id)?.observacion ?? '');
+    this.observando.set([id]);
+  }
+
+  cerrarObservacion(): void {
+    this.observando.set([]);
+    this.textoObservacion.set('');
+  }
+
+  guardarObservacion(): void {
+    const texto = this.textoObservacion().trim();
+    if (texto) this.anotarObservacion(texto);
+  }
+
+  quitarObservacion(): void {
+    this.anotarObservacion(undefined);
+  }
+
+  private anotarObservacion(observacion: string | undefined): void {
+    if (!this.puedeRevisar()) return;
+    const ids = this.observando();
+    this.registros.update((registros) => registros.map((r) => (ids.includes(r.id) ? { ...r, observacion } : r)));
+    this.guardarRegistros();
+    this.filasMarcadas.set([]);
+    this.cerrarObservacion();
+  }
+
+  private guardarRegistros(): void {
+    const solicitud = this.solicitudes.buscar(this.solicitudId);
+    if (solicitud) this.solicitudes.guardar({ ...solicitud, registros: this.registros() });
+  }
+
+  /** CSV de los registros marcados o, sin marcas, de todos. */
+  descargarRegistros(): void {
+    const marcados = this.filasMarcadas();
+    const filas = this.filasTabla().filter((f) => marcados.length === 0 || marcados.includes(f.id));
+    descargarRegistrosCsv(
+      `clasificador-programatico-${this.numeroDocumento()}`,
+      ['Categ. pres.', 'Programa', 'Tipo Prod / Proy', 'Prod / Proy', 'Tipo Act / AI / Obr', 'Act / AI / Obr', 'Finalidad', 'Función', 'Div_F', 'Grp_F', 'Programación', 'Gestión', 'Evaluación', 'Estado', 'Fecha desde', 'Observación'],
+      filas.map((f) => [f.categoria, f.programa, f.tipoProducto, f.producto, f.tipoActividad, f.actividad, f.finalidad, f.funcion, f.division, f.grupo, f.vigenciaProgramacion, f.vigenciaGestion, f.vigenciaEvaluacion, f.estado, f.fechaDesde, f.observacion ?? '']),
+    );
+  }
 
   // Detalle de un registro (Figma «Detalle de registro de clasificador»): reemplaza la solicitud sin salir de la página,
   // así los registros agregados siguen en memoria al volver.
@@ -919,6 +987,7 @@ export class ClasificadorProgramaticoRequestComponent {
         id: `reg-${this.correlativo}`,
         procesos: this.procesosMarcados(),
         categoriaPresupuestaria: this.categoria(),
+        ...(this.registrandoCadena() && { nuevo: true }),
         estructura: { actividad: this.actividadRegistro()!, funcional: this.funcionalRegistro()! },
         ...((this.registrarFinalidad() || this.predeterminando()) && this.finalidadRegistro() && { finalidad: this.finalidadRegistro()! }),
       },
@@ -1038,6 +1107,9 @@ export class ClasificadorProgramaticoRequestComponent {
 
   onConfirmarVerificar(): void {
     this.modalVerificar.set(false);
+    // Verificar y enviar empieza una vuelta nueva: las observaciones anteriores ya no cuentan.
+    this.registros.update((registros) => registros.map(({ observacion: _anterior, ...r }) => r));
+    this.guardarRegistros();
     this.registrar('Verificado');
     this.mostrarAviso('creation-verified');
   }
@@ -1068,7 +1140,7 @@ export class ClasificadorProgramaticoRequestComponent {
   /** «Revisar», «Validar» o «Aprobar», según el rol. */
   onConfirmarAccion(): void {
     this.modalAccion.set(false);
-    if (!this.pendienteDeMi()) return;
+    if (!this.pendienteDeMi() || this.bloqueadaPorObservaciones()) return;
     const rol = this.rol();
     if (rol === 'reviewer') {
       this.registrar('Revisado');
@@ -1090,7 +1162,7 @@ export class ClasificadorProgramaticoRequestComponent {
   }
 
   onConfirmarRechazar(): void {
-    if (!this.pendienteDeMi() || this.rol() !== 'approver' || !this.comentario().trim()) return;
+    if (!this.pendienteDeMi() || (this.rol() !== 'approver' && this.rol() !== 'reviewer') || this.bloqueadaPorObservaciones() || !this.comentario().trim()) return;
     this.registrar('Rechazado', { comentario: this.comentario().trim(), motivo: this.motivoRechazo() });
     this.cerrarModalesDeRespuesta();
     this.mostrarAviso('creation-rejected');

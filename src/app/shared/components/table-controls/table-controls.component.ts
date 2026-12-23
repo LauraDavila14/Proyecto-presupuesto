@@ -86,7 +86,7 @@ import { PaginationComponent } from '../pagination/pagination.component';
         </button>
       }
 
-      @if (selectedCount > 0 && showExportAction) {
+      @if (showExportAction && (exportAlways || selectedCount > 0)) {
         <button
           class="inline-flex size-10 items-center justify-center rounded-siaf-md text-text-muted transition hover:bg-surface-muted"
           type="button"
@@ -127,6 +127,8 @@ export class TableControlsComponent {
   @Input() showEditAction = false;
   @Input() showDeleteAction = false;
   @Input() showExportAction = false;
+  /** Con `showExportAction`, muestra la descarga aunque no haya filas elegidas. */
+  @Input() exportAlways = false;
   @Input() showMenuAction = false;
   @Input() showSelection = true;
   @Input() editDisabled = false;

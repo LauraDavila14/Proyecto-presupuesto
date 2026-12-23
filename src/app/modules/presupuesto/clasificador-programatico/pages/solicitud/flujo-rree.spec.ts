@@ -72,7 +72,7 @@ describe('Clasificador programático · recorrido de Relaciones Exteriores', () 
     expect(revisor.pagina.headerState()).toBe('pending');
     expect(revisor.texto()).toContain('Revisar');
     expect(revisor.texto()).toContain('Observar');
-    expect(revisor.texto()).not.toContain('Rechazar');
+    expect(revisor.texto()).toContain('Rechazar');
     revisor.pagina.onConfirmarAccion();
     revisor.fixture.detectChanges();
     expect(estado()).toBe('Revisado');

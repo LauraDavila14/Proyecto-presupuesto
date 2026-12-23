@@ -146,6 +146,19 @@ const ejemploRree = (numero: string, estado: EstadoSolicitudClasificador, accion
   ],
 });
 
+/** Registro hecho con «Registrar cadena»: lo lleva la solicitud verificada que espera al Revisor. */
+const REGISTRO_NUEVO_DE_EJEMPLO: RegistroClasificador = {
+  id: 'reg-2',
+  procesos: ['P'],
+  categoriaPresupuestaria: 'APNOP',
+  nuevo: true,
+  estructura: {
+    actividad: { id: 'rc-act-ejemplo', codigo: '5003630', nombre: 'Gestión de la cooperación internacional', funcionalId: 'rc-fun-0' },
+    funcional: { id: 'rc-fun-0', funcion: '02 Relaciones exteriores', division: '002 Servicio diplomático', grupo: '0002 Servicio diplomático' },
+  },
+};
+const ID_EJEMPLO_POR_REVISAR = 'clf-ejemplo-0006';
+
 const APROBACION_COMPLETA = [
   VERIFICADA_POR_CREADOR,
   accion('reviewer', 'Revisado', 'Jorge Salas Vega', '10:15:00'),
@@ -183,7 +196,7 @@ export const SOLICITUDES_CLASIFICADOR_DE_EJEMPLO: SolicitudClasificador[] = [
   ejemplo('0002', ESTADO.VERIFICADO),
   ejemplo('0001', ESTADO.ELABORADO),
   ...EJEMPLOS_RREE,
-];
+].map(conRegistroNuevo);
 
 /**
  * Suma los ejemplos de Relaciones Exteriores a lo que el navegador ya tenía guardado, sin tocar esas solicitudes.
@@ -199,7 +212,14 @@ function conEjemplosRree(guardadas: SolicitudClasificador[]): SolicitudClasifica
     const mayor = Math.max(...lista.map((s) => Number(s.numero) || 0));
     lista.push(usado ? { ...nueva, numero: String(mayor + 1).padStart(4, '0') } : nueva);
   }
-  return lista;
+  return lista.map(conRegistroNuevo);
+}
+
+/** Suma el registro «Nuevo» a la solicitud de ejemplo que sigue esperando al Revisor. */
+function conRegistroNuevo(s: SolicitudClasificador): SolicitudClasificador {
+  const registros = s.registros ?? [];
+  if (s.id !== ID_EJEMPLO_POR_REVISAR || s.estado !== ESTADO.VERIFICADO || registros.some((r) => r.nuevo)) return s;
+  return { ...s, registros: [...registros, { ...REGISTRO_NUEVO_DE_EJEMPLO, id: `reg-${registros.length + 1}` }] };
 }
 
 /** Lo guardado antes como «Evaluado» ahora es «Validado». */

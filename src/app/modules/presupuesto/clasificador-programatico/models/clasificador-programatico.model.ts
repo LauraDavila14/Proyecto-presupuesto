@@ -251,6 +251,10 @@ export interface RegistroClasificador {
   tipoCadena?: 'producto' | 'actividad' | 'inversion';
   /** Con «Registrar cadena» (APNOP) y «¿Seleccionar finalidad?» encendido: la finalidad elegida. */
   finalidad?: ItemEstructura;
+  /** Creado con «Registrar cadena» (APNOP): la grilla lo marca como «Nuevo». */
+  nuevo?: boolean;
+  /** Observación del Revisor sobre este registro. */
+  observacion?: string;
   /** Solo con una actividad Maestro (APNOP): «Sustento del registro». */
   sustento?: { comentario: string; archivo: string };
 }

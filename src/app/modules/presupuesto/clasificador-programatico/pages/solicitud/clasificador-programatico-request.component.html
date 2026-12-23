@@ -460,7 +460,7 @@
         <span class="shrink-0 text-xs font-bold uppercase tracking-wide text-text">Filtros por</span>
         <div class="flex min-w-0 flex-1 flex-wrap items-center gap-siaf-sm">
           @for (chip of chipsFiltrosItems(); track chip.clave) {
-            <siaf-tag variant="input" [removable]="actividadApnop()" [removeLabel]="'Quitar filtro ' + chip.texto" (removed)="quitarFiltro(chip.clave)">{{ chip.texto }}</siaf-tag>
+            <siaf-tag variant="input" [removable]="actividadApnop()" [removeLabel]="'Quitar filtro ' + chip.texto" (removed)="quitarFiltro(chip.clave)">{{ conPunto(chip.texto) }}</siaf-tag>
           }
         </div>
         @if (puedeBorrarFiltros()) {
@@ -485,23 +485,23 @@
     }
 
     <div class="mt-siaf-md overflow-x-auto">
-      <table class="w-full border-collapse text-left text-sm">
+      <table class="w-full border-collapse text-left text-sm" [class.min-w-[960px]]="columnasBusqueda().length > 3">
         <thead>
           <tr class="h-10 bg-[var(--sys-color-bg-surfaces-surface-high)] text-xs font-bold uppercase text-text">
             <th class="w-12 rounded-l-siaf-sm px-siaf-sm"></th>
             @for (col of columnasBusqueda(); track col.key; let ultima = $last) {
-              <th class="px-siaf-md py-siaf-sm" [class.rounded-r-siaf-sm]="ultima" [class]="col.widthClass ?? ''">{{ col.label }}</th>
+              <th class="truncate px-siaf-xs py-siaf-xs" siafTooltip [class.rounded-r-siaf-sm]="ultima" [class]="col.widthClass ?? ''">{{ col.label }}</th>
             }
           </tr>
         </thead>
         <tbody class="uppercase">
           @for (fila of filasBusqueda(); track fila.id) {
             <tr
-              class="h-12 cursor-pointer border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)] hover:bg-surface-muted"
+              class="cursor-pointer border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)] hover:bg-surface-muted"
               [class.bg-[var(--sys-color-bg-states-light-selected)]]="tempSeleccionId() === fila.id"
               (click)="seleccionarFila(fila.id)"
             >
-              <td class="px-siaf-sm" (click)="$event.stopPropagation()">
+              <td class="px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
                 <input
                   class="size-4 accent-brand-primary"
                   type="radio"
@@ -512,7 +512,9 @@
                 />
               </td>
               @for (col of columnasBusqueda(); track col.key) {
-                <td class="px-siaf-md py-siaf-sm">{{ fila[col.key] }}</td>
+                <td class="px-siaf-xs py-siaf-xxs" [class.whitespace-nowrap]="col.key === 'codigo'" [class.w-full]="col.key === 'nombre'" [class.max-w-0]="col.key === 'nombre'">
+                  <span class="block truncate" [class.max-w-[240px]]="col.key !== 'nombre'" siafTooltip>{{ conPunto(fila[col.key]) }}</span>
+                </td>
               }
             </tr>
           } @empty {

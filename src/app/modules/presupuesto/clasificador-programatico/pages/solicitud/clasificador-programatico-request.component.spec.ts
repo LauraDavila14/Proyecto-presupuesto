@@ -128,7 +128,7 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
       elegir('actividad', 'rc-act-1');
       expect(pagina.puedeAceptar()).toBe(false);
       elegir('funcional', 'rc-fun-0');
-      expect(html().textContent).toContain('02 RELACIONES EXTERIORES');
+      expect(html().textContent).toContain('02. RELACIONES EXTERIORES');
       expect(pagina.puedeAceptar()).toBe(true);
 
       pagina.cambiarSeleccionarFinalidad(true);
@@ -176,7 +176,7 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
     it('con datos: el funcional se asigna con la actividad, Aceptar agrega el registro y la ✕ de la actividad quita el funcional', () => {
       elegir('actividad', 'pd-act-1');
       expect(html().textContent).toContain('5000643');
-      expect(html().textContent).toContain('02 RELACIONES EXTERIORES');
+      expect(html().textContent).toContain('02. RELACIONES EXTERIORES');
       expect(boton('Seleccionar actividad predeterminada').disabled).toBe(true);
       expect(pagina.puedeAceptar()).toBe(false);
       elegir('finalidad', 'pd-fin-1');

@@ -7,6 +7,8 @@ import { SidePanelComponent } from '../../../../../../shared/ui/side-panel/side-
 import { TagComponent } from '../../../../../../shared/ui/tag/tag.component';
 import { TextFieldComponent } from '../../../../../../shared/ui/text-field/text-field.component';
 import { ItemEstructura } from '../../../models/clasificador-programatico.model';
+import { conPuntoTrasCodigo } from '../../../models/clasificador-programatico.model';
+import { TooltipDirective } from '../../../../../../shared/ui/tooltip/tooltip.directive';
 
 /** Una columna de la tabla: la propiedad de la fila que muestra y su encabezado. */
 export interface ColumnaSeleccion {
@@ -27,7 +29,7 @@ export interface ColumnaSeleccion {
 @Component({
   selector: 'siaf-seleccion-simple-panel',
   standalone: true,
-  imports: [ButtonComponent, FormTableSearchComponent, PaginationComponent, SidePanelComponent, TagComponent, TextFieldComponent],
+  imports: [ButtonComponent, FormTableSearchComponent, PaginationComponent, SidePanelComponent, TagComponent, TextFieldComponent, TooltipDirective],
   template: `
     <siaf-side-panel
       [open]="open"
@@ -58,7 +60,7 @@ export interface ColumnaSeleccion {
             <span class="shrink-0 text-xs font-bold uppercase tracking-wide text-text">Filtros por</span>
             <div class="flex min-w-0 flex-1 flex-wrap items-center gap-siaf-sm">
               @for (chip of chips(); track chip) {
-                <siaf-tag variant="input">{{ chip }}</siaf-tag>
+                <siaf-tag variant="input">{{ conPunto(chip) }}</siaf-tag>
               }
             </div>
             <siaf-button variant="outline" size="sm" icon="delete" (click)="borrarFiltros()">Borrar filtros</siaf-button>
@@ -71,18 +73,18 @@ export interface ColumnaSeleccion {
               <tr class="h-10 bg-[var(--sys-color-bg-surfaces-surface-high)] text-xs font-bold uppercase text-text">
                 <th class="w-12 rounded-l-siaf-sm px-siaf-sm"></th>
                 @for (col of columnasSig(); track col.key; let ultima = $last) {
-                  <th class="px-siaf-md py-siaf-sm" [class.rounded-r-siaf-sm]="ultima">{{ col.label }}</th>
+                  <th class="truncate px-siaf-xs py-siaf-xs" siafTooltip [class.rounded-r-siaf-sm]="ultima">{{ col.label }}</th>
                 }
               </tr>
             </thead>
             <tbody class="uppercase">
               @for (fila of filasPagina(); track fila.id) {
                 <tr
-                  class="h-12 cursor-pointer border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)] hover:bg-surface-muted"
+                  class="cursor-pointer border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)] hover:bg-surface-muted"
                   [class.bg-[var(--sys-color-bg-states-light-selected)]]="elegidaId() === fila.id"
                   (click)="elegir(fila.id)"
                 >
-                  <td class="px-siaf-sm" (click)="$event.stopPropagation()">
+                  <td class="px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
                     <input
                       class="size-4 accent-brand-primary"
                       type="radio"
@@ -93,7 +95,15 @@ export interface ColumnaSeleccion {
                     />
                   </td>
                   @for (col of columnasSig(); track col.key) {
-                    <td class="px-siaf-md py-siaf-sm">{{ fila[col.key] }}</td>
+                    <td
+                      class="px-siaf-xs py-siaf-xxs"
+                      [class.whitespace-nowrap]="col.key === 'codigo'"
+                      [class.w-full]="col.key === 'nombre'"
+                      [class.w-1/3]="!tieneNombre() && col.key !== 'codigo'"
+                      [class.max-w-0]="col.key === 'nombre' || (!tieneNombre() && col.key !== 'codigo')"
+                    >
+                      <span class="block truncate" [class.max-w-[240px]]="tieneNombre() && col.key !== 'nombre'" siafTooltip>{{ conPunto(fila[col.key]) }}</span>
+                    </td>
                   }
                 </tr>
               } @empty {
@@ -176,6 +186,10 @@ export class SeleccionSimplePanelComponent {
   @Output() closed = new EventEmitter<void>();
   @Output() confirmed = new EventEmitter<ItemEstructura>();
 
+  readonly conPunto = (valor: string | undefined) => conPuntoTrasCodigo(valor ?? '');
+  /** Con columna «Nombre», es la que toma el ancho libre; sin ella, las columnas se lo reparten. */
+  readonly tieneNombre = computed(() => this.columnasSig().some((c) => c.key === 'nombre'));
+
   readonly busqueda = signal('');
   readonly pagina = signal(1);
   readonly filasPorPagina = signal(25);
@@ -199,7 +213,7 @@ export class SeleccionSimplePanelComponent {
     Object.fromEntries(
       this.filtrosDisponibles().map((campo) => {
         const valores = [...new Set(this.filasSig().map((f) => f[campo.key]))].sort((a, b) => a.localeCompare(b));
-        return [campo.key, valores.map((v) => ({ value: v, label: v }))];
+        return [campo.key, valores.map((v) => ({ value: v, label: conPuntoTrasCodigo(v) }))];
       }),
     ),
   );
@@ -211,7 +225,7 @@ export class SeleccionSimplePanelComponent {
     return this.filasSig().filter(
       (fila) =>
         Object.entries(aplicados).every(([clave, valor]) => !valor || fila[clave] === valor) &&
-        (!buscado || claves.some((clave) => fila[clave]?.toLowerCase().includes(buscado))),
+        (!buscado || claves.some((clave) => [fila[clave], conPuntoTrasCodigo(fila[clave] ?? '')].some((v) => v?.toLowerCase().includes(buscado)))),
     );
   });
   readonly totalFilas = computed(() => this.filtradas().length);

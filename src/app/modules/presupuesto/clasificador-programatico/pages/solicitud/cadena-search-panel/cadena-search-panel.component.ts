@@ -226,16 +226,16 @@ interface FiltrosCadena {
               <thead>
                 <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-center">
                   <th rowspan="2" class="w-12 border-b border-[var(--sys-color-divider-strong)] px-siaf-sm"></th>
-                  <th [attr.colspan]="columnas().length" class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text" siafTooltip>Estructura programática</th>
-                  <th colspan="3" class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text" siafTooltip>Clasificador funcional</th>
+                  <th [attr.colspan]="columnas().length" class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>Estructura programática</th>
+                  <th colspan="3" class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>Clasificador funcional</th>
                 </tr>
                 <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-left">
                   @for (col of columnas(); track col.etiqueta) {
-                    <th class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text" siafTooltip>{{ col.etiqueta }}</th>
+                    <th class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>{{ col.etiqueta }}</th>
                   }
-                  <th class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text" siafTooltip>Función</th>
-                  <th class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text" siafTooltip>Div_F</th>
-                  <th class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text" siafTooltip>Grp_F</th>
+                  <th class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>Función</th>
+                  <th class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>Div_F</th>
+                  <th class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>Grp_F</th>
                 </tr>
               </thead>
               <tbody class="uppercase">
@@ -245,15 +245,15 @@ interface FiltrosCadena {
                     [class.bg-[var(--sys-color-bg-states-light-selected)]]="detalleId() === fila.id || marcadas().includes(fila.id)"
                     (click)="abrirDetalle(fila.id)"
                   >
-                    <td class="px-siaf-sm py-siaf-sm" (click)="$event.stopPropagation()">
+                    <td class="px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
                       <siaf-checkbox [checked]="marcadas().includes(fila.id)" (checkedChange)="marcar(fila.id, $event)" />
                     </td>
                     @for (col of columnas(); track col.etiqueta; let ultima = $last) {
-                      <td class="px-siaf-md py-siaf-sm" [class.w-full]="ultima" [class.max-w-0]="ultima" [class.whitespace-nowrap]="!ultima"><span class="block truncate" siafTooltip>{{ col.valor(fila) }}</span></td>
+                      <td class="px-siaf-xs py-siaf-xxs" [class.w-full]="ultima" [class.max-w-0]="ultima" [class.whitespace-nowrap]="!ultima"><span class="block truncate" siafTooltip>{{ col.valor(fila) }}</span></td>
                     }
-                    <td class="border-l border-[var(--sys-color-divider-default)] px-siaf-md py-siaf-sm">{{ fila.funcion.codigo }}</td>
-                    <td class="px-siaf-md py-siaf-sm">{{ fila.division.codigo }}</td>
-                    <td class="px-siaf-md py-siaf-sm">{{ fila.grupo.codigo }}</td>
+                    <td class="border-l border-[var(--sys-color-divider-default)] px-siaf-xs py-siaf-xxs">{{ fila.funcion.codigo }}</td>
+                    <td class="px-siaf-xs py-siaf-xxs">{{ fila.division.codigo }}</td>
+                    <td class="px-siaf-xs py-siaf-xxs">{{ fila.grupo.codigo }}</td>
                   </tr>
                 } @empty {
                   <tr>

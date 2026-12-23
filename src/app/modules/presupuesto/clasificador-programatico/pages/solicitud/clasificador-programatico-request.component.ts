@@ -62,6 +62,7 @@ import {
   PROCESOS_CLASIFICADOR,
   RegistroClasificador,
   codigoFuncional,
+  conPuntoTrasCodigo,
   tipoDeActividad,
   tipoDeProducto,
 } from '../../models/clasificador-programatico.model';
@@ -570,7 +571,7 @@ export class ClasificadorProgramaticoRequestComponent {
     );
     if (!texto) return filtrado;
     const claves = this.columnasBusqueda().map((c) => c.key);
-    return filtrado.filter((i) => claves.some((clave) => this.textoDeColumna(i, clave).toLowerCase().includes(texto)));
+    return filtrado.filter((i) => claves.some((clave) => [this.textoDeColumna(i, clave), this.conPunto(this.textoDeColumna(i, clave))].some((v) => v.toLowerCase().includes(texto))));
   });
   readonly totalFilas = computed(() => this.filasFiltradas().length);
   readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.totalFilas() / this.filasPorPagina())));
@@ -695,9 +696,12 @@ export class ClasificadorProgramaticoRequestComponent {
     return indice > 0 && !this.seleccion()[campos[indice - 1].campo];
   }
 
+  /** Código y nombre concatenados, como se muestran: «02. Relaciones exteriores». */
+  readonly conPunto = (valor: string | undefined) => conPuntoTrasCodigo(valor ?? '');
+
   /** Campos de la card del clasificador funcional asignado. */
   camposCardFuncional(item: ItemEstructura): SummaryCardField[] {
-    return COLUMNAS_FUNCIONAL.map((c) => ({ label: c.label, value: item[c.key].toUpperCase() }));
+    return COLUMNAS_FUNCIONAL.map((c) => ({ label: c.label, value: conPuntoTrasCodigo(item[c.key]).toUpperCase() }));
   }
 
   abrirPanel(): void {
@@ -755,7 +759,7 @@ export class ClasificadorProgramaticoRequestComponent {
   /** Campos de la `siaf-summary-card` de un campo elegido: una etiqueta/valor por cada columna de su búsqueda. */
   camposCard(campo: CampoEstructura, item: ItemEstructura): SummaryCardField[] {
     const columnas = CAMPOS_ESTRUCTURA.find((c) => c.campo === campo)!.columnas;
-    return columnas.map((c) => ({ label: c.label, value: item[c.key].toUpperCase(), widthClass: c.anchoCard }));
+    return columnas.map((c) => ({ label: c.label, value: conPuntoTrasCodigo(item[c.key]).toUpperCase(), widthClass: c.anchoCard }));
   }
 
   /** Quita la selección de un campo (✕ de la card): reactiva su lupa y le devuelve el foco. */
@@ -836,7 +840,7 @@ export class ClasificadorProgramaticoRequestComponent {
     const tipo = this.filtrosBorrador().tipo;
     const catalogo = this.catalogoBusqueda();
     const valores = catalogo.filter((i) => !tipo || i['tipo'] === tipo).map(valor).filter(Boolean);
-    return [...new Set(valores)].map((v) => ({ label: v, value: v }));
+    return [...new Set(valores)].map((v) => ({ label: conPuntoTrasCodigo(v), value: v }));
   }
 
   cerrarBusqueda(): void {

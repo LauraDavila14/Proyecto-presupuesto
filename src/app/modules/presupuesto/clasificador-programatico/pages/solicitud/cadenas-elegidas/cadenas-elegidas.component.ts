@@ -44,14 +44,16 @@ import { tipoDeActividad, tipoDeProducto } from '../../../models/clasificador-pr
           <thead>
             <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-center">
               <th rowspan="2" class="w-12 border-b border-[var(--sys-color-divider-strong)] px-siaf-sm"></th>
-              <th [attr.colspan]="conPrograma() ? 5 : 4" class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Estructura programática</th>
+              <th [attr.colspan]="conPrograma() ? 5 : 3" class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Estructura programática</th>
               <th colspan="3" class="border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Clasificador funcional</th>
             </tr>
             <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-left">
               @if (conPrograma()) {
                 <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Programa</th>
               }
-              <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Tipo Prod / Proy</th>
+              @if (conPrograma()) {
+                <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Tipo Prod / Proy</th>
+              }
               <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">{{ conPrograma() ? 'Prod / Proy' : 'Proyecto' }}</th>
               <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Tipo Act / AI / Obr</th>
               <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Act / AI / Obr</th>
@@ -69,7 +71,9 @@ import { tipoDeActividad, tipoDeProducto } from '../../../models/clasificador-pr
                 @if (conPrograma()) {
                   <td class="px-siaf-xs py-siaf-xxs">{{ fila.programa?.codigo ?? '-' }}</td>
                 }
-                <td class="whitespace-nowrap px-siaf-xs py-siaf-xxs">{{ tipoProducto(fila) }}</td>
+                @if (conPrograma()) {
+                  <td class="whitespace-nowrap px-siaf-xs py-siaf-xxs">{{ tipoProducto(fila) }}</td>
+                }
                 <td class="px-siaf-xs py-siaf-xxs">{{ fila.producto?.codigo ?? '-' }}</td>
                 <td class="whitespace-nowrap px-siaf-xs py-siaf-xxs">{{ tipoActividad(fila) }}</td>
                 <td class="w-full min-w-[320px] px-siaf-xs py-siaf-xxs">{{ codigoNombre(fila.actividad) }}</td>
@@ -79,7 +83,7 @@ import { tipoDeActividad, tipoDeProducto } from '../../../models/clasificador-pr
               </tr>
             } @empty {
               <tr>
-                <td [attr.colspan]="conPrograma() ? 9 : 8" class="px-siaf-md py-siaf-lg text-center text-text-muted">No se encontraron resultados.</td>
+                <td [attr.colspan]="conPrograma() ? 9 : 7" class="px-siaf-md py-siaf-lg text-center text-text-muted">No se encontraron resultados.</td>
               </tr>
             }
           </tbody>

@@ -43,11 +43,11 @@ describe('CadenasElegidasComponent', () => {
       Array.from(tr.querySelectorAll('td')).slice(1).map((td) => td.textContent!.trim()),
     );
     expect(filas).toEqual([
-      ['-', '-', 'ACTIVIDAD', '5000001 Planeamiento y presupuesto', '02', '006', '0005'],
-      ['-', '-', 'ACTIVIDAD', '5000002 Conducción y orientación superior', '02', '006', '0007'],
-      ['-', '-', 'ACTIVIDAD', '5000003 Gestión administrativa', '02', '006', '0008'],
-      ['PROYECTO', '2355382', 'ACCIÓN INVERSIÓN', '0000420 Adquisición de inmueble para el servicio de habitabilidad institucional', '03', '006', '0010'],
-      ['PROYECTO', '2355382', 'OBRA', '0000424 Adecuación de edificio público - Etapa 1 para el servicio de habitabilidad institucional', '03', '006', '0010'],
+      ['-', 'ACTIVIDAD', '5000001 Planeamiento y presupuesto', '02', '006', '0005'],
+      ['-', 'ACTIVIDAD', '5000002 Conducción y orientación superior', '02', '006', '0007'],
+      ['-', 'ACTIVIDAD', '5000003 Gestión administrativa', '02', '006', '0008'],
+      ['2355382', 'ACCIÓN INVERSIÓN', '0000420 Adquisición de inmueble para el servicio de habitabilidad institucional', '03', '006', '0010'],
+      ['2355382', 'OBRA', '0000424 Adecuación de edificio público - Etapa 1 para el servicio de habitabilidad institucional', '03', '006', '0010'],
     ]);
   });
 
@@ -55,12 +55,12 @@ describe('CadenasElegidasComponent', () => {
     fixture.componentRef.setInput('cadenas', [CADENAS_APNOP[0], CADENAS_APNOP_INVERSION[0], CADENAS_APNOP_INVERSION[1]]);
     fixture.detectChanges();
     const filas = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')).map((tr) =>
-      Array.from(tr.querySelectorAll('td')).slice(1, 5).map((td) => td.textContent!.trim()),
+      Array.from(tr.querySelectorAll('td')).slice(1, 4).map((td) => td.textContent!.trim()),
     );
     expect(filas).toEqual([
-      ['-', '-', 'ACTIVIDAD', '5000643 Desarrollo de acciones de política exterior'],
-      ['PROYECTO', '2355896', 'ACCIÓN INVERSIÓN', '0000158 Saneamiento físico legal del terreno para el servicio de control fronterizo'],
-      ['PROYECTO', '2355896', 'ACCIÓN INVERSIÓN', '0001427 Adquisición de terreno para el servicio de control fronterizo'],
+      ['-', 'ACTIVIDAD', '5000643 Desarrollo de acciones de política exterior'],
+      ['2355896', 'ACCIÓN INVERSIÓN', '0000158 Saneamiento físico legal del terreno para el servicio de control fronterizo'],
+      ['2355896', 'ACCIÓN INVERSIÓN', '0001427 Adquisición de terreno para el servicio de control fronterizo'],
     ]);
   });
 

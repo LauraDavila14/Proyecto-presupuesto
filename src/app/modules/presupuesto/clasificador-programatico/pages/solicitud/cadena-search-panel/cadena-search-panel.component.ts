@@ -15,7 +15,6 @@ import {
   TipoCadena,
   codigoNombre,
 } from '../../../models/cadenas-programaticas.mock';
-import { tipoDeActividad, tipoDeProducto } from '../../../models/clasificador-programatico.model';
 
 /** Un desplegable del panel de filtros: su etiqueta y el valor de la cadena que filtra. */
 interface CampoFiltro {
@@ -51,9 +50,6 @@ const CAMPOS_FUNCIONALES: CampoFiltro[] = [
   { clave: 'grupo', etiqueta: 'Grupo funcional', valor: (c) => texto(c.grupo) },
 ];
 
-const TIPO_PRODUCTO: ColumnaEstructura = { etiqueta: 'Tipo Prod / Proy', valor: (c) => tipoDeProducto(!!c.producto, c.tipo === 'inversion') };
-const TIPO_ACTIVIDAD: ColumnaEstructura = { etiqueta: 'Tipo Act / AI / Obr', valor: (c) => tipoDeActividad(c.tipo === 'inversion', c.actividad.nombre) };
-
 const CATEGORIA: ColumnaEstructura = { etiqueta: 'Categ. pres.', valor: (c) => c.categoria };
 
 const categoriaDetalle = (c: CadenaProgramatica): CampoDetalle => ({
@@ -76,8 +72,8 @@ const CONFIG: Record<string, ConfigCadena> = {
     columnas: [
       CATEGORIA,
       { etiqueta: 'Programa', valor: (c) => codigo(c.programa) },
-      TIPO_PRODUCTO, { etiqueta: 'Producto', valor: (c) => codigo(c.producto) },
-      TIPO_ACTIVIDAD, { etiqueta: 'Actividad', valor: (c) => texto(c.actividad) },
+      { etiqueta: 'Producto', valor: (c) => codigo(c.producto) },
+      { etiqueta: 'Actividad', valor: (c) => texto(c.actividad) },
     ],
     filtros: [
       { clave: 'programa', etiqueta: 'Programa', valor: (c) => texto(c.programa) },
@@ -97,8 +93,8 @@ const CONFIG: Record<string, ConfigCadena> = {
     columnas: [
       CATEGORIA,
       { etiqueta: 'Programa', valor: (c) => codigo(c.programa) },
-      TIPO_PRODUCTO, { etiqueta: 'Proyecto', valor: (c) => codigo(c.producto) },
-      TIPO_ACTIVIDAD, { etiqueta: 'Acción inversión / Obra', valor: (c) => texto(c.actividad) },
+      { etiqueta: 'Proyecto', valor: (c) => codigo(c.producto) },
+      { etiqueta: 'Acción inversión / Obra', valor: (c) => texto(c.actividad) },
     ],
     filtros: [
       { clave: 'programa', etiqueta: 'Programa', valor: (c) => texto(c.programa) },
@@ -115,7 +111,7 @@ const CONFIG: Record<string, ConfigCadena> = {
     ],
   },
   'AC:actividad': {
-    columnas: [CATEGORIA, TIPO_ACTIVIDAD, { etiqueta: 'Actividad', valor: (c) => texto(c.actividad) }],
+    columnas: [CATEGORIA, { etiqueta: 'Actividad', valor: (c) => texto(c.actividad) }],
     filtros: [
       { clave: 'actividad', etiqueta: 'Actividad', valor: (c) => texto(c.actividad) },
       ...CAMPOS_FUNCIONALES,
@@ -123,7 +119,7 @@ const CONFIG: Record<string, ConfigCadena> = {
     detalle: (c) => [categoriaDetalle(c), { etiqueta: 'Actividad', valor: texto(c.actividad) }, ...funcionalDetalle(c)],
   },
   'AC:inversion': {
-    columnas: [CATEGORIA, TIPO_PRODUCTO, { etiqueta: 'Proyecto', valor: (c) => codigo(c.producto) }, TIPO_ACTIVIDAD, { etiqueta: 'Acción inversión / Obra', valor: (c) => texto(c.actividad) }],
+    columnas: [CATEGORIA, { etiqueta: 'Proyecto', valor: (c) => codigo(c.producto) }, { etiqueta: 'Acción inversión / Obra', valor: (c) => texto(c.actividad) }],
     filtros: [
       { clave: 'producto', etiqueta: 'Proyecto', valor: (c) => texto(c.producto) },
       { clave: 'actividad', etiqueta: 'Acción inversión / Obra', valor: (c) => texto(c.actividad) },
@@ -228,16 +224,16 @@ interface FiltrosCadena {
               <thead>
                 <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-center">
                   <th rowspan="2" class="w-12 border-b border-[var(--sys-color-divider-strong)] px-siaf-sm"></th>
-                  <th [attr.colspan]="columnas().length" class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Estructura programática</th>
-                  <th colspan="3" class="border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Clasificador funcional</th>
+                  <th [attr.colspan]="columnas().length" class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Estructura programática</th>
+                  <th colspan="3" class="border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Clasificador funcional</th>
                 </tr>
                 <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-left">
                   @for (col of columnas(); track col.etiqueta) {
-                    <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">{{ col.etiqueta }}</th>
+                    <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">{{ col.etiqueta }}</th>
                   }
-                  <th class="border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Función</th>
-                  <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Div_F</th>
-                  <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Grp_F</th>
+                  <th class="border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Función</th>
+                  <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Div_F</th>
+                  <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Grp_F</th>
                 </tr>
               </thead>
               <tbody class="uppercase">
@@ -247,15 +243,15 @@ interface FiltrosCadena {
                     [class.bg-[var(--sys-color-bg-states-light-selected)]]="detalleId() === fila.id || marcadas().includes(fila.id)"
                     (click)="abrirDetalle(fila.id)"
                   >
-                    <td class="px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
+                    <td class="px-siaf-sm py-siaf-sm" (click)="$event.stopPropagation()">
                       <siaf-checkbox [checked]="marcadas().includes(fila.id)" (checkedChange)="marcar(fila.id, $event)" />
                     </td>
                     @for (col of columnas(); track col.etiqueta; let ultima = $last) {
-                      <td class="px-siaf-xs py-siaf-xxs" [class.min-w-[320px]]="ultima" [class.w-full]="ultima" [class.whitespace-nowrap]="!ultima">{{ col.valor(fila) }}</td>
+                      <td class="px-siaf-md py-siaf-sm" [class.min-w-[320px]]="ultima">{{ col.valor(fila) }}</td>
                     }
-                    <td class="border-l border-[var(--sys-color-divider-default)] px-siaf-xs py-siaf-xxs">{{ fila.funcion.codigo }}</td>
-                    <td class="px-siaf-xs py-siaf-xxs">{{ fila.division.codigo }}</td>
-                    <td class="px-siaf-xs py-siaf-xxs">{{ fila.grupo.codigo }}</td>
+                    <td class="border-l border-[var(--sys-color-divider-default)] px-siaf-md py-siaf-sm">{{ fila.funcion.codigo }}</td>
+                    <td class="px-siaf-md py-siaf-sm">{{ fila.division.codigo }}</td>
+                    <td class="px-siaf-md py-siaf-sm">{{ fila.grupo.codigo }}</td>
                   </tr>
                 } @empty {
                   <tr>

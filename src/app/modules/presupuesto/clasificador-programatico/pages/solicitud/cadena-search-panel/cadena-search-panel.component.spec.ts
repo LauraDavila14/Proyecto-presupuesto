@@ -69,7 +69,7 @@ describe('CadenaSearchPanelComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="group"][aria-label="Tipo de cadena"]')).not.toBeNull();
     expect(html).toContain('Detalle de cadena de producto predeterminado');
     expect(panel.opcionesTipo().map((o) => o.label)).toEqual(['Producto predeterminado', 'Proyecto']);
-    expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Programa', 'Tipo Prod / Proy', 'Producto', 'Tipo Act / AI / Obr', 'Actividad']);
+    expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Programa', 'Producto', 'Actividad']);
 
     panel.buscar('gestión');
     panel.cambiarTipo('inversion');
@@ -80,14 +80,12 @@ describe('CadenaSearchPanelComponent', () => {
 
   it('con Proyecto las columnas son «Proyecto» y «Acción inversión / Obra», con las primeras filas del diseño', () => {
     panel.cambiarTipo('inversion');
-    expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Programa', 'Tipo Prod / Proy', 'Proyecto', 'Tipo Act / AI / Obr', 'Acción inversión / Obra']);
+    expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Programa', 'Proyecto', 'Acción inversión / Obra']);
     const [fila] = panel.filasPagina();
     expect(panel.columnas().map((c) => c.valor(fila))).toEqual([
       'PP',
       '0133',
-      'PROYECTO',
       '2732524',
-      'ACCIÓN INVERSIÓN',
       '0000420 Adquisición de inmueble para el servicio de acción consular y representación diplomática',
     ]);
   });
@@ -209,8 +207,8 @@ describe('CadenaSearchPanelComponent', () => {
     it('ofrece solo las cadenas de actividad de AC, sin la columna Programa', () => {
       expect(panel.totalFilas()).toBe(CADENAS_AC.length);
       expect(panel.filasPagina().every((c) => c.categoria === 'AC' && c.tipo === 'actividad')).toBe(true);
-      expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Tipo Act / AI / Obr', 'Actividad']);
-      expect(panel.columnas()[2].valor(panel.filasPagina()[0])).toBe('5000001 Planeamiento y presupuesto');
+      expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Actividad']);
+      expect(panel.columnas()[1].valor(panel.filasPagina()[0])).toBe('5000001 Planeamiento y presupuesto');
     });
 
     it('el detalle de una actividad no lleva Programa ni Producto', () => {
@@ -234,12 +232,10 @@ describe('CadenaSearchPanelComponent', () => {
       panel.cambiarTipo('inversion');
       expect(panel.totalFilas()).toBe(CADENAS_AC_INVERSION.length);
       expect(panel.detalleTipo()).toBe('proyecto');
-      expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Tipo Prod / Proy', 'Proyecto', 'Tipo Act / AI / Obr', 'Acción inversión / Obra']);
+      expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Proyecto', 'Acción inversión / Obra']);
       expect(panel.columnas().map((c) => c.valor(panel.filasPagina()[0]))).toEqual([
         'AC',
-        'PROYECTO',
         '2355382',
-        'ACCIÓN INVERSIÓN',
         '0000420 Adquisición de inmueble para el servicio de habitabilidad institucional',
       ]);
       expect(panel.filasPagina()[0].producto?.codigo).toBe('2355382');
@@ -258,7 +254,7 @@ describe('CadenaSearchPanelComponent', () => {
     it('usa las columnas, los tipos y el detalle de AC con sus propias cadenas', () => {
       expect(panel.totalFilas()).toBe(CADENAS_APNOP.length);
       expect(panel.filasPagina()[0].actividad.codigo).toBe('5000643');
-      expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Tipo Act / AI / Obr', 'Actividad']);
+      expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Actividad']);
       expect(panel.opcionesTipo().map((o) => o.label)).toEqual(['Actividad predeterminada', 'Proyecto']);
       panel.abrirDetalle('apn-1');
       expect(panel.camposDetalle(panel.detalle()!)[0].valor).toBe('APNOP - Asignaciones presupuestarias que no resultan en productos');
@@ -281,7 +277,7 @@ describe('CadenaSearchPanelComponent', () => {
 
     it('con Proyecto usa las columnas «Proyecto» y «Acción inversión / Obra», como AC', () => {
       panel.cambiarTipo('inversion');
-      expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Tipo Prod / Proy', 'Proyecto', 'Tipo Act / AI / Obr', 'Acción inversión / Obra']);
+      expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Proyecto', 'Acción inversión / Obra']);
       expect(panel.camposBorrador().map((c) => c.etiqueta)).toEqual(['Proyecto', 'Acción inversión / Obra', 'Función', 'División funcional', 'Grupo funcional']);
     });
 

@@ -32,15 +32,15 @@ describe('RegistroDetalleComponent', () => {
     detalle = fixture.componentInstance;
   });
 
-  it('muestra la estructura de un registro PP como «código nombre»', () => {
+  it('muestra la estructura de un registro PP como «código. nombre»', () => {
     abrir(registroPp);
     expect(detalle.estructura()).toEqual([
       { etiqueta: 'Categoría presupuestaria', valor: 'PP - Programas presupuestales' },
-      { etiqueta: 'Programa presupuestal', valor: '0062 Optimización de la política' },
-      { etiqueta: 'Producto', valor: '3000144 Personas reciben servicios consulares' },
-      { etiqueta: 'Actividad', valor: '5004339 Atención de trámites consulares' },
+      { etiqueta: 'Programa presupuestal', valor: '0062. Optimización de la política' },
+      { etiqueta: 'Producto', valor: '3000144. Personas reciben servicios consulares' },
+      { etiqueta: 'Actividad', valor: '5004339. Atención de trámites consulares' },
     ]);
-    expect(detalle.funcional().map((c) => c.valor)).toEqual(['02 Relaciones exteriores', '002 Servicio diplomático', '0002 Servicio diplomático']);
+    expect(detalle.funcional().map((c) => c.valor)).toEqual(['02. Relaciones exteriores', '002. Servicio diplomático', '0002. Servicio diplomático']);
   });
 
   it('en una cadena de inversión usa «Inversión» y «AI / Obra»', () => {
@@ -61,8 +61,8 @@ describe('RegistroDetalleComponent', () => {
     });
     expect(detalle.estructura()).toEqual([
       { etiqueta: 'Categoría presupuestaria', valor: 'AC - Acciones centrales' },
-      { etiqueta: 'Proyecto', valor: '2102 Mejoramiento vial' },
-      { etiqueta: 'Actividad', valor: '5000037 Apoyo a la comunidad' },
+      { etiqueta: 'Proyecto', valor: '2102. Mejoramiento vial' },
+      { etiqueta: 'Actividad', valor: '5000037. Apoyo a la comunidad' },
     ]);
   });
 

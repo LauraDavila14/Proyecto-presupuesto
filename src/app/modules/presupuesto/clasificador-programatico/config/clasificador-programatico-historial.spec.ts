@@ -18,7 +18,7 @@ describe('historialDelRegistro', () => {
     const estructura = sections.find((s) => s.title === 'Estructura programática')!.fields;
     expect(estructura[0]).toEqual({ label: 'Categoría presupuestaria', value: 'PP - PROGRAMAS PRESUPUESTALES' });
     expect(estructura.map((f) => f.label)).toEqual(['Categoría presupuestaria', 'Programa presupuestal', 'Producto', 'Actividad']);
-    expect(estructura[1].value).toMatch(/^0062 [A-ZÁÉÍÓÚÑ]/);
+    expect(estructura[1].value).toMatch(/^0062\. [A-ZÁÉÍÓÚÑ]/);
     const vigencia = sections.find((s) => s.title === 'Vigencia')!.fields;
     expect(vigencia.map((f) => f.value)).toEqual(['SI', '26/08/2025', '--/--/----']);
     expect(vigencia.some((f) => f.note)).toBe(false);

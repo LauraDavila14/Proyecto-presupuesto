@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, comput
 import { BreadcrumbItem } from '../../../../../../shared/components/breadcrumb/breadcrumb.component';
 import { SolicitudePageLayoutComponent } from '../../../../../../shared/components/solicitude-page-layout/solicitude-page-layout.component';
 import { NOMBRE_CATEGORIA } from '../../../models/cadenas-programaticas.mock';
-import { ItemEstructura, RegistroClasificador } from '../../../models/clasificador-programatico.model';
+import { ItemEstructura, RegistroClasificador, conPuntoTrasCodigo } from '../../../models/clasificador-programatico.model';
 
 interface CampoDetalle {
   etiqueta: string;
@@ -13,7 +13,8 @@ interface CampoDetalle {
 const SIN_DATO = '-';
 
 /** Deja solo los campos con dato. */
-const conDato = (campos: CampoDetalle[]): CampoDetalle[] => campos.filter((c) => c.valor !== SIN_DATO);
+const conDato = (campos: CampoDetalle[]): CampoDetalle[] =>
+  campos.filter((c) => c.valor !== SIN_DATO).map((c) => ({ ...c, valor: conPuntoTrasCodigo(c.valor) }));
 
 const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${item['codigo']} ${item['nombre']}` : SIN_DATO);
 

@@ -1,5 +1,6 @@
 import { SOLICITUDES_CLASIFICADOR_DE_EJEMPLO, filasDeHistorial } from '../../../../core/state/clasificador-solicitudes.service';
 import type { DocumentsRecordsRow, RecordHistory, RecordHistoryEntry, RecordHistorySection } from '../../../../shared/types/documents-records.types';
+import { conPuntoTrasCodigo } from '../models/clasificador-programatico.model';
 import { NOMBRE_CATEGORIA } from '../models/cadenas-programaticas.mock';
 import { etiquetaDe } from '../pages/solicitud/ver-clasificador/etiquetas-registro';
 
@@ -15,7 +16,7 @@ const RESPONSABLES = [
 ];
 
 /** Un campo del detalle con «código nombre» en mayúsculas; sin dato («-») no se muestra. */
-const campo = (label: string, valor: string) => (valor === '-' ? null : { label, value: valor.toUpperCase() });
+const campo = (label: string, valor: string) => (valor === '-' ? null : { label, value: conPuntoTrasCodigo(valor).toUpperCase() });
 const campos = (lista: ({ label: string; value: string } | null)[]) => lista.filter((c): c is { label: string; value: string } => c !== null);
 
 function estructura(fila: DocumentsRecordsRow): RecordHistorySection[] {

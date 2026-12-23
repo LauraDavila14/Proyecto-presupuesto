@@ -266,3 +266,8 @@ export function nombreProcesos(codigos: readonly string[]): string {
 export function codigoFuncional(texto: string): string {
   return texto.split(' ')[0] ?? '';
 }
+
+/** En las vistas de detalle el código lleva punto: «0062 Nombre» → «0062. Nombre». Lo que no empieza con código queda igual. */
+export function conPuntoTrasCodigo(texto: string): string {
+  return texto.replace(/^(\d+) /, '$1. ');
+}

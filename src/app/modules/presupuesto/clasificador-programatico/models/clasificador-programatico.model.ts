@@ -271,3 +271,20 @@ export function codigoFuncional(texto: string): string {
 export function conPuntoTrasCodigo(texto: string): string {
   return texto.replace(/^(\d+) /, '$1. ');
 }
+
+/** Columna «Tipo Prod / Proy»: en una cadena de inversión el nivel de producto es el proyecto; sin ese nivel, «-». */
+export function tipoDeProducto(tieneNivel: boolean, esProyecto: boolean): string {
+  if (!tieneNivel) return '-';
+  return esProyecto ? 'PROYECTO' : 'PRODUCTO';
+}
+
+/**
+ * Columna «Tipo Act / AI / Obr». `elegido` es el tipo del catálogo al elegir la actividad a mano; las cadenas no lo traen
+ * y en las de inversión se deduce del nombre: construcciones, remodelaciones y adecuaciones son obra.
+ */
+export function tipoDeActividad(esInversion: boolean, nombre: string, elegido?: string): string {
+  if (elegido === 'Obra') return 'OBRA';
+  if (elegido === 'Acción inversión') return 'ACCIÓN INVERSIÓN';
+  if (elegido || !esInversion) return 'ACTIVIDAD';
+  return /^(construcción|remodelación|adecuación)/i.test(nombre) ? 'OBRA' : 'ACCIÓN INVERSIÓN';
+}

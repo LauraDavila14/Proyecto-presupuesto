@@ -5,6 +5,7 @@ import { PaginationComponent } from '../../../../../../shared/components/paginat
 import { TableControlsComponent } from '../../../../../../shared/components/table-controls/table-controls.component';
 import { CheckboxComponent } from '../../../../../../shared/ui/checkbox/checkbox.component';
 import { CadenaProgramatica, codigoNombre } from '../../../models/cadenas-programaticas.mock';
+import { tipoDeActividad, tipoDeProducto } from '../../../models/clasificador-programatico.model';
 
 /**
  * Cadenas elegidas en «Buscar cadena» del registro de clasificador (nodo de Figma 1769:174293): buscador, paginación
@@ -43,38 +44,42 @@ import { CadenaProgramatica, codigoNombre } from '../../../models/cadenas-progra
           <thead>
             <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-center">
               <th rowspan="2" class="w-12 border-b border-[var(--sys-color-divider-strong)] px-siaf-sm"></th>
-              <th [attr.colspan]="conPrograma() ? 3 : 2" class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Estructura programática</th>
-              <th colspan="3" class="border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Clasificador funcional</th>
+              <th [attr.colspan]="conPrograma() ? 5 : 4" class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Estructura programática</th>
+              <th colspan="3" class="border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Clasificador funcional</th>
             </tr>
             <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-left">
               @if (conPrograma()) {
-                <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Programa</th>
+                <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Programa</th>
               }
-              <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">{{ conPrograma() ? 'Prod / Proy' : 'Proyecto' }}</th>
-              <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Act / AI / Obr</th>
-              <th class="border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Función</th>
-              <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Div_F</th>
-              <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Grp_F</th>
+              <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Tipo Prod / Proy</th>
+              <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">{{ conPrograma() ? 'Prod / Proy' : 'Proyecto' }}</th>
+              <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Tipo Act / AI / Obr</th>
+              <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Act / AI / Obr</th>
+              <th class="border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Función</th>
+              <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Div_F</th>
+              <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text">Grp_F</th>
             </tr>
           </thead>
           <tbody class="uppercase">
             @for (fila of filasPagina(); track fila.id) {
               <tr class="border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)]" [class.bg-[var(--sys-color-bg-states-light-selected)]]="marcadasSig().includes(fila.id)">
-                <td class="px-siaf-sm py-siaf-sm">
+                <td class="px-siaf-sm py-siaf-xxs">
                   <siaf-checkbox [checked]="marcadasSig().includes(fila.id)" (checkedChange)="marcar(fila.id, $event)" />
                 </td>
                 @if (conPrograma()) {
-                  <td class="px-siaf-md py-siaf-sm">{{ fila.programa?.codigo ?? '-' }}</td>
+                  <td class="px-siaf-xs py-siaf-xxs">{{ fila.programa?.codigo ?? '-' }}</td>
                 }
-                <td class="px-siaf-md py-siaf-sm">{{ fila.producto?.codigo ?? '-' }}</td>
-                <td class="min-w-[320px] px-siaf-md py-siaf-sm">{{ codigoNombre(fila.actividad) }}</td>
-                <td class="border-l border-[var(--sys-color-divider-default)] px-siaf-md py-siaf-sm">{{ fila.funcion.codigo }}</td>
-                <td class="px-siaf-md py-siaf-sm">{{ fila.division.codigo }}</td>
-                <td class="px-siaf-md py-siaf-sm">{{ fila.grupo.codigo }}</td>
+                <td class="whitespace-nowrap px-siaf-xs py-siaf-xxs">{{ tipoProducto(fila) }}</td>
+                <td class="px-siaf-xs py-siaf-xxs">{{ fila.producto?.codigo ?? '-' }}</td>
+                <td class="whitespace-nowrap px-siaf-xs py-siaf-xxs">{{ tipoActividad(fila) }}</td>
+                <td class="w-full min-w-[320px] px-siaf-xs py-siaf-xxs">{{ codigoNombre(fila.actividad) }}</td>
+                <td class="border-l border-[var(--sys-color-divider-default)] px-siaf-xs py-siaf-xxs">{{ fila.funcion.codigo }}</td>
+                <td class="px-siaf-xs py-siaf-xxs">{{ fila.division.codigo }}</td>
+                <td class="px-siaf-xs py-siaf-xxs">{{ fila.grupo.codigo }}</td>
               </tr>
             } @empty {
               <tr>
-                <td [attr.colspan]="conPrograma() ? 7 : 6" class="px-siaf-md py-siaf-lg text-center text-text-muted">No se encontraron resultados.</td>
+                <td [attr.colspan]="conPrograma() ? 9 : 8" class="px-siaf-md py-siaf-lg text-center text-text-muted">No se encontraron resultados.</td>
               </tr>
             }
           </tbody>
@@ -119,6 +124,8 @@ export class CadenasElegidasComponent {
   @Output() borrar = new EventEmitter<void>();
 
   readonly codigoNombre = codigoNombre;
+  readonly tipoProducto = (c: CadenaProgramatica) => tipoDeProducto(!!c.producto, c.tipo === 'inversion');
+  readonly tipoActividad = (c: CadenaProgramatica) => tipoDeActividad(c.tipo === 'inversion', c.actividad.nombre);
 
   /** Las cadenas de AC no llevan Programa: sin él, la columna no se muestra. */
   readonly conPrograma = computed(() => this.cadenasSig().some((c) => !!c.programa));

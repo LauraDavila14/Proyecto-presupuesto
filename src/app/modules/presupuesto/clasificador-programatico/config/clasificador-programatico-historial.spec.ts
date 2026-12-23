@@ -1,3 +1,4 @@
+import { tipoDeActividad, tipoDeProducto } from '../models/clasificador-programatico.model';
 import { CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG } from './clasificador-programatico-documents.config';
 import { historialDelDocumento, historialDelRegistro } from './clasificador-programatico-historial';
 
@@ -68,5 +69,18 @@ describe('historialDelRegistro', () => {
     expect(cfg.documentRows.every((f) => f['status'] === 'Aprobado')).toBe(true);
     expect(cfg.contenidoEnMayusculas).toBe(true);
     expect(cfg.buildDocumentHistory).toBe(historialDelDocumento);
+  });
+});
+
+describe('tipos de producto y de actividad en las grillas de la solicitud', () => {
+  it('distingue producto o proyecto, y actividad, acción de inversión u obra', () => {
+    expect(tipoDeProducto(true, false)).toBe('PRODUCTO');
+    expect(tipoDeProducto(true, true)).toBe('PROYECTO');
+    expect(tipoDeProducto(false, false)).toBe('-');
+    expect(tipoDeActividad(false, 'Atención de trámites')).toBe('ACTIVIDAD');
+    expect(tipoDeActividad(true, 'Expediente técnico')).toBe('ACCIÓN INVERSIÓN');
+    expect(tipoDeActividad(true, 'Supervisión de obra')).toBe('ACCIÓN INVERSIÓN');
+    expect(tipoDeActividad(true, 'Construcción de infraestructura')).toBe('OBRA');
+    expect(tipoDeActividad(true, 'Terreno', 'Obra')).toBe('OBRA');
   });
 });

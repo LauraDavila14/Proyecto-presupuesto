@@ -62,6 +62,8 @@ import {
   PROCESOS_CLASIFICADOR,
   RegistroClasificador,
   codigoFuncional,
+  tipoDeActividad,
+  tipoDeProducto,
 } from '../../models/clasificador-programatico.model';
 
 /** Filtros de la búsqueda de Producto/Proyecto; vacío = sin filtrar. */
@@ -256,7 +258,9 @@ export class ClasificadorProgramaticoRequestComponent {
       id: r.id,
       categoria: r.categoriaPresupuestaria,
       programa: r.estructura.programa?.['codigo'] ?? (r.cadenaId ? '-' : CODIGO_PROGRAMA_VACIO),
+      tipoProducto: tipoDeProducto(!!(r.estructura.producto ?? r.estructura.proyecto), !!r.estructura.proyecto || r.tipoCadena === 'inversion'),
       producto: (r.estructura.producto ?? r.estructura.proyecto)?.['codigo'] ?? (r.cadenaId ? '-' : CODIGO_PRODUCTO_VACIO),
+      tipoActividad: tipoDeActividad(r.tipoCadena === 'inversion', r.estructura.actividad['nombre'], r.estructura.actividad['tipo']),
       actividad: r.estructura.actividad['codigo'],
       finalidad: r.finalidad?.['codigo'] ?? '-',
       funcion: codigoFuncional(r.estructura.funcional['funcion']),

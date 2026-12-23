@@ -289,8 +289,8 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
 
     expect(pagina.agregando()).toBe(false);
     expect(pagina.filasTabla().map(({ id, ...fila }) => fila)).toEqual([
-      { categoria: 'PP', programa: '0062', producto: '3000144', actividad: '5004339', finalidad: '-', funcion: '02', division: '002', grupo: '0002', vigenciaProgramacion: 'Si', vigenciaGestion: 'Si', vigenciaEvaluacion: 'Si', estado: 'Si', fechaDesde: '-' },
-      { categoria: 'PP', programa: '0062', producto: '3000260', actividad: '5002719', finalidad: '-', funcion: '02', division: '002', grupo: '0002', vigenciaProgramacion: 'Si', vigenciaGestion: 'Si', vigenciaEvaluacion: 'Si', estado: 'Si', fechaDesde: '-' },
+      { categoria: 'PP', programa: '0062', tipoProducto: 'PRODUCTO', producto: '3000144', tipoActividad: 'ACTIVIDAD', actividad: '5004339', finalidad: '-', funcion: '02', division: '002', grupo: '0002', vigenciaProgramacion: 'Si', vigenciaGestion: 'Si', vigenciaEvaluacion: 'Si', estado: 'Si', fechaDesde: '-' },
+      { categoria: 'PP', programa: '0062', tipoProducto: 'PRODUCTO', producto: '3000260', tipoActividad: 'ACTIVIDAD', actividad: '5002719', finalidad: '-', funcion: '02', division: '002', grupo: '0002', vigenciaProgramacion: 'Si', vigenciaGestion: 'Si', vigenciaEvaluacion: 'Si', estado: 'Si', fechaDesde: '-' },
     ]);
     expect(pagina.cadenasElegidas()).toEqual([]);
     expect(pagina.saveDisabled()).toBe(false);
@@ -495,8 +495,8 @@ describe('ClasificadorProgramaticoRequestComponent · registro con PP', () => {
     pagina.confirmarRegistro();
 
     expect(pagina.filasTabla().map(({ id, ...fila }) => fila)).toEqual([
-      { categoria: 'AC', programa: '-', producto: '-', actividad: '5000001', finalidad: '-', funcion: '02', division: '006', grupo: '0005', vigenciaProgramacion: 'Si', vigenciaGestion: 'Si', vigenciaEvaluacion: 'Si', estado: 'Si', fechaDesde: '-' },
-      { categoria: 'AC', programa: '-', producto: '-', actividad: '5000002', finalidad: '-', funcion: '02', division: '006', grupo: '0007', vigenciaProgramacion: 'Si', vigenciaGestion: 'Si', vigenciaEvaluacion: 'Si', estado: 'Si', fechaDesde: '-' },
+      { categoria: 'AC', programa: '-', tipoProducto: '-', producto: '-', tipoActividad: 'ACTIVIDAD', actividad: '5000001', finalidad: '-', funcion: '02', division: '006', grupo: '0005', vigenciaProgramacion: 'Si', vigenciaGestion: 'Si', vigenciaEvaluacion: 'Si', estado: 'Si', fechaDesde: '-' },
+      { categoria: 'AC', programa: '-', tipoProducto: '-', producto: '-', tipoActividad: 'ACTIVIDAD', actividad: '5000002', finalidad: '-', funcion: '02', division: '006', grupo: '0007', vigenciaProgramacion: 'Si', vigenciaGestion: 'Si', vigenciaEvaluacion: 'Si', estado: 'Si', fechaDesde: '-' },
     ]);
   });
 

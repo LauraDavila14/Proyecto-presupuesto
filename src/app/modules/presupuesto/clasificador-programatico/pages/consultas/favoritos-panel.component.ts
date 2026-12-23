@@ -15,6 +15,8 @@ export interface ResumenDeConsulta {
   campos: number;
   parametros: ParametroAplicado[];
   columnasOcultas: string[];
+  /** Condiciones de «Filtros avanzados» aplicadas. */
+  condiciones: number;
 }
 
 /** Panel «Favoritos»: la lista de consultas guardadas y el formulario «Agregar favorito». */
@@ -64,6 +66,12 @@ export interface ResumenDeConsulta {
                 <p class="m-0 p-siaf-md text-xs text-[var(--sys-color-text-neutral-medium)]">{{ r.columnasOcultas.join(', ') }}</p>
               </siaf-collapsible-card>
             }
+          }
+
+          @if (resumen?.condiciones; as total) {
+            <p class="m-0 px-siaf-sm text-xs text-[var(--sys-color-text-neutral-medium)]">
+              También se guardan {{ total === 1 ? '1 condición' : total + ' condiciones' }} de filtros avanzados.
+            </p>
           }
 
           <div class="mt-auto flex justify-end gap-siaf-xs pt-siaf-md">

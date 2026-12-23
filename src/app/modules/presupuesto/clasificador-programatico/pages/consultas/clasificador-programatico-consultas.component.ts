@@ -2,18 +2,20 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, 
 
 import { CurrentUserService } from '../../../../../core/auth/current-user.service';
 import { QueryReportExportEvent, QueryReportPageComponent } from '../../../../../shared/components/query-report-page/query-report-page.component';
-import type { QueryReportParameters, QueryReportResult } from '../../../../../shared/types/query-report.types';
+import type { QueryReportParameters, QueryReportResult, QueryReportRow } from '../../../../../shared/types/query-report.types';
 import { GRUPOS_DE_COLUMNAS, configDeConsulta } from '../../config/clasificador-programatico-consultas.config';
 import { consultarClasificador, exportarClasificador } from '../../utils/consulta-clasificador.util';
 import { FavoritoConsulta, guardarFavoritos, leerFavoritos } from '../../utils/favoritos-consulta.util';
+import { CondicionFiltro, filtrarPorCondiciones } from '../../utils/filtros-consulta.util';
 import { ColumnasVisiblesPanelComponent } from './columnas-visibles-panel.component';
 import { FavoritosPanelComponent, ResumenDeConsulta } from './favoritos-panel.component';
+import { FiltrosAvanzadosPanelComponent } from './filtros-avanzados-panel.component';
 
-/** «Consultas y reportes del clasificador programático»: parámetros, grilla, columnas visibles, favoritos y exportación. */
+/** «Consultas y reportes del clasificador programático»: parámetros, grilla, filtros avanzados, columnas visibles, favoritos y exportación. */
 @Component({
   selector: 'siaf-clasificador-programatico-consultas',
   standalone: true,
-  imports: [ColumnasVisiblesPanelComponent, FavoritosPanelComponent, QueryReportPageComponent],
+  imports: [ColumnasVisiblesPanelComponent, FavoritosPanelComponent, FiltrosAvanzadosPanelComponent, QueryReportPageComponent],
   template: `
     <siaf-query-report-page
       [config]="config()"
@@ -21,10 +23,17 @@ import { FavoritosPanelComponent, ResumenDeConsulta } from './favoritos-panel.co
       (queried)="consultar($event)"
       (exported)="exportar($event)"
       (columnsRequested)="panelColumnas.set(true)"
+      (advancedFiltersRequested)="panelFiltros.set(true)"
       [hasFavorites]="!!favoritos().length"
       [activeFavorite]="activo()?.descripcion ?? null"
       (favoritesRequested)="abrirFavoritos()"
       (favoriteRemoved)="activoId.set(null)"
+    />
+    <siaf-filtros-avanzados-panel
+      [values]="condiciones()"
+      [open]="panelFiltros()"
+      (closed)="panelFiltros.set(false)"
+      (applied)="aplicarFiltros($event)"
     />
     <siaf-favoritos-panel
       [favoritos]="favoritos()"
@@ -43,7 +52,18 @@ import { FavoritosPanelComponent, ResumenDeConsulta } from './favoritos-panel.co
 export class ClasificadorProgramaticoConsultasComponent {
   readonly ocultas = signal<string[]>([]);
   readonly panelColumnas = signal(false);
-  readonly resultado = signal<QueryReportResult | null>(null);
+  readonly panelFiltros = signal(false);
+  readonly condiciones = signal<CondicionFiltro[]>([]);
+  /** Lo que devolvió la consulta, antes de los filtros avanzados. */
+  private readonly consulta = signal<{ filas: QueryReportRow[]; anio: string } | null>(null);
+  /** El total, la tabla, las gráficas y lo exportado parten de las filas filtradas. */
+  readonly resultado = computed<QueryReportResult | null>(() => {
+    const consulta = this.consulta();
+    if (!consulta) return null;
+    const rows = filtrarPorCondiciones(consulta.filas, this.condiciones());
+    const fields = [{ label: 'Año', value: consulta.anio }];
+    return { rows, summary: { label: 'Registros', icon: 'app_registration', title: 'Total registros', description: String(rows.length), fields } };
+  });
   readonly config = computed(() => configDeConsulta(this.ocultas()));
 
   private readonly usuario = inject(CurrentUserService).persona;
@@ -71,6 +91,7 @@ export class ClasificadorProgramaticoConsultasComponent {
   aplicarFavorito(favorito: FavoritoConsulta): void {
     this.ocultas.set([...favorito.ocultas]);
     this.pagina().aplicar(favorito.parametros);
+    this.condiciones.set((favorito.condiciones ?? []).map((c) => ({ ...c })));
     this.activoId.set(favorito.id);
     this.panelFavoritos.set(false);
   }
@@ -78,7 +99,7 @@ export class ClasificadorProgramaticoConsultasComponent {
   guardarFavorito({ descripcion, predeterminado }: { descripcion: string; predeterminado: boolean }): void {
     const parametros = this.pagina().parametros();
     if (!parametros) return;
-    const nuevo: FavoritoConsulta = { id: crypto.randomUUID(), descripcion, predeterminado, parametros, ocultas: this.ocultas() };
+    const nuevo: FavoritoConsulta = { id: crypto.randomUUID(), descripcion, predeterminado, parametros, ocultas: this.ocultas(), condiciones: this.condiciones() };
     // Solo puede haber un predeterminado.
     const anteriores = this.favoritos().map((f) => (predeterminado ? { ...f, predeterminado: false } : f));
     this.actualizarFavoritos([...anteriores, nuevo]);
@@ -108,18 +129,23 @@ export class ClasificadorProgramaticoConsultasComponent {
       columnasOcultas: GRUPOS_DE_COLUMNAS.flatMap((g) => g.columnas)
         .filter((c) => c.claves.every((clave) => this.ocultas().includes(clave)))
         .map((c) => c.nombre),
+      condiciones: this.condiciones().length,
     };
   }
 
   consultar(parametros: QueryReportParameters): void {
     this.activoId.set(null);
-    const rows = consultarClasificador(parametros);
+    this.condiciones.set([]);
     const hasta = parametros['fechaHasta'] || parametros['fechaDesde'];
     const anio = typeof hasta === 'string' && hasta ? hasta.slice(0, 4) : String(new Date().getFullYear());
-    this.resultado.set({
-      rows,
-      summary: { label: 'Registros', icon: 'app_registration', title: 'Total registros', description: String(rows.length), fields: [{ label: 'Año', value: anio }] },
-    });
+    this.consulta.set({ filas: consultarClasificador(parametros), anio });
+  }
+
+  aplicarFiltros(condiciones: CondicionFiltro[]): void {
+    this.condiciones.set(condiciones);
+    this.activoId.set(null);
+    // «Limpiar todo» deja el panel abierto; «Aplicar» con condiciones lo cierra.
+    if (condiciones.length) this.panelFiltros.set(false);
   }
 
   aplicarColumnas(ocultas: string[]): void {

@@ -75,4 +75,24 @@ describe('Consultas del clasificador programático', () => {
     segunda.detectChanges();
     expect(el.querySelector('[data-favorito-activo]')).toBeNull();
   });
+
+  it('filtra con las condiciones, actualiza el total y las guarda en el favorito', () => {
+    TestBed.configureTestingModule({ imports: [ClasificadorProgramaticoConsultasComponent], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(ClasificadorProgramaticoConsultasComponent);
+    const pantalla = fixture.componentInstance;
+    fixture.detectChanges();
+    fixture.debugElement.children[0].componentInstance.aplicar(ejemplo);
+
+    pantalla.aplicarFiltros([{ campo: 'anio', operador: 'igual', valor: '2026' }]);
+    expect(pantalla.resultado()?.rows.length).toBe(10);
+    pantalla.aplicarFiltros([{ campo: 'categoria', operador: 'igual', valor: 'ac' }, { campo: 'tipoActividad', operador: 'contiene', valor: 'inversion' }]);
+    expect(pantalla.resultado()?.rows.length).toBe(1);
+    expect(pantalla.resultado()?.summary?.description).toBe('1');
+
+    pantalla.guardarFavorito({ descripcion: 'Filtrada', predeterminado: false });
+    pantalla.aplicarFiltros([]);
+    expect(pantalla.resultado()?.rows.length).toBe(10);
+    pantalla.aplicarFavorito(pantalla.favoritos()[0]);
+    expect(pantalla.resultado()?.rows.length).toBe(1);
+  });
 });

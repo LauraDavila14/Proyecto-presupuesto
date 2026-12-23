@@ -10203,7 +10203,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "tipo": "boolean",
         "porDefecto": "false",
         "requerida": false,
-        "descripcion": "Filas de 32 px en lugar de 48 px."
+        "descripcion": "Filas de 32 px, columnas de ancho fijo y cada dato en una línea, cortado con «…»."
       },
       {
         "nombre": "emptyMessage",
@@ -10237,7 +10237,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "usar": "- En «Resultado de reporte» de `siaf-query-report-page`, con `siaf-pagination` debajo.\n- Con `group` para reportes anchos con columnas emparentadas (Acreditación: secuencia y fecha; Beneficiario: código y\n  descripción) y `fixed` en el importe final, para leerlo mientras se desplaza.\n- `kind: 'link'` en la columna que abre el documento de la fila.",
     "evitar": "- Para grillas con selección de filas y acciones: usar la grilla estándar (`siaf-table-controls` y\n  `siaf-pagination`) o `siaf-documents-records-table`.\n- Para una tabla corta de solo lectura sin grupos: usar `siaf-data-table`.\n- `fixed` en una columna que no es la última: solo se fija la del extremo derecho.",
     "teclado": "- **Tab**: entra en la zona desplazable de la tabla (con flechas se desplaza) y luego en cada enlace.\n- **Enter / Espacio**: en un enlace, emiten `linkClicked` con la fila y la columna.",
-    "accesibilidad": "- **1.3.1 Información y relaciones (A)**: tabla real con `thead`; los grupos son `th scope=\"colgroup\"` y las columnas\n  `th scope=\"col\"`, así cada celda se anuncia con su grupo y su columna.\n- **4.1.2 Nombre, función y valor (A)**: la tabla toma su nombre de `ariaLabel`; los enlaces son `button` nativos\n  con el texto del valor.\n- **2.1.1 Teclado (A)**: la zona desplazable es `role=\"region\"` con nombre y `tabindex=\"0\"`, para desplazarla con\n  flechas sin mouse.\n- **2.4.7 Foco visible (AA)**: la zona y los enlaces muestran el contorno de 2 px `border-states-focus`.\n- **4.1.3 Mensajes de estado (AA)**: sin filas, el aviso de la tabla es `role=\"status\"`.\n- **1.4.3 Contraste mínimo (AA)**: cabecera `text-neutral-high` sobre `surface-high` (12.84:1 claro / 14.62:1\n  oscuro), celdas `text-neutral-medium` (14.53:1 / 12.87:1) y enlaces `text-brand-primary` (8.79:1 / 10.15:1) sobre\n  la superficie.\n\nCon `compact`, las filas miden 32 px.",
+    "accesibilidad": "- **1.3.1 Información y relaciones (A)**: tabla real con `thead`; los grupos son `th scope=\"colgroup\"` y las columnas\n  `th scope=\"col\"`, así cada celda se anuncia con su grupo y su columna.\n- **4.1.2 Nombre, función y valor (A)**: la tabla toma su nombre de `ariaLabel`; los enlaces son `button` nativos\n  con el texto del valor.\n- **2.1.1 Teclado (A)**: la zona desplazable es `role=\"region\"` con nombre y `tabindex=\"0\"`, para desplazarla con\n  flechas sin mouse.\n- **2.4.7 Foco visible (AA)**: la zona y los enlaces muestran el contorno de 2 px `border-states-focus`.\n- **4.1.3 Mensajes de estado (AA)**: sin filas, el aviso de la tabla es `role=\"status\"`.\n- **1.4.3 Contraste mínimo (AA)**: cabecera `text-neutral-high` sobre `surface-high` (12.84:1 claro / 14.62:1\n  oscuro), celdas `text-neutral-medium` (14.53:1 / 12.87:1) y enlaces `text-brand-primary` (8.79:1 / 10.15:1) sobre\n  la superficie.\n\nCon `compact`, las filas miden 32 px, cada columna respeta su `width` y el texto que no entra se corta con «…» (el\ntooltip lo muestra completo).",
     "figma": [
       {
         "nodo": "22715:12806",
@@ -10315,6 +10315,12 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         ]
       },
       {
+        "token": "--sys-gap-base-xs",
+        "via": [
+          "px-siaf-xs"
+        ]
+      },
+      {
         "token": "--sys-radius-sm",
         "via": [
           "rounded-siaf-sm"
@@ -10328,7 +10334,9 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         ]
       }
     ],
-    "usa": [],
+    "usa": [
+      "[siafTooltip]"
+    ],
     "sinUso": false
   },
   {

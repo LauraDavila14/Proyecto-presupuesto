@@ -122,7 +122,7 @@ const registroEjemplo = (
   programacion: 'SI',
   gestion: 'SI',
   evaluacion: 'SI',
-  fechaDesde: '26/10/2025',
+  fechaDesde: '15/06/2026',
   fechaHasta: '-',
   estado: 'Activo',
   numeroDocumento: '0001',

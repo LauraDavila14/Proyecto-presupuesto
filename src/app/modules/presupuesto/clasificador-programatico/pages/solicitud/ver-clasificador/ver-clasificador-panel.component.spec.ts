@@ -101,7 +101,7 @@ describe('VerClasificadorPanelComponent', () => {
       expect(panel.camposFiltro.slice(8).map((c) => c.etiqueta)).toEqual(['Programación', 'Gestión', 'Evaluación', 'Estado vigencia', 'Fecha desde', 'Fecha hasta']);
       expect(panel.opcionesPorCampo['vigenciaGestion'].map((o) => o.label)).toEqual(['Si']);
       expect(panel.opcionesPorCampo['vigente'].map((o) => o.label)).toEqual(['Sí']);
-      expect(panel.opcionesPorCampo['fechaDesde'].map((o) => o.label)).toEqual(['26/10/2025']);
+      expect(panel.opcionesPorCampo['fechaDesde'].map((o) => o.label)).toEqual(['15/06/2026']);
       expect(panel.opcionesPorCampo['fechaHasta'].map((o) => o.label)).toEqual(['-']);
     });
 

@@ -43,7 +43,7 @@ describe('ClasificadorProgramaticoDocumentsComponent', () => {
 
     pagina.fila.set(pagina.config.recordRows[0]);
     fixture.detectChanges();
-    expect(el.querySelector('siaf-registro-detalle')!.textContent).toContain('26/10/2025');
+    expect(el.querySelector('siaf-registro-detalle')!.textContent).toContain('15/06/2026');
     expect(el.querySelector<HTMLElement>('siaf-documents-records-page')!.hidden).toBeTrue();
 
     pagina.fila.set(null);

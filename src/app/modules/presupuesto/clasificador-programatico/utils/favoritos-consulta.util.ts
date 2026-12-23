@@ -1,12 +1,14 @@
 import type { QueryReportParameters } from '../../../../shared/types/query-report.types';
+import type { CondicionFiltro } from './filtros-consulta.util';
 
-/** Una consulta guardada: sus parámetros y las columnas que tenía ocultas. */
+/** Una consulta guardada: sus parámetros, las columnas que tenía ocultas y las condiciones de sus filtros. */
 export interface FavoritoConsulta {
   id: string;
   descripcion: string;
   predeterminado: boolean;
   parametros: QueryReportParameters;
   ocultas: string[];
+  condiciones?: CondicionFiltro[];
 }
 
 export const CLAVE_FAVORITOS = 'taller-siaf-rp:clasificador-favoritos';

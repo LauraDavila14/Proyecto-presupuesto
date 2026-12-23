@@ -3,12 +3,20 @@ import { conPuntoTrasCodigo } from '../models/clasificador-programatico.model';
 import { etiquetaDe } from '../pages/solicitud/ver-clasificador/etiquetas-registro';
 import { VER_CLASIFICADOR_COLUMNAS, VER_CLASIFICADOR_FILAS } from './clasificador-programatico-documents.config';
 
+/** Anchos de la grilla en px: angostos, con los encabezados y datos largos cortados. */
+const ANCHOS: Record<string, number> = {
+  categoria: 92, programa: 84, tipoProducto: 96, producto: 98, tipoActividad: 96, actividad: 80, finalidad: 80,
+  funcion: 52, division: 56, grupoFuncional: 60,
+  vigenciaProgramacion: 64, vigenciaGestion: 64, vigenciaEvaluacion: 64,
+  vigente: 64, fechaDesde: 96, fechaHasta: 96,
+};
+
 /** Columnas de la grilla: las de «Ver clasificador programático», con sus grupos. */
 export const COLUMNAS_CONSULTA: QueryReportColumn[] = VER_CLASIFICADOR_COLUMNAS.map((c) => ({
   key: c.key,
   label: c.label,
   group: c.grupo,
-  width: Number(/w-\[(\d+)px\]/.exec(c.widthClass ?? '')?.[1] ?? 110),
+  width: ANCHOS[c.key] ?? 80,
 }));
 
 /** Los registros del clasificador tal como se muestran en la grilla. */

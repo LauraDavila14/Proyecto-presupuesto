@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 
+import { TooltipDirective } from '../tooltip/tooltip.directive';
+
 export interface ReportTableColumn {
   key: string;
   label: string;
@@ -64,11 +66,13 @@ interface CeldaCabecera {
  *   oscuro), celdas `text-neutral-medium` (14.53:1 / 12.87:1) y enlaces `text-brand-primary` (8.79:1 / 10.15:1) sobre
  *   la superficie.
  *
- * Con `compact`, las filas miden 32 px.
+ * Con `compact`, las filas miden 32 px, cada columna respeta su `width` y el texto que no entra se corta con «…» (el
+ * tooltip lo muestra completo).
  */
 @Component({
   selector: 'siaf-report-table',
   standalone: true,
+  imports: [TooltipDirective],
   host: { class: 'block min-w-0' },
   template: `
     <div
@@ -77,12 +81,22 @@ interface CeldaCabecera {
       tabindex="0"
       [attr.aria-label]="ariaLabel"
     >
-      <table class="w-full min-w-full border-collapse text-left text-sm" [attr.aria-label]="ariaLabel">
+      <table class="w-full min-w-full border-collapse text-left text-sm" [class.table-fixed]="compact" [style.min-width.px]="compact ? anchoTotal : null" [attr.aria-label]="ariaLabel">
+        @if (compact) {
+          <!-- Con ancho fijo por columna, lo que no entra se corta con «…». -->
+          <colgroup>
+            @for (columna of columns; track columna.key) {
+              <col [style.width.px]="columna.width ?? anchoPorDefecto" />
+            }
+          </colgroup>
+        }
         <thead>
           <tr>
             @for (celda of filaSuperior; track $index) {
               <th
-                class="h-10 px-siaf-md py-siaf-sm text-xs font-bold uppercase leading-normal text-[var(--sys-color-text-neutral-high)]"
+                class="h-10 py-siaf-sm text-xs font-bold uppercase leading-normal text-[var(--sys-color-text-neutral-high)]"
+                [class.px-siaf-md]="!compact"
+                [class.px-siaf-xs]="compact"
                 [class.text-center]="celda.align === 'center'"
                 [class.text-right]="celda.align === 'right'"
                 [class]="celda.fixed ? claseFijaCabecera : ''"
@@ -93,7 +107,7 @@ interface CeldaCabecera {
                 [style.min-width.px]="celda.width"
                 data-cabecera-superior
               >
-                <span class="block truncate">{{ celda.label }}</span>
+                <span class="block truncate" siafTooltip>{{ celda.label }}</span>
               </th>
             }
           </tr>
@@ -101,7 +115,9 @@ interface CeldaCabecera {
             <tr>
               @for (columna of columnasAgrupadas; track columna.key) {
                 <th
-                  class="h-10 px-siaf-md py-siaf-sm text-xs font-bold uppercase leading-normal text-[var(--sys-color-text-neutral-high)]"
+                  class="h-10 py-siaf-sm text-xs font-bold uppercase leading-normal text-[var(--sys-color-text-neutral-high)]"
+                  [class.px-siaf-md]="!compact"
+                  [class.px-siaf-xs]="compact"
                   [class.text-right]="columna.align === 'right'"
                   [class]="columna.fixed ? claseFijaCabecera : ''"
                   scope="col"
@@ -109,7 +125,7 @@ interface CeldaCabecera {
                   [style.min-width.px]="columna.width ?? null"
                   data-cabecera-columna
                 >
-                  <span class="block truncate">{{ columna.label }}</span>
+                  <span class="block truncate" siafTooltip>{{ columna.label }}</span>
                 </th>
               }
             </tr>
@@ -120,7 +136,9 @@ interface CeldaCabecera {
             <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface">
               @for (columna of columns; track columna.key) {
                 <td
-                  class="px-siaf-md align-middle text-sm leading-normal tracking-[0.0249px] text-[var(--sys-color-text-neutral-medium)]"
+                  class="align-middle text-sm leading-normal tracking-[0.0249px] text-[var(--sys-color-text-neutral-medium)]"
+                  [class.px-siaf-md]="!compact"
+                  [class.px-siaf-xs]="compact"
                   [class.h-12]="!compact"
                   [class.py-siaf-sm]="!compact"
                   [class.h-8]="compact"
@@ -139,6 +157,8 @@ interface CeldaCabecera {
                     >
                       {{ fila[columna.key] }}
                     </button>
+                  } @else if (compact) {
+                    <span class="block truncate" siafTooltip>{{ fila[columna.key] }}</span>
                   } @else {
                     {{ fila[columna.key] }}
                   }
@@ -164,7 +184,7 @@ export class ReportTableComponent {
   @Input() rows: readonly ReportTableRow[] = [];
   /** Clave que identifica cada fila; sin ella se usa la posición. */
   @Input() rowKey = '';
-  /** Filas de 32 px en lugar de 48 px. */
+  /** Filas de 32 px, columnas de ancho fijo y cada dato en una línea, cortado con «…». */
   @Input() compact = false;
   /** Nombre de la tabla y de su zona desplazable. */
   @Input() ariaLabel = 'Resultado del reporte';
@@ -184,6 +204,12 @@ export class ReportTableComponent {
    */
   readonly claseFijaCabecera =
     'sticky right-0 z-[3] border-b-0 shadow-[inset_0_-1px_0_var(--sys-color-divider-strong),var(--sys-shadow-elevation-6)] [clip-path:inset(0_0_0_-16px)]';
+
+  readonly anchoPorDefecto = 110;
+
+  get anchoTotal(): number {
+    return this.columns.reduce((suma, c) => suma + (c.width ?? this.anchoPorDefecto), 0);
+  }
 
   get hayGrupos(): boolean {
     return this.columns.some((c) => !!c.group);

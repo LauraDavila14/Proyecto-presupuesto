@@ -73,4 +73,25 @@ describe('Modificación del clasificador', () => {
     expect(reabierta.pagina.esCreacion).toBeFalse();
     expect(reabierta.texto()).toContain('Modificación del clasificador');
   });
+
+  it('grabada se muestra sin casillas, y el detalle de la fila resalta solo lo modificado', () => {
+    const { fixture, pagina, texto } = abrir({ actionType: 'modificacion' });
+    const grilla = fixture.debugElement.query((e) => e.componentInstance instanceof ModificacionClasificadorComponent)
+      .componentInstance as ModificacionClasificadorComponent;
+    grilla.seleccionar(['reg-1']);
+    grilla.cambiar('reg-1', 'programacion', 'No');
+    pagina.onConfirmarGrabar();
+    fixture.detectChanges();
+
+    const elemento = fixture.nativeElement as HTMLElement;
+    expect(elemento.querySelector('siaf-modificacion-clasificador tbody siaf-checkbox')).toBeNull();
+    expect(elemento.querySelector('siaf-modificacion-clasificador tbody siaf-input')).toBeNull();
+
+    pagina.abrirDetalleRegistro('reg-1');
+    fixture.detectChanges();
+    expect(texto()).toContain('Detalle de modificación del clasificador');
+    const resaltados = elemento.querySelectorAll('[data-modificado]');
+    expect(resaltados.length).toBe(1);
+    expect(resaltados[0].textContent).toContain('No');
+  });
 });

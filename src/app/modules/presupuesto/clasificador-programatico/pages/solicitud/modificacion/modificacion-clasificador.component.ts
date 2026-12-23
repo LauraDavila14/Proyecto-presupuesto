@@ -90,7 +90,9 @@ const EDITABLES: Partial<Record<string, keyof ModificacionRegistro>> = {
             <table class="w-full border-collapse text-left text-sm">
               <thead>
                 <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-center">
-                  <th rowspan="2" class="border-b border-[var(--sys-color-divider-strong)] px-siaf-sm"></th>
+                  @if (editable()) {
+                    <th rowspan="2" class="border-b border-[var(--sys-color-divider-strong)] px-siaf-sm"></th>
+                  }
                   @for (grupo of grupos; track grupo.nombre) {
                     <th [attr.colspan]="grupo.columnas" class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>{{ grupo.nombre }}</th>
                   }
@@ -103,15 +105,15 @@ const EDITABLES: Partial<Record<string, keyof ModificacionRegistro>> = {
               </thead>
               <tbody class="uppercase">
                 @for (item of filasPagina(); track item.registro.id) {
-                  <tr class="cursor-pointer border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)] hover:bg-surface-muted" (click)="opened.emit(item.registro.id)">
-                    <td class="whitespace-nowrap px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
-                      <div class="flex items-center gap-siaf-sm">
-                        @if (editable()) {
+                  <tr class="h-10 cursor-pointer border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)] hover:bg-surface-muted" (click)="opened.emit(item.registro.id)">
+                    @if (editable()) {
+                      <td class="whitespace-nowrap px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
+                        <div class="flex items-center gap-siaf-sm">
                           <siaf-checkbox [checked]="marcadas().includes(item.registro.id)" (checkedChange)="marcar(item.registro.id, $event)" />
-                        }
-                        <siaf-icon [name]="item.editado ? 'edit_note' : 'notes'" [size]="24" role="img" [attr.aria-label]="item.editado ? 'Registro editado' : 'Sin cambios'" />
-                      </div>
-                    </td>
+                          <siaf-icon [name]="item.editado ? 'edit_note' : 'notes'" [size]="24" role="img" [attr.aria-label]="item.editado ? 'Registro editado' : 'Sin cambios'" />
+                        </div>
+                      </td>
+                    }
                     @for (col of columnas; track col.key) {
                       @if (editable() && campoDe(col.key); as campo) {
                         <td class="px-siaf-xs py-siaf-xs normal-case" (click)="$event.stopPropagation()">
@@ -126,7 +128,7 @@ const EDITABLES: Partial<Record<string, keyof ModificacionRegistro>> = {
                   </tr>
                 } @empty {
                   <tr>
-                    <td [attr.colspan]="columnas.length + 1" class="px-siaf-md py-siaf-lg text-center text-text-muted">No se encontraron resultados.</td>
+                    <td [attr.colspan]="columnas.length + (editable() ? 1 : 0)" class="px-siaf-md py-siaf-lg text-center text-text-muted">No se encontraron resultados.</td>
                   </tr>
                 }
               </tbody>
@@ -179,7 +181,7 @@ export class ModificacionClasificadorComponent {
   @Input() set registros(valor: RegistroClasificador[]) {
     this.registrosSig.set(valor);
   }
-  /** Sin edición (solicitud grabada): sin buscar, casillas ni desplegables. */
+  /** Sin edición (solicitud grabada): sin buscar registros, casillas, ícono de edición ni desplegables. */
   @Input() set permiteEditar(valor: boolean) {
     this.editableSig.set(valor);
   }

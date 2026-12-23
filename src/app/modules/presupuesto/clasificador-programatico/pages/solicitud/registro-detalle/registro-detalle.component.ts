@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, comput
 import { BreadcrumbItem } from '../../../../../../shared/components/breadcrumb/breadcrumb.component';
 import { SolicitudePageLayoutComponent } from '../../../../../../shared/components/solicitude-page-layout/solicitude-page-layout.component';
 import { NOMBRE_CATEGORIA } from '../../../models/cadenas-programaticas.mock';
-import { ItemEstructura, RegistroClasificador, conPuntoTrasCodigo } from '../../../models/clasificador-programatico.model';
+import { ItemEstructura, ModificacionRegistro, RegistroClasificador, conPuntoTrasCodigo } from '../../../models/clasificador-programatico.model';
+import { SIN_CAMBIOS, filaDelClasificador } from '../modificacion/modificacion.util';
 
 interface CampoDetalle {
   etiqueta: string;
@@ -23,6 +24,9 @@ const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${it
  * con su estructura programática, clasificador funcional y vigencia, que se abre al elegir una fila de la tabla de
  * registros. Las etiquetas van en gris y los valores en mayúsculas (se convierten al mostrarlos). Los campos sin dato no se muestran (ni la sección que se queda sin campos); Estado y las fechas de la
  * vigencia sí, porque el diseño las muestra aunque aún no tengan valor. La flecha de la cabecera emite `returned`.
+ *
+ * En un registro de modificación cambia el título, agrega la sección «Procesos» y resalta con color los valores que
+ * se cambiaron.
  */
 @Component({
   selector: 'siaf-registro-detalle',
@@ -32,7 +36,8 @@ const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${it
     <siaf-solicitude-page-layout
       [breadcrumbs]="breadcrumbs"
       state="readonly"
-      heading="Detalle de registro de clasificador"
+      [heading]="modificacion() ? 'Detalle de modificación del clasificador' : 'Detalle de registro de clasificador'"
+      [secondaryText]="modificacion() ? 'Modificación' : ''"
       [showReturn]="true"
       [showTag]="false"
       [showButtonGroup]="false"
@@ -65,17 +70,37 @@ const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${it
           </div>
         }
 
+        @if (modificacion(); as cambios) {
+          <div class="flex flex-col gap-siaf-md">
+            <h2 class="m-0 text-sm font-bold uppercase text-text">Procesos</h2>
+            <div class="flex flex-col gap-siaf-md px-siaf-sm">
+              @for (proceso of cambios.procesos; track proceso.nombre) {
+                <dl class="m-0 grid gap-siaf-md md:grid-cols-3">
+                  <div class="flex flex-col gap-1">
+                    <dt class="text-xs leading-normal text-text-muted">Proceso</dt>
+                    <dd class="m-0 text-sm uppercase leading-normal text-text">{{ proceso.nombre }}</dd>
+                  </div>
+                  <div class="flex flex-col gap-1 rounded-siaf-md px-siaf-sm" [class]="proceso.modificado ? resaltado : ''" [attr.data-modificado]="proceso.modificado || null">
+                    <dt class="text-xs leading-normal text-text-muted">Vigencia en procesos</dt>
+                    <dd class="m-0 text-sm uppercase leading-normal text-text">{{ proceso.valor }}</dd>
+                  </div>
+                </dl>
+              }
+            </div>
+          </div>
+        }
+
         <div class="flex flex-col gap-siaf-md">
           <h2 class="m-0 text-sm font-bold uppercase text-text">Vigencia</h2>
           <dl class="m-0 grid gap-siaf-md px-siaf-sm md:grid-cols-3">
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1 rounded-siaf-md" [class]="modificacion()?.vigente?.modificado ? resaltado + ' px-siaf-sm' : ''" [attr.data-modificado]="modificacion()?.vigente?.modificado || null">
               <dt class="text-xs leading-normal text-text-muted">Estado</dt>
-              <dd class="m-0 text-sm leading-normal text-text">SI</dd>
+              <dd class="m-0 text-sm leading-normal text-text">{{ modificacion()?.vigente?.valor?.toUpperCase() ?? 'SI' }}</dd>
             </div>
             <div class="flex flex-col gap-1">
               <dt class="text-xs leading-normal text-text-muted">Fecha desde</dt>
-              <dd class="m-0 text-sm leading-normal text-text">{{ fechaDesde || '--/--/----' }}</dd>
-              @if (!fechaDesde) {
+              <dd class="m-0 text-sm leading-normal text-text">{{ modificacion()?.fechaDesde || fechaDesde || '--/--/----' }}</dd>
+              @if (!modificacion() && !fechaDesde) {
                 <span class="text-xs leading-normal text-text-muted">Será asignada cuando se acepte el requerimiento de solicitud.</span>
               }
             </div>
@@ -92,6 +117,7 @@ const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${it
 })
 export class RegistroDetalleComponent {
   private readonly registroSig = signal<RegistroClasificador | null>(null);
+  readonly resaltado = 'bg-[var(--sys-color-bg-states-light-selected)]';
 
   @Input() breadcrumbs: BreadcrumbItem[] = [];
 
@@ -103,6 +129,24 @@ export class RegistroDetalleComponent {
   @Input() fechaDesde = '';
 
   @Output() returned = new EventEmitter<void>();
+
+  /** Vigencias de un registro en modificación, marcando las que cambiaron; `null` si es un registro nuevo. */
+  readonly modificacion = computed(() => {
+    const registro = this.registroSig();
+    const valores = registro?.modificacion;
+    if (!registro || !valores) return null;
+    const fila = filaDelClasificador(registro.id);
+    const campo = (clave: keyof ModificacionRegistro) => ({ valor: valores[clave], modificado: valores[clave] !== SIN_CAMBIOS[clave] });
+    return {
+      procesos: [
+        { nombre: 'Programación', ...campo('programacion') },
+        { nombre: 'Gestión', ...campo('gestion') },
+        { nombre: 'Evaluación', valor: String(fila?.['vigenciaEvaluacion'] ?? 'Si'), modificado: false },
+      ],
+      vigente: campo('vigente'),
+      fechaDesde: String(fila?.['fechaDesde'] ?? '').replace('-', ''),
+    };
+  });
 
   /** Nivel «Producto» del registro; en una cadena de inversión es la inversión y, en AC y APNOP, el proyecto. */
   readonly estructura = computed<CampoDetalle[]>(() => {

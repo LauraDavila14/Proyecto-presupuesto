@@ -183,34 +183,34 @@ type AppliedCustomFilter = {
                 </thead>
                 <tbody>
                   @for (row of paginatedRows; track row.document + row.number) {
-                    <tr class="cursor-pointer h-[58px] border-b border-[var(--sys-color-divider-default)] bg-surface text-[var(--sys-color-text-neutral-medium)] hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.uppercase]="formatoRree" (click)="abrirDesdeFila($event, row)" [attr.tabindex]="soloAtiende ? 0 : null" (keydown.enter)="soloAtiende && abrirDesdeFila($event, row)">
-                      <td class="px-siaf-sm py-siaf-sm"><input class="size-4 accent-[var(--sys-color-icon-states-enabled)]" type="checkbox" /></td>
-                      <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">
-                        @if (soloAtiende) {
-                          <span class="line-clamp-2 min-w-[180px]" siafTooltip>{{ row.document }}</span>
+                    <tr class="cursor-pointer border-b border-[var(--sys-color-divider-default)] bg-surface text-[var(--sys-color-text-neutral-medium)] hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.uppercase]="formatoRree" (click)="abrirDesdeFila($event, row)" [attr.tabindex]="soloAtiende ? 0 : null" (keydown.enter)="soloAtiende && abrirDesdeFila($event, row)">
+                      <td class="px-siaf-sm py-siaf-xs"><input class="size-4 accent-[var(--sys-color-icon-states-enabled)]" type="checkbox" /></td>
+                      <td class="px-siaf-md py-siaf-xs" [class.font-bold]="$index === 0">
+                        @if (documentoEnDosLineas) {
+                          <span class="line-clamp-2 w-[220px]" siafTooltip>{{ row.document }}</span>
                         } @else {
                           {{ row.document }}
                         }
                       </td>
-                      <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">
+                      <td class="px-siaf-md py-siaf-xs" [class.font-bold]="$index === 0">
                         @if (soloAtiende) {
                           {{ row.number }}
                         } @else {
                           <button class="rounded-siaf-sm underline underline-offset-2 hover:text-text focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[var(--sys-color-border-states-focus)]" type="button" [attr.aria-label]="'Abrir solicitud ' + row.number" (click)="abrir(row)">{{ row.number }}</button>
                         }
                       </td>
-                      <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.actionType }}</td>
-                      <td [class.normal-case]="formatoRree" class="px-siaf-md py-siaf-sm">
+                      <td class="px-siaf-md py-siaf-xs" [class.font-bold]="$index === 0">{{ row.actionType }}</td>
+                      <td [class.normal-case]="formatoRree" class="px-siaf-md py-siaf-xs">
                         <siaf-flow-status-tag [status]="row.status" size="small" />
                       </td>
                       @if (!soloAtiende) {
-                        <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.system }}</td>
+                        <td class="px-siaf-md py-siaf-xs" [class.font-bold]="$index === 0">{{ row.system }}</td>
                       }
-                      <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.date }}</td>
+                      <td class="px-siaf-md py-siaf-xs" [class.font-bold]="$index === 0">{{ row.date }}</td>
                       @if (!formatoRree) {
-                        <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.institutionalScope }}</td>
+                        <td class="px-siaf-md py-siaf-xs" [class.font-bold]="$index === 0">{{ row.institutionalScope }}</td>
                       }
-                      <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.entity }}</td>
+                      <td class="px-siaf-md py-siaf-xs" [class.font-bold]="$index === 0">{{ row.entity }}</td>
                       <td class="sticky right-0 border-l border-[var(--sys-color-divider-strong)] bg-surface px-siaf-sm py-siaf-xs">
                         <button class="inline-flex size-8 items-center justify-center rounded-siaf-md transition hover:bg-surface-muted active:bg-[var(--sys-color-bg-states-light-pressed)]" type="button" aria-label="Historial" (click)="verHistorial(row)">
                           <siaf-icon name="history" [size]="20" />
@@ -390,6 +390,11 @@ export class TrayDocumentsViewComponent implements OnChanges {
   /** Revisor, Evaluador y Aprobador: grilla sin Sistema, documento en dos líneas y número solo informativo. */
   get soloAtiende(): boolean {
     return !veSeccionDeBandeja(this.permissionService.currentRole(), 'Borradores');
+  }
+
+  /** Todas las grillas salvo la Papelera del creador parten el nombre del documento en dos líneas. */
+  get documentoEnDosLineas(): boolean {
+    return this.soloAtiende || this.title !== 'Papelera';
   }
 
   get rowsForCurrentTray(): TrayDocumentRow[] {

@@ -4,18 +4,20 @@ import { CurrentUserService } from '../../../../../core/auth/current-user.servic
 import { QueryReportExportEvent, QueryReportPageComponent } from '../../../../../shared/components/query-report-page/query-report-page.component';
 import type { QueryReportParameters, QueryReportResult, QueryReportRow } from '../../../../../shared/types/query-report.types';
 import { GRUPOS_DE_COLUMNAS, configDeConsulta } from '../../config/clasificador-programatico-consultas.config';
-import { consultarClasificador, exportarClasificador } from '../../utils/consulta-clasificador.util';
+import { consultarClasificador, exportarCsv } from '../../utils/consulta-clasificador.util';
+import { Reporte, armarReporte } from '../../utils/reporte-clasificador.util';
 import { FavoritoConsulta, guardarFavoritos, leerFavoritos } from '../../utils/favoritos-consulta.util';
 import { CondicionFiltro, etiquetaDeCondicion, filtrarPorCondiciones } from '../../utils/filtros-consulta.util';
 import { ColumnasVisiblesPanelComponent } from './columnas-visibles-panel.component';
 import { FavoritosPanelComponent, ResumenDeConsulta } from './favoritos-panel.component';
 import { FiltrosAvanzadosPanelComponent } from './filtros-avanzados-panel.component';
+import { VistaPreviaReporteComponent } from './vista-previa-reporte.component';
 
 /** «Consultas y reportes del clasificador programático»: parámetros, grilla, filtros avanzados, columnas visibles, favoritos y exportación. */
 @Component({
   selector: 'siaf-clasificador-programatico-consultas',
   standalone: true,
-  imports: [ColumnasVisiblesPanelComponent, FavoritosPanelComponent, FiltrosAvanzadosPanelComponent, QueryReportPageComponent],
+  imports: [ColumnasVisiblesPanelComponent, FavoritosPanelComponent, FiltrosAvanzadosPanelComponent, QueryReportPageComponent, VistaPreviaReporteComponent],
   template: `
     <siaf-query-report-page
       [config]="config()"
@@ -31,6 +33,9 @@ import { FiltrosAvanzadosPanelComponent } from './filtros-avanzados-panel.compon
       [activeFilters]="etiquetasDeFiltro()"
       (filterRemoved)="quitarFiltro($event)"
     />
+    @if (vistaPrevia(); as previa) {
+      <siaf-vista-previa-reporte [reporte]="previa.reporte" [formato]="previa.formato" (closed)="vistaPrevia.set(null)" />
+    }
     <siaf-filtros-avanzados-panel
       [values]="condiciones()"
       [open]="panelFiltros()"
@@ -54,6 +59,8 @@ import { FiltrosAvanzadosPanelComponent } from './filtros-avanzados-panel.compon
 export class ClasificadorProgramaticoConsultasComponent {
   readonly ocultas = signal<string[]>([]);
   readonly panelColumnas = signal(false);
+  /** PDF y Excel se ven antes de descargarlos. */
+  readonly vistaPrevia = signal<{ reporte: Reporte; formato: 'excel' | 'pdf' } | null>(null);
   readonly panelFiltros = signal(false);
   readonly condiciones = signal<CondicionFiltro[]>([]);
   readonly etiquetasDeFiltro = computed(() => this.condiciones().map(etiquetaDeCondicion));
@@ -162,6 +169,11 @@ export class ClasificadorProgramaticoConsultasComponent {
   }
 
   exportar(evento: QueryReportExportEvent): void {
-    void exportarClasificador(evento.format, this.config().columns, evento.rows, evento.layout);
+    const { format, layout = 'natural', rows, parameters } = evento;
+    if (format === 'csv') {
+      exportarCsv(this.config().columns, rows);
+      return;
+    }
+    this.vistaPrevia.set({ formato: format, reporte: armarReporte(layout, this.config().columns, rows, parameters) });
   }
 }

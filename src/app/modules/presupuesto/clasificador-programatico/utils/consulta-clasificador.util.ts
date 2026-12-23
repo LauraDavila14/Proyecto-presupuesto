@@ -1,6 +1,6 @@
-import type { QueryReportColumn, QueryReportExcelLayout, QueryReportExportFormat, QueryReportParameters, QueryReportRow } from '../../../../shared/types/query-report.types';
+import type { QueryReportColumn, QueryReportParameters, QueryReportRow } from '../../../../shared/types/query-report.types';
 import { FILAS_CONSULTA, valorDeParametro } from '../config/clasificador-programatico-consultas.config';
-import { NOMBRE_CATEGORIA } from '../models/cadenas-programaticas.mock';
+import { Reporte, TonoReporte, gruposDe, tramosDe } from './reporte-clasificador.util';
 
 /** dd/mm/aaaa → aaaa-mm-dd, para comparar con lo que entrega el calendario. */
 const aIso = (fecha: string): string => fecha.split('/').reverse().join('-');
@@ -23,35 +23,6 @@ export function consultarClasificador(parametros: QueryReportParameters): QueryR
   });
 }
 
-/** Columnas cuyo valor es un código con nombre: en el Excel lineal van en dos columnas. */
-const CON_NOMBRE = ['categoria', 'programa', 'producto', 'actividad', 'funcion', 'division', 'grupoFuncional'];
-
-/** Una fila por registro, con una sola cabecera y el código separado del nombre. */
-export function tablaLineal(columnas: readonly QueryReportColumn[], filas: readonly QueryReportRow[]): { encabezados: string[]; valores: string[][] } {
-  const encabezados = columnas.flatMap((c) => (CON_NOMBRE.includes(c.key) ? [`${c.label} código`, `${c.label} nombre`] : [c.label]));
-  const valores = filas.map((fila) =>
-    columnas.flatMap((c) => {
-      const valor = fila[c.key] ?? '-';
-      if (!CON_NOMBRE.includes(c.key)) return [valor];
-      const texto = valorDeParametro(fila, c.key);
-      const completo = c.key === 'categoria' ? `${valor} ${NOMBRE_CATEGORIA[valor] ?? ''}`.trim() : texto;
-      const nombre = completo.startsWith(valor) ? completo.slice(valor.length).replace(/^[.\s-]+/, '') : '';
-      return [valor, nombre || '-'];
-    }),
-  );
-  return { encabezados, valores };
-}
-
-/** Grupos contiguos de la cabecera: nombre, primera columna (desde 1) y última. */
-export function gruposDeCabecera(columnas: readonly QueryReportColumn[]): { nombre: string; desde: number; hasta: number }[] {
-  return columnas.reduce<{ nombre: string; desde: number; hasta: number }[]>((grupos, c, i) => {
-    const ultimo = grupos.at(-1);
-    if (ultimo && ultimo.nombre === (c.group ?? '')) ultimo.hasta = i + 1;
-    else grupos.push({ nombre: c.group ?? '', desde: i + 1, hasta: i + 1 });
-    return grupos;
-  }, []);
-}
-
 function descargar(blob: Blob, nombre: string): void {
   const url = URL.createObjectURL(blob);
   const enlace = document.createElement('a');
@@ -61,53 +32,102 @@ function descargar(blob: Blob, nombre: string): void {
   URL.revokeObjectURL(url);
 }
 
-/** Genera el archivo de «Exportar» con las filas y columnas que muestra la tabla. Las librerías se cargan al exportar. */
-export async function exportarClasificador(
-  formato: QueryReportExportFormat,
-  columnas: readonly QueryReportColumn[],
-  filas: readonly QueryReportRow[],
-  diseno: QueryReportExcelLayout = 'natural',
-): Promise<void> {
-  const nombre = `clasificador-programatico-${new Date().toISOString().slice(0, 10)}`;
-  const encabezados = columnas.map((c) => c.label);
-  const valores = filas.map((fila) => columnas.map((c) => fila[c.key] ?? ''));
+type Rgb = [number, number, number];
 
-  if (formato === 'csv') {
-    const escapar = (valor: string) => (/[",\n;]/.test(valor) ? `"${valor.replace(/"/g, '""')}"` : valor);
-    const contenido = [encabezados, ...valores].map((linea) => linea.map(escapar).join(',')).join('\n');
-    // BOM para que Excel abra bien las tildes.
-    descargar(new Blob(['\ufeff' + contenido], { type: 'text/csv;charset=utf-8' }), `${nombre}.csv`);
-    return;
-  }
+/** Colores de las cabeceras en los archivos (un documento no usa los tokens de la interfaz). */
+const COLORES: Record<TonoReporte, { grupo: Rgb; columna: Rgb }> = {
+  azul: { grupo: [180, 198, 231], columna: [221, 235, 247] },
+  rosado: { grupo: [226, 184, 213], columna: [242, 220, 235] },
+  verde: { grupo: [198, 224, 180], columna: [226, 239, 218] },
+};
+const argb = (color: Rgb): string => 'FF' + color.map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase();
 
-  if (formato === 'excel') {
-    const { Workbook } = await import('exceljs');
-    const libro = new Workbook();
-    const hoja = libro.addWorksheet('Clasificador programático');
-    if (diseno === 'lineal') {
-      const lineal = tablaLineal(columnas, filas);
-      hoja.addRow(lineal.encabezados).font = { bold: true };
-      lineal.valores.forEach((fila) => hoja.addRow(fila));
-      hoja.columns.forEach((c) => (c.width = 22));
-    } else {
-      const grupos = gruposDeCabecera(columnas);
-      hoja.addRow(columnas.map((c) => c.group ?? '')).font = { bold: true };
-      hoja.addRow(encabezados).font = { bold: true };
-      grupos.filter((g) => g.hasta > g.desde).forEach((g) => hoja.mergeCells(1, g.desde, 1, g.hasta));
-      hoja.getRow(1).alignment = { horizontal: 'center' };
-      valores.forEach((fila) => hoja.addRow(fila));
-      hoja.columns.forEach((c) => (c.width = 16));
+const nombreDeArchivo = (): string => `clasificador-programatico-${new Date().toISOString().slice(0, 10)}`;
+
+/** CSV: las filas y columnas que muestra la tabla, sin formato. */
+export function exportarCsv(columnas: readonly QueryReportColumn[], filas: readonly QueryReportRow[]): void {
+  const escapar = (valor: string) => (/[",\n;]/.test(valor) ? `"${valor.replace(/"/g, '""')}"` : valor);
+  const lineas = [columnas.map((c) => c.label), ...filas.map((fila) => columnas.map((c) => fila[c.key] ?? ''))];
+  const contenido = lineas.map((linea) => linea.map(escapar).join(',')).join('\n');
+  // BOM para que Excel abra bien las tildes.
+  descargar(new Blob(['\ufeff' + contenido], { type: 'text/csv;charset=utf-8' }), `${nombreDeArchivo()}.csv`);
+}
+
+/** Excel con el contenido y los colores de la vista previa. Las librerías se cargan al exportar. */
+export async function descargarExcel(reporte: Reporte): Promise<void> {
+  const { Workbook } = await import('exceljs');
+  const libro = new Workbook();
+  const hoja = libro.addWorksheet('Clasificador programático');
+  hoja.addRow([reporte.titulo.toUpperCase()]).font = { bold: true, size: 14 };
+  hoja.addRow([reporte.subtitulo]);
+  hoja.addRow([]);
+  reporte.cabecera.forEach((linea) => hoja.addRow(['', linea]));
+  hoja.addRow([]);
+
+  const pintar = (celda: import('exceljs').Cell, color: Rgb) => {
+    celda.font = { bold: true };
+    celda.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(color) } };
+  };
+  if (reporte.diseno === 'natural') {
+    const fila = hoja.addRow([]);
+    for (const grupo of gruposDe(reporte.columnas)) {
+      const celda = fila.getCell(grupo.desde + 1);
+      celda.value = grupo.nombre.toUpperCase();
+      pintar(celda, COLORES[grupo.tono].grupo);
+      if (grupo.total > 1) hoja.mergeCells(fila.number, grupo.desde + 1, fila.number, grupo.desde + grupo.total);
     }
-    const buffer = await libro.xlsx.writeBuffer();
-    descargar(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${nombre}-${diseno}.xlsx`);
-    return;
   }
+  const encabezado = hoja.addRow(reporte.columnas.map((c) => c.titulo.toUpperCase()));
+  reporte.columnas.forEach((c, i) => pintar(encabezado.getCell(i + 1), COLORES[c.tono].columna));
+  reporte.filas.forEach((fila) => (hoja.addRow(fila).alignment = { vertical: 'middle', wrapText: true }));
+  reporte.columnas.forEach((c, i) => (hoja.getColumn(i + 1).width = Math.round(c.ancho * 14)));
 
+  const buffer = await libro.xlsx.writeBuffer();
+  descargar(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${nombreDeArchivo()}-${reporte.diseno}.xlsx`);
+}
+
+/** PDF apaisado: la cabecera y, debajo, cada tramo de columnas. */
+export async function crearPdf(reporte: Reporte) {
   const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
   const pdf = new jsPDF({ orientation: 'landscape' });
-  pdf.setFontSize(14);
-  pdf.text('Consulta del clasificador programático', 14, 16);
-  const grupos = gruposDeCabecera(columnas).map((g) => ({ content: g.nombre, colSpan: g.hasta - g.desde + 1 }));
-  autoTable(pdf, { head: [grupos, encabezados], body: valores, startY: 22, styles: { fontSize: 7 } });
-  pdf.save(`${nombre}.pdf`);
+  pdf.setFontSize(13);
+  pdf.text(reporte.titulo.toUpperCase(), 14, 16);
+  pdf.setFontSize(8);
+  pdf.text(reporte.subtitulo, 14, 21);
+  reporte.cabecera.forEach((linea, i) => pdf.text(linea, 40, 29 + i * 4.5));
+
+  let y = 29 + reporte.cabecera.length * 4.5 + 2;
+  for (const tramo of tramosDe(reporte)) {
+    const encabezados = tramo.columnas.map((c) => ({ content: c.titulo.toUpperCase(), styles: { fillColor: COLORES[c.tono].columna } }));
+    const grupos = gruposDe(tramo.columnas).map((g) => ({ content: g.nombre.toUpperCase(), colSpan: g.total, styles: { fillColor: COLORES[g.tono].grupo } }));
+    const total = tramo.columnas.reduce((suma, c) => suma + c.ancho, 0);
+    autoTable(pdf, {
+      head: reporte.diseno === 'natural' ? [grupos, encabezados] : [encabezados],
+      body: reporte.filas.map((fila) => tramo.indices.map((i) => fila[i])),
+      startY: y,
+      theme: 'grid',
+      styles: { fontSize: 5.5, cellPadding: 1, valign: 'middle' },
+      headStyles: { textColor: [30, 50, 90], halign: 'center', lineWidth: 0.1 },
+      columnStyles: Object.fromEntries(tramo.columnas.map((c, i) => [i, { cellWidth: (269 * c.ancho) / total }])),
+    });
+    y = (pdf as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 6;
+  }
+  return pdf;
+}
+
+export async function descargarPdf(reporte: Reporte): Promise<void> {
+  (await crearPdf(reporte)).save(`${nombreDeArchivo()}-${reporte.diseno}.pdf`);
+}
+
+/** Imprime el PDF del reporte desde un marco oculto, sin tocar la pantalla. */
+export async function imprimirReporte(reporte: Reporte): Promise<void> {
+  const url = URL.createObjectURL((await crearPdf(reporte)).output('blob'));
+  document.querySelector('iframe[data-impresion]')?.remove();
+  const marco = document.createElement('iframe');
+  marco.setAttribute('data-impresion', '');
+  marco.style.cssText = 'position:fixed;width:0;height:0;border:0';
+  marco.onload = () => marco.contentWindow?.print();
+  marco.src = url;
+  document.body.appendChild(marco);
 }

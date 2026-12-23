@@ -3,7 +3,8 @@ import { provideRouter } from '@angular/router';
 
 import { COLUMNAS_CONSULTA, configDeConsulta } from '../../config/clasificador-programatico-consultas.config';
 import { CLAVE_FAVORITOS } from '../../utils/favoritos-consulta.util';
-import { consultarClasificador, gruposDeCabecera, tablaLineal } from '../../utils/consulta-clasificador.util';
+import { consultarClasificador } from '../../utils/consulta-clasificador.util';
+import { armarReporte, gruposDe, tramosDe } from '../../utils/reporte-clasificador.util';
 import { ClasificadorProgramaticoConsultasComponent } from './clasificador-programatico-consultas.component';
 
 describe('Consultas del clasificador programático', () => {
@@ -22,12 +23,35 @@ describe('Consultas del clasificador programático', () => {
     expect(consultarClasificador({ fechaDesde: '2020-01-01', fechaHasta: '2020-12-31' }).length).toBe(0);
   });
 
-  it('el Excel lineal separa el código del nombre y el natural agrupa la cabecera', () => {
-    const lineal = tablaLineal(COLUMNAS_CONSULTA, consultarClasificador({ categoria: ['PP'] }));
-    expect(lineal.encabezados.slice(0, 2)).toEqual(['Cat. pres. código', 'Cat. pres. nombre']);
-    expect(lineal.valores[0].slice(0, 2)).toEqual(['PP', 'Programas presupuestales']);
-    expect(lineal.valores.every((f) => f.length === lineal.encabezados.length)).toBeTrue();
-    expect(gruposDeCabecera(COLUMNAS_CONSULTA).map((g) => g.hasta - g.desde + 1)).toEqual([7, 3, 3, 3]);
+  it('el reporte separa código y nombre, agrupa la cabecera y no incluye las columnas ocultas', () => {
+    const filas = consultarClasificador({ categoria: ['PP'] });
+    const reporte = armarReporte('natural', COLUMNAS_CONSULTA, filas, { categoria: ['PP'] });
+    expect(reporte.columnas.slice(1, 5).map((c) => c.titulo)).toEqual(['Código categoría presupuestaria', 'Categoría presupuestaria', 'Código programa presupuestal', 'Programa presupuestal']);
+    expect(reporte.filas[0].slice(0, 4)).toEqual(['111110008001', '01', 'PROGRAMA PRESUPUESTAL', '0062']);
+    expect(reporte.filas.every((f) => f.length === reporte.columnas.length)).toBeTrue();
+    expect(gruposDe(reporte.columnas).map((g) => g.nombre)).toContain('Datos de la inversión (consulta – DGPMI)');
+    expect(tramosDe(reporte).length).toBe(4);
+    expect(reporte.cabecera[2]).toContain('Categoría: PP - Estado de Vigencia: TODOS');
+
+    const sinPrograma = armarReporte('lineal', COLUMNAS_CONSULTA.filter((c) => c.key !== 'programa'), filas, {});
+    expect(sinPrograma.titulo).toContain('Vista Lineal');
+    expect(sinPrograma.columnas.length).toBe(reporte.columnas.length - 2);
+  });
+
+  it('PDF y Excel abren la vista previa paginada, que se cierra con la X', () => {
+    TestBed.configureTestingModule({ imports: [ClasificadorProgramaticoConsultasComponent], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(ClasificadorProgramaticoConsultasComponent);
+    const el = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    fixture.componentInstance.exportar({ format: 'excel', layout: 'lineal', parameters: ejemplo, rows: consultarClasificador(ejemplo) });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Reporte lineal del clasificador programático');
+    expect(el.querySelector('[data-pagina]')!.textContent).toContain('1');
+    expect(el.querySelector('[data-pagina]')!.textContent).toContain('de 2');
+
+    (el.querySelector('[aria-label="Cerrar vista previa"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('siaf-vista-previa-reporte')).toBeNull();
   });
 
   it('muestra parámetros aplicados con el rango en una tarjeta, oculta columnas y ofrece los dos Excel', () => {

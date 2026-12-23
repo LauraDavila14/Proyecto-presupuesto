@@ -208,7 +208,7 @@ export class ClasificadorProgramaticoRequestComponent {
   private readonly flujoRree = computed(() => esDelFlujoRree(this.permisos.currentRole(), this.currentUser.user().entidadId));
   /** La solicitud espera la acción del rol que la está mirando (recorrido de Relaciones Exteriores). */
   readonly pendienteDeMi = computed(() => this.flujoRree() && !!this.estado() && PENDIENTE_DE[this.rol()] === this.estado());
-  readonly etiquetaAccion = computed(() => ({ creator: 'Aprobar', reviewer: 'Revisar', evaluator: 'Evaluar', approver: 'Aprobar' })[this.rol()]);
+  readonly etiquetaAccion = computed(() => ({ creator: 'Aprobar', reviewer: 'Revisar', evaluator: 'Validar', approver: 'Aprobar' })[this.rol()]);
 
   readonly headerState = computed<SolicitudeHeaderState>(() => {
     if (this.rol() !== 'creator') return this.pendienteDeMi() ? 'pending' : 'processed';
@@ -1054,13 +1054,13 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly textosAccion = computed(() => {
     const textos = {
       reviewer: { titulo: '¿Revisar solicitud?', descripcion: 'La solicitud pasará al Evaluador.' },
-      evaluator: { titulo: '¿Evaluar solicitud?', descripcion: 'La solicitud pasará al Aprobador.' },
+      evaluator: { titulo: '¿Validar solicitud?', descripcion: 'La solicitud pasará al Aprobador.' },
     };
     const rol = this.rol();
     return rol === 'reviewer' || rol === 'evaluator' ? textos[rol] : { titulo: '¿Aprobar solicitud?', descripcion: 'La solicitud será aprobada.' };
   });
 
-  /** «Revisar», «Evaluar» o «Aprobar», según el rol. */
+  /** «Revisar», «Validar» o «Aprobar», según el rol. */
   onConfirmarAccion(): void {
     this.modalAccion.set(false);
     if (!this.pendienteDeMi()) return;
@@ -1069,8 +1069,8 @@ export class ClasificadorProgramaticoRequestComponent {
       this.registrar('Revisado');
       this.mostrarAviso('creation-verified', 'revisado');
     } else if (rol === 'evaluator') {
-      this.registrar('Evaluado');
-      this.mostrarAviso('creation-verified', 'evaluado');
+      this.registrar('Validado');
+      this.mostrarAviso('creation-verified', 'validado');
     } else {
       this.registrar('Aprobado');
       this.mostrarAviso('creation-approved');
@@ -1150,7 +1150,7 @@ export class ClasificadorProgramaticoRequestComponent {
     return { programa: null, producto: null, proyecto: null, actividad: null };
   }
 
-  /** Verbo del aviso cuando no basta el de la variante («revisado», «evaluado»). */
+  /** Verbo del aviso cuando no basta el de la variante («revisado», «validado»). */
   readonly avisoAccion = signal('');
 
   private mostrarAviso(variante: SnackbarVariant, accion = ''): void {

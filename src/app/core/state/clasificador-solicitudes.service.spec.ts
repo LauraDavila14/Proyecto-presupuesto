@@ -56,6 +56,16 @@ describe('ClasificadorSolicitudesService', () => {
     expect(servicio.papeleraCount()).toBe(1);
   });
 
+  it('lo guardado como «Evaluado» se lee como «Validado»', () => {
+    localStorage.setItem(
+      CLAVE_SOLICITUDES_CLASIFICADOR,
+      JSON.stringify([{ ...solicitud('a', '0001'), estado: 'Evaluado', acciones: [{ rol: 'evaluator', estado: 'Evaluado', por: 'X', fecha: '15/06/2026' }] }]),
+    );
+    TestBed.resetTestingModule();
+    const leida = TestBed.inject(ClasificadorSolicitudesService).buscar('a')!;
+    expect([leida.estado, leida.acciones![0].estado]).toEqual(['Validado', 'Validado']);
+  });
+
   it('el historial conserva las vueltas anteriores al volver a enviar', () => {
     const paso = (estado: 'Verificado' | 'Observado') => ({ rol: 'creator' as const, estado, por: 'X', fecha: '15/06/2026' });
     servicio.guardar(solicitud('a', '0001'));

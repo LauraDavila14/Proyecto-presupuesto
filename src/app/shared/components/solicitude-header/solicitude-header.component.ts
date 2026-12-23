@@ -221,7 +221,7 @@ const SIN_ACCIONES: SolicitudeHeaderConfig = {
   showVerify: false
 };
 
-/** Revisor y Evaluador: su acción («Revisar», «Evaluar» vía `approveLabel`) y «Observar». */
+/** Revisor y Evaluador: su acción («Revisar», «Validar» vía `approveLabel`) y «Observar». */
 const INTERMEDIATE_HEADER_CONFIG: Partial<Record<SolicitudeHeaderState, SolicitudeHeaderConfig>> = {
   pending: { ...SIN_ACCIONES, showApprove: true, showObserve: true },
   processed: SIN_ACCIONES

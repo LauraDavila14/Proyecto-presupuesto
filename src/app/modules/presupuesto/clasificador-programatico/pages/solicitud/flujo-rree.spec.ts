@@ -80,18 +80,18 @@ describe('Clasificador programático · recorrido de Relaciones Exteriores', () 
     expect(revisor.pagina.headerState()).toBe('processed');
 
     const evaluador = entrar('evaluator', 'Evaluador', id);
-    expect(evaluador.texto()).toContain('Evaluar');
+    expect(evaluador.texto()).toContain('Validar');
     evaluador.pagina.onConfirmarAccion();
     evaluador.fixture.detectChanges();
-    expect(estado()).toBe('Evaluado');
-    expect(evaluador.texto()).withContext('aviso').toContain('evaluado');
+    expect(estado()).toBe('Validado');
+    expect(evaluador.texto()).withContext('aviso').toContain('validado');
 
     const aprobador = entrar('approver', 'Aprobador', id);
     expect(aprobador.texto()).toContain('Rechazar');
     aprobador.pagina.onConfirmarAccion();
     aprobador.fixture.detectChanges();
     expect(estado()).toBe('Aprobado');
-    for (const titulo of ['Verificado por', 'Revisado por', 'Evaluado por', 'Aprobado por']) expect(aprobador.texto()).toContain(titulo);
+    for (const titulo of ['Verificado por', 'Revisado por', 'Validado por', 'Aprobado por']) expect(aprobador.texto()).toContain(titulo);
     expect(servicio.bandeja('reviewer', 'ent-rree', 'Enviados').length).toBe(1);
   });
 

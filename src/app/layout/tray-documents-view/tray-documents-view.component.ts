@@ -28,7 +28,7 @@ type TrayDocumentRow = {
   entity: string;
 };
 
-type TrayDocumentStatus = 'Elaborado' | 'Revisado' | 'Evaluado' | 'Verificado' | 'Eliminado' | 'Aprobado' | 'Observado' | 'Rechazado';
+type TrayDocumentStatus = 'Elaborado' | 'Revisado' | 'Validado' | 'Verificado' | 'Eliminado' | 'Aprobado' | 'Observado' | 'Rechazado';
 type TrayTitle = 'Recibidos' | 'Enviados' | 'Borradores' | 'Papelera' | string;
 
 type AppliedCustomFilter = {
@@ -291,7 +291,7 @@ export class TrayDocumentsViewComponent implements OnChanges {
     { label: ESTADO.ELABORADO, value: ESTADO.ELABORADO },
     { label: ESTADO.VERIFICADO, value: ESTADO.VERIFICADO },
     { label: 'Revisado', value: 'Revisado' },
-    { label: 'Evaluado', value: 'Evaluado' },
+    { label: 'Validado', value: 'Validado' },
     { label: ESTADO.ELIMINADO, value: ESTADO.ELIMINADO },
     { label: ESTADO.APROBADO, value: ESTADO.APROBADO },
     { label: ESTADO.OBSERVADO, value: ESTADO.OBSERVADO },
@@ -323,8 +323,8 @@ export class TrayDocumentsViewComponent implements OnChanges {
 
   /** Pendientes primero: Observado/Rechazado arriba en Recibidos del creador; Verificado arriba para el aprobador. */
   private readonly STATUS_PRIORITY_BY_ROLE: Record<string, Record<string, number>> = {
-    approver: { Verificado: 0, Revisado: 0, Evaluado: 0, Observado: 1, Aprobado: 2, Rechazado: 3 },
-    creator:  { Observado: 0, Rechazado: 1, Elaborado: 2, Verificado: 3, Revisado: 3, Evaluado: 3, Aprobado: 4, Eliminado: 5 },
+    approver: { Verificado: 0, Revisado: 0, Validado: 0, Observado: 1, Aprobado: 2, Rechazado: 3 },
+    creator:  { Observado: 0, Rechazado: 1, Elaborado: 2, Verificado: 3, Revisado: 3, Validado: 3, Aprobado: 4, Eliminado: 5 },
   };
 
   readonly rows: TrayDocumentRow[] = [];
@@ -403,7 +403,7 @@ export class TrayDocumentsViewComponent implements OnChanges {
         const [fecha, hora = ''] = paso.fecha.split(/\s+/);
         return {
           usuario: paso.por,
-          rol: paso.rol === 'evaluator' ? 'Dirección General de Presupuesto Público' : solicitud.entidad,
+          rol: paso.rol === 'evaluator' ? 'DGPP' : solicitud.entidad,
           fecha,
           hora,
           estado: paso.estado.toUpperCase(),

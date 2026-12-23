@@ -11,7 +11,7 @@ export type EstadoSolicitudClasificador =
   | typeof ESTADO.ELABORADO
   | typeof ESTADO.VERIFICADO
   | 'Revisado'
-  | 'Evaluado'
+  | 'Validado'
   | typeof ESTADO.ELIMINADO
   | typeof ESTADO.APROBADO
   | typeof ESTADO.OBSERVADO
@@ -37,7 +37,7 @@ export interface AccionFlujo {
 export const PENDIENTE_DE: Partial<Record<UserRole, EstadoSolicitudClasificador>> = {
   reviewer: ESTADO.VERIFICADO,
   evaluator: 'Revisado',
-  approver: 'Evaluado',
+  approver: 'Validado',
 };
 
 /** Revisor y Evaluador solo existen en este recorrido; creador y aprobador, según su entidad. */
@@ -128,7 +128,7 @@ const EJEMPLOS_RREE: SolicitudClasificador[] = [
   ejemploRree('0007', ESTADO.APROBADO, [
     VERIFICADA_POR_CREADOR,
     accion('reviewer', 'Revisado', 'Jorge Salas Vega', '10:15:00'),
-    accion('evaluator', 'Evaluado', 'Elena Paredes Campos', '11:00:00'),
+    accion('evaluator', 'Validado', 'Elena Paredes Campos', '11:00:00'),
     accion('approver', ESTADO.APROBADO, 'Mario Cárdenas León', '12:00:00'),
   ]),
   ejemploRree('0006', ESTADO.VERIFICADO, [VERIFICADA_POR_CREADOR]),
@@ -163,13 +163,25 @@ function conEjemplosRree(guardadas: SolicitudClasificador[]): SolicitudClasifica
   return lista;
 }
 
+/** Lo guardado antes como «Evaluado» ahora es «Validado». */
+function conEstadosVigentes(s: SolicitudClasificador): SolicitudClasificador {
+  const vigente = (estado: string) => (estado === 'Evaluado' ? 'Validado' : (estado as EstadoSolicitudClasificador));
+  const pasos = (lista?: AccionFlujo[]) => lista?.map((p) => ({ ...p, estado: vigente(p.estado) }));
+  return {
+    ...s,
+    estado: vigente(s.estado),
+    ...(s.acciones ? { acciones: pasos(s.acciones) } : {}),
+    ...(s.historial ? { historial: pasos(s.historial) } : {}),
+  };
+}
+
 /** Lo guardado en el navegador; si no hay nada guardado todavía, los ejemplos. */
 function leer(): SolicitudClasificador[] {
   try {
     const crudo = localStorage.getItem(CLAVE_SOLICITUDES_CLASIFICADOR);
     if (crudo === null) return SOLICITUDES_CLASIFICADOR_DE_EJEMPLO;
     const datos: unknown = JSON.parse(crudo);
-    return Array.isArray(datos) ? conEjemplosRree(datos as SolicitudClasificador[]) : [];
+    return Array.isArray(datos) ? conEjemplosRree((datos as SolicitudClasificador[]).map(conEstadosVigentes)) : [];
   } catch {
     return [];
   }
@@ -220,7 +232,7 @@ export class ClasificadorSolicitudesService {
       return [];
     }
     if (seccion === 'Recibidos') return respondidas;
-    if (seccion === 'Enviados') return en(ESTADO.VERIFICADO, 'Revisado', 'Evaluado');
+    if (seccion === 'Enviados') return en(ESTADO.VERIFICADO, 'Revisado', 'Validado');
     if (seccion === 'Borradores') return en(ESTADO.ELABORADO);
     if (seccion === 'Papelera') return en(ESTADO.ELIMINADO);
     return propias;

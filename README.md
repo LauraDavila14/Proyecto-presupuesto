@@ -32,8 +32,8 @@ contraseña con un clic.
 | Carla Mendoza Ríos | `33333333` | Creador y Aprobador | Lo mismo que los dos anteriores: cambia de perfil desde su menú de usuario |
 | Rosa Quispe Huamán | `44444444` | Creador (RR. EE.) | Crea y envía el clasificador programático de Relaciones Exteriores |
 | Jorge Salas Vega | `55555555` | Revisor (RR. EE.) | Revisa u observa lo verificado |
-| Elena Paredes Campos | `66666666` | Evaluador (DGPP) | Evalúa u observa lo revisado |
-| Mario Cárdenas León | `77777777` | Aprobador (RR. EE.) | Aprueba, observa o rechaza lo evaluado |
+| Elena Paredes Campos | `66666666` | Evaluador (DGPP) | Valida u observa lo revisado |
+| Mario Cárdenas León | `77777777` | Aprobador (RR. EE.) | Aprueba, observa o rechaza lo validado |
 
 El clasificador programático de Relaciones Exteriores recorre Creador → Revisor → Evaluador → Aprobador. Cada uno abre
 la solicitud desde **Bandeja → Recibidos**, con el número del documento. Si se observa, vuelve al creador y el recorrido

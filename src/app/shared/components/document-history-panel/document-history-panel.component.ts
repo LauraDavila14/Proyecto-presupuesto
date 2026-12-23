@@ -54,7 +54,7 @@ const FLOW_STATUS_MAP: Record<string, FlowStatus> = {
   OBSERVADO:  ESTADO.OBSERVADO,
   RECHAZADO:  ESTADO.RECHAZADO,
   REVISADO:   'Revisado',
-  EVALUADO:   'Evaluado',
+  VALIDADO:   'Validado',
   ELIMINADO:  ESTADO.ELIMINADO,
 };
 

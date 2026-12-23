@@ -40,6 +40,8 @@ export type DocumentHistorySummary = {
   compacto?: boolean;
   /** Muestra en MAYÚSCULAS el contenido de la tabla de estados (solo al mostrarlo). */
   mayusculas?: boolean;
+  /** Muestra en MAYÚSCULAS también los valores de la tarjeta superior. */
+  resumenEnMayusculas?: boolean;
 };
 
 type HistoryRow = DocumentHistoryRow;
@@ -51,6 +53,8 @@ const FLOW_STATUS_MAP: Record<string, FlowStatus> = {
   APROBADO:   ESTADO.APROBADO,
   OBSERVADO:  ESTADO.OBSERVADO,
   RECHAZADO:  ESTADO.RECHAZADO,
+  REVISADO:   'Revisado',
+  EVALUADO:   'Evaluado',
   ELIMINADO:  ESTADO.ELIMINADO,
 };
 
@@ -129,7 +133,7 @@ const FLOW_STATUS_MAP: Record<string, FlowStatus> = {
 
               <!-- Summary card -->
               <section class="rounded-siaf-md border border-[var(--sys-color-border-states-enabled)] p-siaf-md">
-                <div class="grid gap-siaf-md" [class.md:grid-cols-3]="!summary.compacto" [class.md:grid-cols-2]="summary.compacto">
+                <div class="grid gap-siaf-md" [class.uppercase]="summary.resumenEnMayusculas" [class.md:grid-cols-3]="!summary.compacto" [class.md:grid-cols-2]="summary.compacto">
                   <div class="flex min-w-0 flex-col gap-siaf-xxs" [class.md:col-span-2]="summary.compacto">
                     <span class="text-[11px] font-medium uppercase tracking-[0.66px] text-text-muted">Documento</span>
                     <span class="text-sm font-medium text-text">{{ summary.document }}</span>

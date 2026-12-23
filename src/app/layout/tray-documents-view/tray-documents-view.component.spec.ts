@@ -93,4 +93,24 @@ describe('TrayDocumentsViewComponent', () => {
     expect(fila.textContent).not.toContain('0008');
     expect(fila.querySelector('siaf-flow-status-tag')!.closest('td')!.classList).toContain('normal-case');
   });
+
+  it('el icono de historial abre «Historial del documento» con los pasos de la solicitud', () => {
+    TestBed.inject(ClasificadorSolicitudesService).cargarDeMuestra([
+      {
+        id: 'clf-h', numero: '0001', tipoDocumento: 'Solicitud de clasificador programático', tipoAccion: 'Creación',
+        estado: 'Eliminado', fecha: '15/06/2026', entidadCodigo: '0001', entidad: 'Ministerio de Economía y Finanzas',
+      },
+    ]);
+    TestBed.inject(PermissionService).setRole('creator');
+    fixture.componentRef.setInput('title', 'Papelera');
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+
+    el().querySelector<HTMLButtonElement>('button[aria-label="Historial"]')!.click();
+    fixture.detectChanges();
+
+    const panel = el().querySelector('siaf-document-history-panel [role="dialog"]')!;
+    const estados = Array.from(panel.querySelectorAll('tbody tr siaf-flow-status-tag')).map((t) => t.textContent!.trim());
+    expect(estados).toEqual(['Elaborado', 'Eliminado']);
+  });
 });

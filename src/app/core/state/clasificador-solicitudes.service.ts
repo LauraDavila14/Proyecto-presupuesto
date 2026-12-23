@@ -65,6 +65,20 @@ export interface SolicitudClasificador {
   elaboradoPor?: string;
   fechaElaboracion?: string;
   acciones?: AccionFlujo[];
+  /** Todos los pasos, también los de vueltas anteriores; lo arma `historialDeSolicitud`. */
+  historial?: AccionFlujo[];
+}
+
+/**
+ * Pasos de la solicitud, del más antiguo al más reciente. Si todavía no guarda su historial, se deduce: la elaboración,
+ * las acciones registradas y, si ninguna llega al estado actual, ese estado.
+ */
+export function historialDeSolicitud(s: SolicitudClasificador): AccionFlujo[] {
+  if (s.historial) return s.historial;
+  const autor = s.elaboradoPor ?? '';
+  const pasos: AccionFlujo[] = [{ rol: 'creator', estado: ESTADO.ELABORADO, por: autor, fecha: s.fechaElaboracion ?? s.fecha }, ...(s.acciones ?? [])];
+  if (pasos[pasos.length - 1].estado !== s.estado) pasos.push({ rol: 'creator', estado: s.estado, por: autor, fecha: s.fecha });
+  return pasos;
 }
 
 const ejemplo = (numero: string, estado: EstadoSolicitudClasificador, tipoAccion = 'Creación'): SolicitudClasificador => ({
@@ -108,8 +122,9 @@ const ejemploRree = (numero: string, estado: EstadoSolicitudClasificador, accion
   ],
 });
 
-/** Una por bandeja del creador de Relaciones Exteriores: Borradores, Enviados y Recibidos. */
+/** Una por bandeja del creador de Relaciones Exteriores: Papelera, Recibidos, Enviados y Borradores. */
 const EJEMPLOS_RREE: SolicitudClasificador[] = [
+  ejemploRree('0008', ESTADO.ELIMINADO, [accion('creator', ESTADO.ELIMINADO, 'Rosa Quispe Huamán', '09:45:00')]),
   ejemploRree('0007', ESTADO.APROBADO, [
     VERIFICADA_POR_CREADOR,
     accion('reviewer', 'Revisado', 'Jorge Salas Vega', '10:15:00'),
@@ -122,7 +137,7 @@ const EJEMPLOS_RREE: SolicitudClasificador[] = [
 
 /**
  * Solicitudes de ejemplo con las que arranca el navegador: en el MEF, una por sección de la Bandeja (Borradores,
- * Enviados, Recibidos y Papelera); en Relaciones Exteriores, una en Recibidos, Enviados y Borradores del creador.
+ * Enviados, Recibidos y Papelera); en Relaciones Exteriores, lo mismo para el creador.
  */
 export const SOLICITUDES_CLASIFICADOR_DE_EJEMPLO: SolicitudClasificador[] = [
   ejemplo('0004', ESTADO.ELIMINADO, 'Modificación'),
@@ -216,7 +231,12 @@ export class ClasificadorSolicitudesService {
     this.actualizar(
       this.lista().map((s) =>
         s.id === id
-          ? { ...s, estado: accion.estado, acciones: accion.estado === ESTADO.VERIFICADO ? [accion] : [...(s.acciones ?? []), accion] }
+          ? {
+              ...s,
+              estado: accion.estado,
+              acciones: accion.estado === ESTADO.VERIFICADO ? [accion] : [...(s.acciones ?? []), accion],
+              historial: [...historialDeSolicitud(s), accion],
+            }
           : s,
       ),
     );
@@ -234,8 +254,13 @@ export class ClasificadorSolicitudesService {
     this.actualizar(existe ? this.lista().map((s) => (s.id === solicitud.id ? { ...s, ...solicitud } : s)) : [solicitud, ...this.lista()]);
   }
 
-  cambiarEstado(id: string, estado: EstadoSolicitudClasificador): void {
-    this.actualizar(this.lista().map((s) => (s.id === id ? { ...s, estado } : s)));
+  /** Con `quien`, el cambio queda en el historial. */
+  cambiarEstado(id: string, estado: EstadoSolicitudClasificador, quien?: Pick<AccionFlujo, 'rol' | 'por' | 'fecha'>): void {
+    this.actualizar(
+      this.lista().map((s) =>
+        s.id === id ? { ...s, estado, ...(quien ? { historial: [...historialDeSolicitud(s), { ...quien, estado }] } : {}) } : s,
+      ),
+    );
   }
 
   /** Carga solicitudes solo en memoria, sin tocar el navegador (ejemplos del catálogo y pruebas). */

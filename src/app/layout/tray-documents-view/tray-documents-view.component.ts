@@ -3,13 +3,14 @@ import { Router } from '@angular/router';
 
 import { CustomFilterApplyEvent, CustomFilterComponent, FilterRow } from '../../shared/components/custom-filter/custom-filter.component';
 import { FilterPillComponent } from '../../shared/components/filter-pill/filter-pill.component';
+import { DocumentHistoryPanelComponent, DocumentHistorySummary } from '../../shared/components/document-history-panel/document-history-panel.component';
 import { FlowStatusTagComponent } from '../../shared/ui/flow-status-tag/flow-status-tag.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { IconDropdownMenuComponent, IconDropdownMenuItem } from '../../shared/ui/icon-dropdown-menu/icon-dropdown-menu.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { RecordsSearchToolbarComponent } from '../../shared/components/records-search-toolbar/records-search-toolbar.component';
 import { TableControlsComponent } from '../../shared/components/table-controls/table-controls.component';
-import { ClasificadorSolicitudesService, SolicitudClasificador, esDelFlujoRree } from '../../core/state/clasificador-solicitudes.service';
+import { ClasificadorSolicitudesService, SolicitudClasificador, esDelFlujoRree, historialDeSolicitud } from '../../core/state/clasificador-solicitudes.service';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { PermissionService } from '../../core/auth/permission.service';
 import { TooltipDirective } from '../../shared/ui/tooltip/tooltip.directive';
@@ -88,7 +89,7 @@ type AppliedCustomFilter = {
 @Component({
   selector: 'siaf-tray-documents-view',
   standalone: true,
-  imports: [CustomFilterComponent, FilterPillComponent, FlowStatusTagComponent, IconComponent, IconDropdownMenuComponent, PaginationComponent, RecordsSearchToolbarComponent, TableControlsComponent, TooltipDirective],
+  imports: [CustomFilterComponent, DocumentHistoryPanelComponent, FilterPillComponent, FlowStatusTagComponent, IconComponent, IconDropdownMenuComponent, PaginationComponent, RecordsSearchToolbarComponent, TableControlsComponent, TooltipDirective],
   template: `
     <section class="min-h-[calc(100vh-56px)] bg-[var(--sys-color-bg-surfaces-surface-lowest)]">
       <section class="bg-surface">
@@ -197,7 +198,7 @@ type AppliedCustomFilter = {
                       }
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.entity }}</td>
                       <td class="sticky right-0 border-l border-[var(--sys-color-divider-strong)] bg-surface px-siaf-sm py-siaf-xs">
-                        <button class="inline-flex size-8 items-center justify-center rounded-siaf-md transition hover:bg-surface-muted active:bg-[var(--sys-color-bg-states-light-pressed)]" type="button" aria-label="Historial">
+                        <button class="inline-flex size-8 items-center justify-center rounded-siaf-md transition hover:bg-surface-muted active:bg-[var(--sys-color-bg-states-light-pressed)]" type="button" aria-label="Historial" (click)="verHistorial(row)">
                           <siaf-icon name="history" [size]="20" />
                         </button>
                       </td>
@@ -241,6 +242,7 @@ type AppliedCustomFilter = {
         }
       </section>
     </section>
+    <siaf-document-history-panel [open]="historialAbierto" [summary]="historial" (closed)="historialAbierto = false" />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -363,12 +365,12 @@ export class TrayDocumentsViewComponent implements OnChanges {
   }
 
   /**
-   * Recibidos, Enviados y Borradores del creador de Relaciones Exteriores (Figma 1804:282968): «Unidad ejecutora» en
+   * Bandejas del creador de Relaciones Exteriores (Figma 1804:282968): «Unidad ejecutora» en
    * lugar de ID Entidad y Entidad, y las filas en mayúsculas salvo la etiqueta de estado.
    */
   get formatoRree(): boolean {
     const role = this.permissionService.currentRole();
-    return ['Recibidos', 'Enviados', 'Borradores'].includes(this.title) && role === 'creator' && esDelFlujoRree(role, this.currentUser.user().entidadId);
+    return ['Recibidos', 'Enviados', 'Borradores', 'Papelera'].includes(this.title) && role === 'creator' && esDelFlujoRree(role, this.currentUser.user().entidadId);
   }
 
   get rowsForCurrentTray(): TrayDocumentRow[] {
@@ -380,6 +382,36 @@ export class TrayDocumentsViewComponent implements OnChanges {
   abrir(row: TrayDocumentRow): void {
     const queryParams = { id: row.id, ...(row.actionType === 'Modificación' ? { actionType: 'modificacion' } : {}) };
     void this.router.navigate(['/procesos/clasificador-programatico/solicitud'], { queryParams });
+  }
+
+  historialAbierto = false;
+  historial: DocumentHistorySummary = { solicitudId: '', document: '', number: '', actionType: '' };
+
+  /** Abre «Historial del documento» con los pasos de la solicitud. */
+  verHistorial(row: TrayDocumentRow): void {
+    const solicitud = this.clasificador.buscar(row.id);
+    if (!solicitud) return;
+    this.historial = {
+      solicitudId: solicitud.id,
+      document: solicitud.tipoDocumento,
+      number: solicitud.numero,
+      actionType: solicitud.tipoAccion,
+      compacto: true,
+      mayusculas: this.formatoRree,
+      resumenEnMayusculas: this.formatoRree,
+      staticRows: historialDeSolicitud(solicitud).map((paso) => {
+        const [fecha, hora = ''] = paso.fecha.split(/\s+/);
+        return {
+          usuario: paso.por,
+          rol: paso.rol === 'evaluator' ? 'Dirección General de Presupuesto Público' : solicitud.entidad,
+          fecha,
+          hora,
+          estado: paso.estado.toUpperCase(),
+          comentario: paso.comentario ?? '',
+        };
+      }),
+    };
+    this.historialAbierto = true;
   }
 
   private mapSolicitudToRow(s: SolicitudClasificador): TrayDocumentRow {

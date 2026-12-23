@@ -1039,7 +1039,7 @@ export class ClasificadorProgramaticoRequestComponent {
 
   onConfirmarEliminar(): void {
     this.modalEliminar.set(false);
-    this.solicitudes.cambiarEstado(this.solicitudId, 'Eliminado');
+    this.solicitudes.cambiarEstado(this.solicitudId, 'Eliminado', { rol: this.rol(), por: this.currentUser.name, fecha: this.fechaYHoraActual() });
     this.estado.set('Eliminado');
     this.mostrarAviso('creation-deleted');
   }

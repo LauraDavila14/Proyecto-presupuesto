@@ -14808,6 +14808,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "usa": [
       "[siafTooltip]",
       "siaf-custom-filter",
+      "siaf-document-history-panel",
       "siaf-filter-pill",
       "siaf-flow-status-tag",
       "siaf-icon",

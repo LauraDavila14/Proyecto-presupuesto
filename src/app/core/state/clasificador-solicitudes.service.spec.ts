@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { CLAVE_SOLICITUDES_CLASIFICADOR, ClasificadorSolicitudesService, SOLICITUDES_CLASIFICADOR_DE_EJEMPLO, SolicitudClasificador } from './clasificador-solicitudes.service';
+import { CLAVE_SOLICITUDES_CLASIFICADOR, ClasificadorSolicitudesService, SOLICITUDES_CLASIFICADOR_DE_EJEMPLO, historialDeSolicitud, SolicitudClasificador } from './clasificador-solicitudes.service';
 
 const solicitud = (id: string, numero: string): SolicitudClasificador => ({
   id,
@@ -26,9 +26,9 @@ describe('ClasificadorSolicitudesService', () => {
     TestBed.resetTestingModule();
     const conEjemplos = TestBed.inject(ClasificadorSolicitudesService);
     expect(conEjemplos.solicitudes()).toEqual(SOLICITUDES_CLASIFICADOR_DE_EJEMPLO);
-    expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([2, 2, 2, 1]);
-    expect(conEjemplos.siguienteNumero()).toBe('0008');
-    for (const seccion of ['Recibidos', 'Enviados', 'Borradores']) {
+    expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([2, 2, 2, 2]);
+    expect(conEjemplos.siguienteNumero()).toBe('0009');
+    for (const seccion of ['Recibidos', 'Enviados', 'Borradores', 'Papelera']) {
       expect(conEjemplos.bandeja('creator', 'ent-rree', seccion).length).withContext(seccion).toBe(1);
     }
   });
@@ -56,6 +56,16 @@ describe('ClasificadorSolicitudesService', () => {
     expect(servicio.papeleraCount()).toBe(1);
   });
 
+  it('el historial conserva las vueltas anteriores al volver a enviar', () => {
+    const paso = (estado: 'Verificado' | 'Observado') => ({ rol: 'creator' as const, estado, por: 'X', fecha: '15/06/2026' });
+    servicio.guardar(solicitud('a', '0001'));
+    servicio.registrarAccion('a', paso('Verificado'));
+    servicio.registrarAccion('a', paso('Observado'));
+    servicio.registrarAccion('a', paso('Verificado'));
+    servicio.cambiarEstado('a', 'Eliminado', { rol: 'creator', por: 'X', fecha: '16/06/2026' });
+    expect(historialDeSolicitud(servicio.buscar('a')!).map((p) => p.estado)).toEqual(['Elaborado', 'Verificado', 'Observado', 'Verificado', 'Eliminado']);
+  });
+
   it('el correlativo no se reutiliza aunque la solicitud esté en la Papelera', () => {
     servicio.guardar(solicitud('a', '0003'));
     servicio.cambiarEstado('a', 'Eliminado');
@@ -66,7 +76,7 @@ describe('ClasificadorSolicitudesService', () => {
     servicio.guardar(solicitud('a', '0005'));
     TestBed.resetTestingModule();
     const recuperadas = TestBed.inject(ClasificadorSolicitudesService).solicitudes();
-    expect(recuperadas.map((s) => s.id)).toEqual(['a', 'clf-ejemplo-0005', 'clf-ejemplo-0006', 'clf-ejemplo-0007']);
-    expect(new Set(recuperadas.map((s) => s.numero)).size).toBe(4);
+    expect(recuperadas.map((s) => s.id)).toEqual(['a', 'clf-ejemplo-0005', 'clf-ejemplo-0006', 'clf-ejemplo-0007', 'clf-ejemplo-0008']);
+    expect(new Set(recuperadas.map((s) => s.numero)).size).toBe(5);
   });
 });

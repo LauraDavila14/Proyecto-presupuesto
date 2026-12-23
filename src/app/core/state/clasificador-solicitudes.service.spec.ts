@@ -21,13 +21,16 @@ describe('ClasificadorSolicitudesService', () => {
     servicio = TestBed.inject(ClasificadorSolicitudesService);
   });
 
-  it('sin nada guardado arranca con una solicitud de ejemplo por sección de la Bandeja', () => {
+  it('sin nada guardado arranca con solicitudes de ejemplo en las bandejas', () => {
     localStorage.removeItem(CLAVE_SOLICITUDES_CLASIFICADOR);
     TestBed.resetTestingModule();
     const conEjemplos = TestBed.inject(ClasificadorSolicitudesService);
     expect(conEjemplos.solicitudes()).toEqual(SOLICITUDES_CLASIFICADOR_DE_EJEMPLO);
-    expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([1, 1, 1, 1]);
-    expect(conEjemplos.siguienteNumero()).toBe('0005');
+    expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([2, 2, 2, 1]);
+    expect(conEjemplos.siguienteNumero()).toBe('0008');
+    for (const seccion of ['Recibidos', 'Enviados', 'Borradores']) {
+      expect(conEjemplos.bandeja('creator', 'ent-rree', seccion).length).withContext(seccion).toBe(1);
+    }
   });
 
   it('empieza vacío y el primer correlativo es 0001', () => {
@@ -59,9 +62,11 @@ describe('ClasificadorSolicitudesService', () => {
     expect(servicio.siguienteNumero()).toBe('0004');
   });
 
-  it('se guarda en el navegador y una instancia nueva lo recupera', () => {
-    servicio.guardar(solicitud('a', '0001'));
+  it('se guarda en el navegador y una instancia nueva lo recupera, junto con los ejemplos de Relaciones Exteriores', () => {
+    servicio.guardar(solicitud('a', '0005'));
     TestBed.resetTestingModule();
-    expect(TestBed.inject(ClasificadorSolicitudesService).solicitudes().map((s) => s.id)).toEqual(['a']);
+    const recuperadas = TestBed.inject(ClasificadorSolicitudesService).solicitudes();
+    expect(recuperadas.map((s) => s.id)).toEqual(['a', 'clf-ejemplo-0005', 'clf-ejemplo-0006', 'clf-ejemplo-0007']);
+    expect(new Set(recuperadas.map((s) => s.numero)).size).toBe(4);
   });
 });

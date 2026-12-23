@@ -64,7 +64,7 @@ describe('TrayDocumentsViewComponent', () => {
     expect(fila.querySelector('siaf-flow-status-tag')!.textContent).toContain('Elaborado');
   });
 
-  it('Borradores del creador de Relaciones Exteriores: con Unidad ejecutora, sin columnas de entidad y en mayúsculas', () => {
+  it('bandejas del creador de Relaciones Exteriores: con Unidad ejecutora y en mayúsculas, salvo el estado', () => {
     const solicitudes = TestBed.inject(ClasificadorSolicitudesService);
     solicitudes.cargarDeMuestra([
       {
@@ -91,5 +91,6 @@ describe('TrayDocumentsViewComponent', () => {
     expect(fila.classList).toContain('uppercase');
     expect(fila.textContent).toContain('Ministerio de Relaciones Exteriores');
     expect(fila.textContent).not.toContain('0008');
+    expect(fila.querySelector('siaf-flow-status-tag')!.closest('td')!.classList).toContain('normal-case');
   });
 });

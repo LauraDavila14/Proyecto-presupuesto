@@ -167,7 +167,7 @@ type AppliedCustomFilter = {
                     <th class="w-[140px] px-siaf-md py-siaf-sm">Tipo de acci&oacute;n</th>
                     <th class="w-[120px] px-siaf-md py-siaf-sm">Estado</th>
                     <th class="w-[200px] px-siaf-md py-siaf-sm">Sistema</th>
-                    @if (borradoresRree) {
+                    @if (formatoRree) {
                       <th class="w-[120px] px-siaf-md py-siaf-sm">Fecha de registro</th>
                       <th class="w-[280px] px-siaf-md py-siaf-sm">Unidad ejecutora</th>
                     } @else {
@@ -180,19 +180,19 @@ type AppliedCustomFilter = {
                 </thead>
                 <tbody>
                   @for (row of paginatedRows; track row.document + row.number) {
-                    <tr class="h-[58px] border-b border-[var(--sys-color-divider-default)] bg-surface text-[var(--sys-color-text-neutral-medium)] hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.uppercase]="borradoresRree">
+                    <tr class="h-[58px] border-b border-[var(--sys-color-divider-default)] bg-surface text-[var(--sys-color-text-neutral-medium)] hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.uppercase]="formatoRree">
                       <td class="px-siaf-sm py-siaf-sm"><input class="size-4 accent-[var(--sys-color-icon-states-enabled)]" type="checkbox" /></td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.document }}</td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">
                         <button class="rounded-siaf-sm underline underline-offset-2 hover:text-text focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[var(--sys-color-border-states-focus)]" type="button" [attr.aria-label]="'Abrir solicitud ' + row.number" (click)="abrir(row)">{{ row.number }}</button>
                       </td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.actionType }}</td>
-                      <td class="px-siaf-md py-siaf-sm">
+                      <td [class.normal-case]="formatoRree" class="px-siaf-md py-siaf-sm">
                         <siaf-flow-status-tag [status]="row.status" size="small" />
                       </td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.system }}</td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.date }}</td>
-                      @if (!borradoresRree) {
+                      @if (!formatoRree) {
                         <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.institutionalScope }}</td>
                       }
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.entity }}</td>
@@ -363,12 +363,12 @@ export class TrayDocumentsViewComponent implements OnChanges {
   }
 
   /**
-   * Borradores del creador de Relaciones Exteriores (Figma 1804:282968): «Unidad ejecutora» en lugar de ID Entidad y
-   * Entidad, y el contenido de las filas en mayúsculas.
+   * Recibidos, Enviados y Borradores del creador de Relaciones Exteriores (Figma 1804:282968): «Unidad ejecutora» en
+   * lugar de ID Entidad y Entidad, y las filas en mayúsculas salvo la etiqueta de estado.
    */
-  get borradoresRree(): boolean {
+  get formatoRree(): boolean {
     const role = this.permissionService.currentRole();
-    return this.title === 'Borradores' && role === 'creator' && esDelFlujoRree(role, this.currentUser.user().entidadId);
+    return ['Recibidos', 'Enviados', 'Borradores'].includes(this.title) && role === 'creator' && esDelFlujoRree(role, this.currentUser.user().entidadId);
   }
 
   get rowsForCurrentTray(): TrayDocumentRow[] {

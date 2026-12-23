@@ -78,16 +78,75 @@ const ejemplo = (numero: string, estado: EstadoSolicitudClasificador, tipoAccion
   entidad: 'Ministerio de Economía y Finanzas',
 });
 
+const accion = (rol: UserRole, estado: EstadoSolicitudClasificador, por: string, hora: string): AccionFlujo => ({
+  rol,
+  estado,
+  por,
+  fecha: `15/06/2026   ${hora}`,
+});
+
+const VERIFICADA_POR_CREADOR = accion('creator', ESTADO.VERIFICADO, 'Rosa Quispe Huamán', '09:30:00');
+
+const ejemploRree = (numero: string, estado: EstadoSolicitudClasificador, acciones: AccionFlujo[] = []): SolicitudClasificador => ({
+  ...ejemplo(numero, estado),
+  entidadCodigo: '0008',
+  entidad: 'Ministerio de Relaciones Exteriores',
+  flujo: 'rree',
+  elaboradoPor: 'Rosa Quispe Huamán',
+  fechaElaboracion: '15/06/2026   09:00:00',
+  acciones,
+  registros: [
+    {
+      id: 'reg-1',
+      procesos: ['P'],
+      categoriaPresupuestaria: 'APNOP',
+      estructura: {
+        actividad: { id: 'pd-act-1', codigo: '5000643', nombre: 'Desarrollo de acciones de política exterior', funcionalId: 'rc-fun-0' },
+        funcional: { id: 'rc-fun-0', funcion: '02 Relaciones exteriores', division: '002 Servicio diplomático', grupo: '0002 Servicio diplomático' },
+      },
+    },
+  ],
+});
+
+/** Una por bandeja del creador de Relaciones Exteriores: Borradores, Enviados y Recibidos. */
+const EJEMPLOS_RREE: SolicitudClasificador[] = [
+  ejemploRree('0007', ESTADO.APROBADO, [
+    VERIFICADA_POR_CREADOR,
+    accion('reviewer', 'Revisado', 'Jorge Salas Vega', '10:15:00'),
+    accion('evaluator', 'Evaluado', 'Elena Paredes Campos', '11:00:00'),
+    accion('approver', ESTADO.APROBADO, 'Mario Cárdenas León', '12:00:00'),
+  ]),
+  ejemploRree('0006', ESTADO.VERIFICADO, [VERIFICADA_POR_CREADOR]),
+  ejemploRree('0005', ESTADO.ELABORADO),
+];
+
 /**
- * Solicitudes de ejemplo con las que arranca el navegador (una por sección de la Bandeja): Borradores, Enviados del
- * creador y Recibidos del aprobador, Recibidos del creador y Enviados del aprobador, y Papelera.
+ * Solicitudes de ejemplo con las que arranca el navegador: en el MEF, una por sección de la Bandeja (Borradores,
+ * Enviados, Recibidos y Papelera); en Relaciones Exteriores, una en Recibidos, Enviados y Borradores del creador.
  */
 export const SOLICITUDES_CLASIFICADOR_DE_EJEMPLO: SolicitudClasificador[] = [
   ejemplo('0004', ESTADO.ELIMINADO, 'Modificación'),
   ejemplo('0003', ESTADO.APROBADO),
   ejemplo('0002', ESTADO.VERIFICADO),
   ejemplo('0001', ESTADO.ELABORADO),
+  ...EJEMPLOS_RREE,
 ];
+
+/**
+ * Suma los ejemplos de Relaciones Exteriores a lo que el navegador ya tenía guardado, sin tocar esas solicitudes.
+ * Si el correlativo de un ejemplo ya está usado, toma el siguiente libre.
+ */
+function conEjemplosRree(guardadas: SolicitudClasificador[]): SolicitudClasificador[] {
+  if (guardadas.length === 0) return guardadas;
+  const lista = [...guardadas];
+  for (const nueva of [...EJEMPLOS_RREE].reverse()) {
+    if (lista.some((s) => s.id === nueva.id)) continue;
+    const usado = lista.some((s) => s.numero === nueva.numero);
+    const mayor = Math.max(...lista.map((s) => Number(s.numero) || 0));
+    lista.push(usado ? { ...nueva, numero: String(mayor + 1).padStart(4, '0') } : nueva);
+  }
+  return lista;
+}
 
 /** Lo guardado en el navegador; si no hay nada guardado todavía, los ejemplos. */
 function leer(): SolicitudClasificador[] {
@@ -95,7 +154,7 @@ function leer(): SolicitudClasificador[] {
     const crudo = localStorage.getItem(CLAVE_SOLICITUDES_CLASIFICADOR);
     if (crudo === null) return SOLICITUDES_CLASIFICADOR_DE_EJEMPLO;
     const datos: unknown = JSON.parse(crudo);
-    return Array.isArray(datos) ? (datos as SolicitudClasificador[]) : [];
+    return Array.isArray(datos) ? conEjemplosRree(datos as SolicitudClasificador[]) : [];
   } catch {
     return [];
   }
@@ -104,7 +163,7 @@ function leer(): SolicitudClasificador[] {
 /**
  * Solicitudes del clasificador programático, guardadas en el navegador (no hay backend para este proceso): «Grabar» la
  * deja Elaborada (Borradores del creador), «Verificar y enviar» la pasa a Verificada (Enviados del creador y Recibidos
- * del aprobador; en Relaciones Exteriores, del revisor, y de ahí al evaluador y al aprobador) y «Eliminar» la manda a la Papelera. Arranca con una solicitud de ejemplo por sección. Expone también
+ * del aprobador; en Relaciones Exteriores, del revisor, y de ahí al evaluador y al aprobador) y «Eliminar» la manda a la Papelera. Arranca con solicitudes de ejemplo. Expone también
  * los contadores del menú de la Bandeja.
  */
 @Injectable({ providedIn: 'root' })

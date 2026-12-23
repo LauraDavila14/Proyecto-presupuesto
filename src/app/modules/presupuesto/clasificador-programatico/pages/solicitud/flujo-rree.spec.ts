@@ -103,10 +103,13 @@ describe('Clasificador programático · recorrido de Relaciones Exteriores', () 
     revisor.pagina.comentario.set('Falta la finalidad');
     revisor.pagina.onConfirmarObservar();
     expect(estado()).toBe('Observado');
+    revisor.fixture.detectChanges();
+    expect(revisor.texto()).withContext('sin recuadro ni trazabilidad para el Revisor').not.toContain('Observado por');
 
     const creador = entrar('creator', 'Creador', id);
     expect(creador.pagina.headerState()).toBe('observed');
     expect(creador.texto()).toContain('Falta la finalidad');
+    expect(creador.texto()).toContain('Observado por');
     creador.pagina.editar();
     creador.pagina.onConfirmarGrabar();
     creador.pagina.onConfirmarVerificar();

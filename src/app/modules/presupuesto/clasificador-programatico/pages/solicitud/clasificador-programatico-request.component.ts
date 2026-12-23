@@ -1165,7 +1165,7 @@ export class ClasificadorProgramaticoRequestComponent {
     if (!this.pendienteDeMi() || !this.comentario().trim()) return;
     this.registrar('Observado', { comentario: this.comentario().trim() });
     this.cerrarModalesDeRespuesta();
-    this.mostrarAviso('creation-observed');
+    if (this.rol() !== 'reviewer') this.mostrarAviso('creation-observed');
   }
 
   onConfirmarRechazar(): void {
@@ -1182,15 +1182,19 @@ export class ClasificadorProgramaticoRequestComponent {
     this.motivoRechazo.set('');
   }
 
+  /** El Revisor no ve su propia observación en pantalla (ni recuadro ni «Observado por»); quien corrige, sí. */
+  private readonly seMuestra = (a: AccionFlujo) => !(this.rol() === 'reviewer' && a.estado === 'Observado');
+
   /** La observación o el rechazo vigente, para mostrarlo sobre la solicitud. */
-  readonly respuesta = computed(() =>
-    this.estado() === 'Observado' || this.estado() === 'Rechazado' ? (this.acciones().at(-1) ?? null) : null,
-  );
+  readonly respuesta = computed(() => {
+    const ultima = this.estado() === 'Observado' || this.estado() === 'Rechazado' ? this.acciones().at(-1) : undefined;
+    return ultima && this.seMuestra(ultima) ? ultima : null;
+  });
 
   /** Quién hizo cada paso y cuándo, para el pie de la solicitud. */
   readonly trazabilidad = computed<ActionTrackerSummary[]>(() => [
     { label: 'Elaborado por', actionBy: this.elaboradoPor().toUpperCase(), date: this.fechaElaboracion() },
-    ...this.acciones().map((a) => ({ label: `${a.estado} por`, actionBy: a.por.toUpperCase(), date: a.fecha })),
+    ...this.acciones().filter(this.seMuestra).map((a) => ({ label: `${a.estado} por`, actionBy: a.por.toUpperCase(), date: a.fecha })),
   ]);
 
   private registrar(estado: EstadoSolicitudClasificador, extra: { comentario?: string; motivo?: string } = {}): void {

@@ -1,3 +1,4 @@
+import { NUMEROS_DE_DOCUMENTOS_APROBADOS, idDeDocumentoAprobado } from '../../../../core/state/clasificador-solicitudes.service';
 import type {
   DocumentsRecordsColumn,
   DocumentsRecordsConfig,
@@ -29,13 +30,11 @@ const TIPOS_ACCION_CREAR = ['Creación', 'Modificación'];
  */
 
 const documentColumns: DocumentsRecordsColumn[] = [
-  { key: 'document', label: 'Documento', visibility: 'visible', group: 'default', widthClass: 'w-[280px]' },
-  { key: 'number', label: 'Número', visibility: 'visible', group: 'default', widthClass: 'w-[160px]' },
+  { key: 'number', label: 'Número solicitud', visibility: 'visible', group: 'default', widthClass: 'w-[180px]' },
   { key: 'actionType', label: 'Tipo de acción', visibility: 'visible', group: 'default', widthClass: 'w-[140px]' },
   { key: 'status', label: 'Estado', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', kind: 'flow-status' },
-  { key: 'system', label: 'Sistema', visibility: 'visible', group: 'default', widthClass: 'w-[150px]' },
-  { key: 'date', label: 'Fecha de registro', visibility: 'visible', group: 'default', widthClass: 'w-[120px]' },
-  { key: 'entity', label: 'Entidad', visibility: 'visible', group: 'default', widthClass: 'w-[280px]' },
+  { key: 'date', label: 'Fecha de registro', visibility: 'visible', group: 'default', widthClass: 'w-[140px]' },
+  { key: 'entity', label: 'Unidad ejecutora', visibility: 'visible', group: 'default', widthClass: 'w-[320px]' },
 ];
 
 const ESTRUCTURA = 'Estructura programática';
@@ -67,32 +66,31 @@ const recordColumns: DocumentsRecordsColumn[] = [
 ];
 
 const fieldsMenuOptions: DocumentsRecordsMenuOption[] = [
-  { label: 'Documento' },
+  { label: 'Número solicitud' },
   { label: 'Tipo de acción' },
   { label: 'Estado' },
   { label: 'Fecha de registro' },
-  { label: 'Entidad' },
+  { label: 'Unidad ejecutora' },
 ];
 
 const filterCampoOptions: DocumentsRecordsFilterOption[] = [
-  { label: 'Documento', value: 'document' },
-  { label: 'Número', value: 'number' },
+  { label: 'Número solicitud', value: 'number' },
   { label: 'Tipo de acción', value: 'actionType' },
   { label: 'Estado', value: 'status' },
-  { label: 'Entidad', value: 'entity' },
+  { label: 'Unidad ejecutora', value: 'entity' },
 ];
 
 const filterValorOptions: DocumentsRecordsFilterOption[] = [{ label: 'Aprobado', value: 'Aprobado' }];
 
-// Filas de ejemplo del diseño: mismos datos repetidos, solo cambia el número.
-const documentRows: DocumentsRecordsRow[] = ['0005', '0004', '0003', '0002', '0001'].map((numero) => ({
+// Solicitudes aprobadas de ejemplo: cada fila abre la suya (`solicitudId`).
+const documentRows: DocumentsRecordsRow[] = NUMEROS_DE_DOCUMENTOS_APROBADOS.map((numero) => ({
+  solicitudId: idDeDocumentoAprobado(numero),
   document: NOMBRE_DOCUMENTO,
   number: numero,
   actionType: 'Creación',
   status: 'Aprobado',
-  system: 'Presupuesto',
   date: '15/06/2026',
-  entity: 'Ministerio de Economía y Finanzas',
+  entity: 'Ministerio de Relaciones Exteriores',
 }));
 
 // Registros de ejemplo del diseño (nodo de Figma 3326:462158): estructura programática, clasificador funcional y vigencia.
@@ -209,7 +207,6 @@ export const CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG: DocumentsRecordsConfig 
   recordHistoryDocumentLabel: NOMBRE_DOCUMENTO,
   recordHistoryKind: 'documento',
   buildRecordHistory: historialDelRegistro,
-  documentFilter1: { label: 'Documento', key: 'document', options: [NOMBRE_DOCUMENTO] },
   documentFilter2: { label: 'Fecha de registro', key: 'date', options: ['15/06/2026'] },
   buildDocumentHistory: historialDelDocumento,
   statusFilterOptions: ['Aprobado'],

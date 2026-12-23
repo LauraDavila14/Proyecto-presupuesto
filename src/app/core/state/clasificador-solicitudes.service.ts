@@ -40,6 +40,21 @@ export const PENDIENTE_DE: Partial<Record<UserRole, EstadoSolicitudClasificador>
   approver: 'Validado',
 };
 
+/** Filas de «Historial del documento», del paso más antiguo al más reciente. */
+export function filasDeHistorial(s: SolicitudClasificador) {
+  return historialDeSolicitud(s).map((paso) => {
+    const [fecha, hora = ''] = paso.fecha.split(/\s+/);
+    return {
+      usuario: paso.por,
+      rol: paso.rol === 'evaluator' ? 'DGPP' : s.entidad,
+      fecha,
+      hora,
+      estado: paso.estado.toUpperCase(),
+      comentario: paso.comentario ?? '',
+    };
+  });
+}
+
 /** Revisor y Evaluador solo existen en este recorrido; creador y aprobador, según su entidad. */
 export function esDelFlujoRree(rol: UserRole, entidadId: string | null | undefined): boolean {
   return rol === 'reviewer' || rol === 'evaluator' || entidadId === ENTIDAD_FLUJO_RREE;
@@ -122,18 +137,32 @@ const ejemploRree = (numero: string, estado: EstadoSolicitudClasificador, accion
   ],
 });
 
-/** Una por bandeja del creador de Relaciones Exteriores: Papelera, Recibidos, Enviados y Borradores. */
-const EJEMPLOS_RREE: SolicitudClasificador[] = [
-  ejemploRree('0008', ESTADO.ELIMINADO, [accion('creator', ESTADO.ELIMINADO, 'Rosa Quispe Huamán', '09:45:00')]),
-  ejemploRree('0007', ESTADO.APROBADO, [
-    VERIFICADA_POR_CREADOR,
-    accion('reviewer', 'Revisado', 'Jorge Salas Vega', '10:15:00'),
-    accion('evaluator', 'Validado', 'Elena Paredes Campos', '11:00:00'),
-    accion('approver', ESTADO.APROBADO, 'Mario Cárdenas León', '12:00:00'),
-  ]),
-  ejemploRree('0006', ESTADO.VERIFICADO, [VERIFICADA_POR_CREADOR]),
-  ejemploRree('0005', ESTADO.ELABORADO),
+const APROBACION_COMPLETA = [
+  VERIFICADA_POR_CREADOR,
+  accion('reviewer', 'Revisado', 'Jorge Salas Vega', '10:15:00'),
+  accion('evaluator', 'Validado', 'Elena Paredes Campos', '11:00:00'),
+  accion('approver', ESTADO.APROBADO, 'Mario Cárdenas León', '12:00:00'),
 ];
+
+/** Una por bandeja del creador de Relaciones Exteriores: Papelera, Recibidos, Enviados y Borradores. */
+const EJEMPLOS_DE_BANDEJA: SolicitudClasificador[] = [
+  { ...ejemploRree('0009', ESTADO.ELIMINADO, [accion('creator', ESTADO.ELIMINADO, 'Rosa Quispe Huamán', '09:45:00')]), id: 'clf-ejemplo-0008' },
+  { ...ejemploRree('0008', ESTADO.APROBADO, APROBACION_COMPLETA), id: 'clf-ejemplo-0007' },
+  { ...ejemploRree('0007', ESTADO.VERIFICADO, [VERIFICADA_POR_CREADOR]), id: 'clf-ejemplo-0006' },
+  { ...ejemploRree('0006', ESTADO.ELABORADO), id: 'clf-ejemplo-0005' },
+];
+
+/** Números de las solicitudes aprobadas que lista la pestaña Documentos de «Documentos y registros». */
+export const NUMEROS_DE_DOCUMENTOS_APROBADOS = ['0005', '0004', '0003', '0002', '0001'];
+
+export const idDeDocumentoAprobado = (numero: string): string => `clf-documento-${numero}`;
+
+const DOCUMENTOS_APROBADOS: SolicitudClasificador[] = NUMEROS_DE_DOCUMENTOS_APROBADOS.map((numero) => ({
+  ...ejemploRree(numero, ESTADO.APROBADO, APROBACION_COMPLETA),
+  id: idDeDocumentoAprobado(numero),
+}));
+
+const EJEMPLOS_RREE: SolicitudClasificador[] = [...EJEMPLOS_DE_BANDEJA, ...DOCUMENTOS_APROBADOS];
 
 /**
  * Solicitudes de ejemplo con las que arranca el navegador: en el MEF, una por sección de la Bandeja (Borradores,
@@ -149,14 +178,15 @@ export const SOLICITUDES_CLASIFICADOR_DE_EJEMPLO: SolicitudClasificador[] = [
 
 /**
  * Suma los ejemplos de Relaciones Exteriores a lo que el navegador ya tenía guardado, sin tocar esas solicitudes.
- * Si el correlativo de un ejemplo ya está usado, toma el siguiente libre.
+ * Si el correlativo de un ejemplo de bandeja ya está usado en ese recorrido, toma el siguiente libre; los de la pestaña
+ * Documentos conservan el suyo, que es el que se lista ahí.
  */
 function conEjemplosRree(guardadas: SolicitudClasificador[]): SolicitudClasificador[] {
   if (guardadas.length === 0) return guardadas;
   const lista = [...guardadas];
   for (const nueva of [...EJEMPLOS_RREE].reverse()) {
     if (lista.some((s) => s.id === nueva.id)) continue;
-    const usado = lista.some((s) => s.numero === nueva.numero);
+    const usado = !nueva.id.startsWith('clf-documento-') && lista.some((s) => s.flujo === 'rree' && s.numero === nueva.numero);
     const mayor = Math.max(...lista.map((s) => Number(s.numero) || 0));
     lista.push(usado ? { ...nueva, numero: String(mayor + 1).padStart(4, '0') } : nueva);
   }

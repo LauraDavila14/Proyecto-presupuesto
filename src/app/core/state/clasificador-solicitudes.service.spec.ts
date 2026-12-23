@@ -26,10 +26,10 @@ describe('ClasificadorSolicitudesService', () => {
     TestBed.resetTestingModule();
     const conEjemplos = TestBed.inject(ClasificadorSolicitudesService);
     expect(conEjemplos.solicitudes()).toEqual(SOLICITUDES_CLASIFICADOR_DE_EJEMPLO);
-    expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([2, 2, 2, 2]);
-    expect(conEjemplos.siguienteNumero()).toBe('0009');
+    expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([2, 2, 7, 2]);
+    expect(conEjemplos.siguienteNumero()).toBe('0010');
     for (const seccion of ['Recibidos', 'Enviados', 'Borradores', 'Papelera']) {
-      expect(conEjemplos.bandeja('creator', 'ent-rree', seccion).length).withContext(seccion).toBe(1);
+      expect(conEjemplos.bandeja('creator', 'ent-rree', seccion).length).withContext(seccion).toBe(seccion === 'Recibidos' ? 6 : 1);
     }
   });
 
@@ -86,7 +86,10 @@ describe('ClasificadorSolicitudesService', () => {
     servicio.guardar(solicitud('a', '0005'));
     TestBed.resetTestingModule();
     const recuperadas = TestBed.inject(ClasificadorSolicitudesService).solicitudes();
-    expect(recuperadas.map((s) => s.id)).toEqual(['a', 'clf-ejemplo-0005', 'clf-ejemplo-0006', 'clf-ejemplo-0007', 'clf-ejemplo-0008']);
-    expect(new Set(recuperadas.map((s) => s.numero)).size).toBe(5);
+    expect(recuperadas[0].id).toBe('a');
+    expect(recuperadas.length).toBe(10);
+    for (const numero of ['0001', '0002', '0003', '0004', '0005']) {
+      expect(recuperadas.find((s) => s.id === `clf-documento-${numero}`)?.numero).toBe(numero);
+    }
   });
 });

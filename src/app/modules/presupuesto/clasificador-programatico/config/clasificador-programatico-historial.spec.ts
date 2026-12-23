@@ -45,20 +45,24 @@ describe('historialDelRegistro', () => {
     expect(CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG.buildRecordHistory).toBe(historialDelRegistro);
   });
 
-  it('el historial del documento va del más reciente al más antiguo y en presentación compacta', () => {
-    const { compacto, staticRows } = historialDelDocumento() as { compacto: boolean; staticRows: { usuario: string; estado: string; fecha: string }[] };
-    expect(compacto).toBe(true);
-    expect((historialDelDocumento() as { mayusculas: boolean }).mayusculas).toBe(true);
-    expect(staticRows.map((f) => [f.estado, f.usuario, f.fecha])).toEqual([
-      ['APROBADO', 'LUIS RAMÍREZ SOTO', '26/10/25'],
-      ['VERIFICADO', 'ANA TORRES DÍAZ', '25/10/25'],
-      ['ELABORADO', 'ANA TORRES DÍAZ', '24/10/25'],
+  it('el historial del documento muestra los pasos de Relaciones Exteriores, del más reciente al más antiguo', () => {
+    const fila = CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG.documentRows[0];
+    const historial = historialDelDocumento(fila) as { compacto: boolean; mayusculas: boolean; staticRows: { usuario: string; rol: string; estado: string }[] };
+    expect([historial.compacto, historial.mayusculas]).toEqual([true, true]);
+    expect(historial.staticRows.map((f) => [f.estado, f.usuario])).toEqual([
+      ['APROBADO', 'Mario Cárdenas León'],
+      ['VALIDADO', 'Elena Paredes Campos'],
+      ['REVISADO', 'Jorge Salas Vega'],
+      ['VERIFICADO', 'Rosa Quispe Huamán'],
+      ['ELABORADO', 'Rosa Quispe Huamán'],
     ]);
+    expect(historial.staticRows[1].rol).toBe('DGPP');
   });
 
-  it('la pestaña Documentos filtra por Documento y Fecha de registro, y sus filas están Aprobadas', () => {
+  it('la pestaña Documentos no muestra Documento ni Sistema, filtra por Fecha de registro, y sus filas están Aprobadas', () => {
     const cfg = CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG;
-    expect(cfg.documentFilter1?.label).toBe('Documento');
+    expect(cfg.documentColumns.map((c) => c.label)).toEqual(['Número solicitud', 'Tipo de acción', 'Estado', 'Fecha de registro', 'Unidad ejecutora']);
+    expect(cfg.documentRows.every((f) => f['entity'] === 'Ministerio de Relaciones Exteriores' && !!f['solicitudId'])).toBe(true);
     expect(cfg.documentFilter2?.label).toBe('Fecha de registro');
     expect(cfg.documentRows.every((f) => f['status'] === 'Aprobado')).toBe(true);
     expect(cfg.contenidoEnMayusculas).toBe(true);

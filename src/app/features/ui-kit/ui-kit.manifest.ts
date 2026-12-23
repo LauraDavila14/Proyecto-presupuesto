@@ -5063,6 +5063,11 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "descripcion": null
       },
       {
+        "nombre": "rowOpened",
+        "tipo": "DocumentsRecordsRow",
+        "descripcion": "Clic en una fila de Documentos que trae `solicitudId` (o en su número)."
+      },
+      {
         "nombre": "selectionChanged",
         "tipo": "DocumentsRecordsSelectionChange",
         "descripcion": null
@@ -5111,6 +5116,12 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "via": [
           "bg-surface-high",
           "bg-surface-muted"
+        ]
+      },
+      {
+        "token": "--sys-color-border-states-focus",
+        "via": [
+          "var()"
         ]
       },
       {
@@ -5163,6 +5174,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "via": [
           "rounded-l-siaf-sm",
           "rounded-r-siaf-sm",
+          "rounded-siaf-sm",
           "rounded-tl-siaf-sm"
         ]
       }

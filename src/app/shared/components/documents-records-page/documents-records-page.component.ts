@@ -377,6 +377,7 @@ type DocumentsRecordsRoleMode = 'creator' | 'approver' | 'readOnly';
                   [selectionDisabled]="selectionDisabled"
                   (selectionChanged)="toggleRowSelection($event)"
                   (historyOpened)="openHistory($event)"
+                  (rowOpened)="abrirSolicitud($event)"
                 />
               }
 
@@ -894,6 +895,11 @@ export class DocumentsRecordsPageComponent implements OnChanges {
     // CREADOR solo puede seleccionar Elaborados
     return row['status'] !== selectableStatus;
   };
+
+  /** Abre la solicitud de una fila de Documentos (`solicitudId`) en la pantalla de solicitud del proceso. */
+  abrirSolicitud(row: DocumentsRecordsRow): void {
+    void this.router.navigate([this.effectiveConfig.defaultRequestRoute], { queryParams: { id: row['solicitudId'] } });
+  }
 
   documentRoute = (row: DocumentsRecordsRow): string => {
     if (typeof row['linkRoute'] === 'string') {

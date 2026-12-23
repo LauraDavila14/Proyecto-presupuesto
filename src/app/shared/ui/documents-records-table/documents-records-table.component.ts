@@ -117,7 +117,7 @@ export type DocumentsRecordsSelectionChange = {
             </tr>
           }
           @for (row of grupoFilas && !grupoAbierto ? [] : rows; track rowTrackValue(row, $index)) {
-            <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.h-12]="activeTab === 'records'">
+            <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.h-12]="activeTab === 'records'" [class.cursor-pointer]="seAbre(row)" (click)="abrirDesdeFila($event, row)">
               @if (conCasillas) {
                 <td class="px-siaf-sm py-siaf-xs" [class.h-[58px]]="activeTab === 'documents'">
                   <input
@@ -142,6 +142,8 @@ export type DocumentsRecordsSelectionChange = {
                     <siaf-flow-status-tag [status]="flowStatus(row[column.key])" size="small" />
                   } @else if (column.kind === 'record-status') {
                     <siaf-record-status-tag [status]="recordStatus(row[column.key])" [size]="activeTab === 'records' ? 'small' : 'standard'" />
+                  } @else if (column.key === 'number' && seAbre(row)) {
+                    <button class="rounded-siaf-sm underline underline-offset-2 hover:text-text focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[var(--sys-color-border-states-focus)]" type="button" [attr.aria-label]="'Abrir solicitud ' + row[column.key]" (click)="rowOpened.emit(row)">{{ row[column.key] }}</button>
                   } @else {
                     <span class="block truncate" siafTooltip>{{ row[column.key] }}</span>
                   }
@@ -184,6 +186,18 @@ export class DocumentsRecordsTableComponent {
 
   @Output() selectionChanged = new EventEmitter<DocumentsRecordsSelectionChange>();
   @Output() historyOpened = new EventEmitter<DocumentsRecordsRow>();
+  /** Clic en una fila de Documentos que trae `solicitudId` (o en su número). */
+  @Output() rowOpened = new EventEmitter<DocumentsRecordsRow>();
+
+  seAbre(row: DocumentsRecordsRow): boolean {
+    return this.activeTab === 'documents' && typeof row['solicitudId'] === 'string';
+  }
+
+  /** La casilla, los botones y los enlaces de la fila hacen lo suyo. */
+  abrirDesdeFila(event: Event, row: DocumentsRecordsRow): void {
+    if (!this.seAbre(row) || (event.target as HTMLElement).closest('button, a, input, label')) return;
+    this.rowOpened.emit(row);
+  }
 
   get conCasillas(): boolean {
     return this.activeTab === 'documents' || this.selectable;

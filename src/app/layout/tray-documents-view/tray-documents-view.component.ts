@@ -10,7 +10,7 @@ import { IconDropdownMenuComponent, IconDropdownMenuItem } from '../../shared/ui
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { RecordsSearchToolbarComponent } from '../../shared/components/records-search-toolbar/records-search-toolbar.component';
 import { TableControlsComponent } from '../../shared/components/table-controls/table-controls.component';
-import { ClasificadorSolicitudesService, SolicitudClasificador, esDelFlujoRree, historialDeSolicitud } from '../../core/state/clasificador-solicitudes.service';
+import { ClasificadorSolicitudesService, SolicitudClasificador, esDelFlujoRree, filasDeHistorial } from '../../core/state/clasificador-solicitudes.service';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { PermissionService } from '../../core/auth/permission.service';
 import { TooltipDirective } from '../../shared/ui/tooltip/tooltip.directive';
@@ -405,17 +405,7 @@ export class TrayDocumentsViewComponent implements OnChanges {
       compacto: true,
       mayusculas: this.formatoRree,
       resumenEnMayusculas: this.formatoRree,
-      staticRows: historialDeSolicitud(solicitud).map((paso) => {
-        const [fecha, hora = ''] = paso.fecha.split(/\s+/);
-        return {
-          usuario: paso.por,
-          rol: paso.rol === 'evaluator' ? 'DGPP' : solicitud.entidad,
-          fecha,
-          hora,
-          estado: paso.estado.toUpperCase(),
-          comentario: paso.comentario ?? '',
-        };
-      }),
+      staticRows: filasDeHistorial(solicitud),
     };
     this.historialAbierto = true;
   }

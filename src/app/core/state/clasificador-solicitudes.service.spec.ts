@@ -28,9 +28,24 @@ describe('ClasificadorSolicitudesService', () => {
     const conEjemplos = TestBed.inject(ClasificadorSolicitudesService);
     expect(conEjemplos.solicitudes()).toEqual(SOLICITUDES_CLASIFICADOR_DE_EJEMPLO);
     expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([2, 2, 7, 2]);
-    expect(conEjemplos.siguienteNumero()).toBe('0011');
+    expect(conEjemplos.siguienteNumero()).toBe('0012');
     for (const seccion of ['Recibidos', 'Enviados', 'Borradores', 'Papelera']) {
-      expect(conEjemplos.bandeja('creator', 'ent-rree', seccion).length).withContext(seccion).toBe(({ Recibidos: 6, Enviados: 2 } as Record<string, number>)[seccion] ?? 1);
+      expect(conEjemplos.bandeja('creator', 'ent-rree', seccion).length).withContext(seccion).toBe(({ Recibidos: 6, Enviados: 3 } as Record<string, number>)[seccion] ?? 1);
+    }
+  });
+
+  it('el Evaluador recibe las revisadas y solo sigue en «Enviados» las validadas, rechazadas u observadas', () => {
+    localStorage.removeItem(CLAVE_SOLICITUDES_CLASIFICADOR);
+    TestBed.resetTestingModule();
+    const conEjemplos = TestBed.inject(ClasificadorSolicitudesService);
+    const bandeja = (seccion: string) => conEjemplos.bandeja('evaluator', 'ent-rree', seccion);
+
+    expect(bandeja('Recibidos').map((s) => s.estado)).toEqual(['Revisado']);
+    expect(bandeja('Enviados').map((s) => s.estado)).toEqual(['Validado']);
+
+    for (const [estado, sigue] of [['Observado', true], ['Rechazado', true], ['Aprobado', false]] as const) {
+      conEjemplos.cambiarEstado('clf-ejemplo-validado', estado);
+      expect(bandeja('Enviados').some((s) => s.id === 'clf-ejemplo-validado')).withContext(estado).toBe(sigue);
     }
   });
 
@@ -88,7 +103,7 @@ describe('ClasificadorSolicitudesService', () => {
     TestBed.resetTestingModule();
     const recuperadas = TestBed.inject(ClasificadorSolicitudesService).solicitudes();
     expect(recuperadas[0].id).toBe('a');
-    expect(recuperadas.length).toBe(11);
+    expect(recuperadas.length).toBe(12);
     for (const numero of ['0001', '0002', '0003', '0004', '0005']) {
       expect(recuperadas.find((s) => s.id === `clf-documento-${numero}`)?.numero).toBe(numero);
     }

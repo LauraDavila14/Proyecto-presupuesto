@@ -40,7 +40,11 @@ export const PENDIENTE_DE: Partial<Record<UserRole, EstadoSolicitudClasificador>
   approver: 'Validado',
 };
 
-const ESTADOS_DE_ENVIADOS_DEL_REVISOR: EstadoSolicitudClasificador[] = ['Revisado', 'Rechazado', 'Observado'];
+/** Lo que el Revisor y el Evaluador siguen en «Enviados»: lo que quedó como ellos lo dejaron, o devuelto. */
+const ESTADOS_DE_ENVIADOS: Partial<Record<UserRole, EstadoSolicitudClasificador[]>> = {
+  reviewer: ['Revisado', 'Rechazado', 'Observado'],
+  evaluator: ['Validado', 'Rechazado', 'Observado'],
+};
 
 /** Filas de «Historial del documento», del paso más antiguo al más reciente. */
 export function filasDeHistorial(s: SolicitudClasificador) {
@@ -175,6 +179,7 @@ const EJEMPLOS_DE_BANDEJA: SolicitudClasificador[] = [
   { ...ejemploRree('0007', ESTADO.VERIFICADO, [VERIFICADA_POR_CREADOR]), id: 'clf-ejemplo-0006' },
   { ...ejemploRree('0006', ESTADO.ELABORADO), id: 'clf-ejemplo-0005' },
   { ...ejemploRree('0010', 'Revisado', [VERIFICADA_POR_CREADOR, accion('reviewer', 'Revisado', 'Jorge Salas Vega', '10:15:00')]), id: 'clf-ejemplo-revisado' },
+  { ...ejemploRree('0011', 'Validado', APROBACION_COMPLETA.slice(0, 3)), id: 'clf-ejemplo-validado' },
 ];
 
 /** Números de las solicitudes aprobadas que lista la pestaña Documentos de «Documentos y registros». */
@@ -287,8 +292,8 @@ export class ClasificadorSolicitudesService {
       if (seccion === 'Recibidos') return en(PENDIENTE_DE[rol]!);
       if (seccion === 'Enviados') {
         const atendidas = propias.filter((s) => s.acciones?.some((a) => a.rol === rol));
-        // El Revisor solo sigue las que quedaron como las dejó él: revisadas, rechazadas u observadas.
-        return rol === 'reviewer' ? atendidas.filter((s) => ESTADOS_DE_ENVIADOS_DEL_REVISOR.includes(s.estado)) : atendidas;
+        const estados = ESTADOS_DE_ENVIADOS[rol];
+        return estados ? atendidas.filter((s) => estados.includes(s.estado)) : atendidas;
       }
       return [];
     }

@@ -49,6 +49,22 @@ describe('ClasificadorSolicitudesService', () => {
     }
   });
 
+  it('el Revisor y el Evaluador nunca se quedan sin «Recibidos» ni «Enviados»', () => {
+    localStorage.removeItem(CLAVE_SOLICITUDES_CLASIFICADOR);
+    TestBed.resetTestingModule();
+    const conEjemplos = TestBed.inject(ClasificadorSolicitudesService);
+    const bandejas = [['reviewer', 'Recibidos'], ['reviewer', 'Enviados'], ['evaluator', 'Recibidos'], ['evaluator', 'Enviados']] as const;
+
+    for (let vuelta = 0; vuelta < 3; vuelta++) {
+      for (const [rol, seccion] of bandejas) {
+        for (const s of conEjemplos.bandeja(rol, 'ent-rree', seccion)) conEjemplos.cambiarEstado(s.id, 'Aprobado');
+        for (const [r, b] of bandejas) expect(conEjemplos.bandeja(r, 'ent-rree', b).length).withContext(`${r} ${b}`).toBeGreaterThan(0);
+      }
+    }
+    const numeros = conEjemplos.solicitudes().filter((s) => s.flujo === 'rree' && !s.id.startsWith('clf-documento-')).map((s) => s.numero);
+    expect(new Set(numeros).size).withContext('sin correlativos repetidos').toBe(numeros.length);
+  });
+
   it('empieza vacío y el primer correlativo es 0001', () => {
     expect(servicio.solicitudes()).toEqual([]);
     expect(servicio.siguienteNumero()).toBe('0001');

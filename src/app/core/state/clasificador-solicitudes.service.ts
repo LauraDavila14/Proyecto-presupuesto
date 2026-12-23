@@ -252,6 +252,41 @@ function conEstadosVigentes(s: SolicitudClasificador): SolicitudClasificador {
   };
 }
 
+/** «Recibidos» y «Enviados» del Revisor y del Evaluador, con el ejemplo que repone cada una si queda vacía. */
+const BANDEJAS_QUE_NO_QUEDAN_VACIAS: { rol: UserRole; seccion: 'Recibidos' | 'Enviados'; estado: EstadoSolicitudClasificador; acciones: AccionFlujo[] }[] = [
+  { rol: 'reviewer', seccion: 'Recibidos', estado: ESTADO.VERIFICADO, acciones: [VERIFICADA_POR_CREADOR] },
+  { rol: 'evaluator', seccion: 'Recibidos', estado: 'Revisado', acciones: APROBACION_COMPLETA.slice(0, 2) },
+  { rol: 'reviewer', seccion: 'Enviados', estado: 'Revisado', acciones: APROBACION_COMPLETA.slice(0, 2) },
+  { rol: 'evaluator', seccion: 'Enviados', estado: 'Validado', acciones: APROBACION_COMPLETA.slice(0, 3) },
+];
+
+/** Lo que entra en «Recibidos» o «Enviados» de quien revisa o evalúa en Relaciones Exteriores. */
+function estaEnBandejaRree(s: SolicitudClasificador, rol: UserRole, seccion: 'Recibidos' | 'Enviados'): boolean {
+  if (s.flujo !== 'rree') return false;
+  if (seccion === 'Recibidos') return s.estado === PENDIENTE_DE[rol];
+  const estados = ESTADOS_DE_ENVIADOS[rol];
+  return !!s.acciones?.some((a) => a.rol === rol) && (!estados || estados.includes(s.estado));
+}
+
+/**
+ * Para la demostración: el Revisor y el Evaluador siempre tienen algo en «Recibidos» y en «Enviados». Si ya atendieron
+ * todo, se suma una solicitud de ejemplo con el siguiente correlativo. Solo donde hay ejemplos cargados.
+ */
+function conBandejasAtendidas(lista: SolicitudClasificador[]): SolicitudClasificador[] {
+  if (!lista.some((s) => s.id.startsWith('clf-ejemplo-'))) return lista;
+  const completa = [...lista];
+  for (const { rol, seccion, estado, acciones } of BANDEJAS_QUE_NO_QUEDAN_VACIAS) {
+    if (completa.some((s) => estaEnBandejaRree(s, rol, seccion))) continue;
+    const mayor = completa.reduce((max, s) => Math.max(max, Number(s.numero) || 0), 0);
+    const numero = String(mayor + 1).padStart(4, '0');
+    const nueva = { ...ejemploRree(numero, estado, acciones), id: `clf-ejemplo-bandeja-${numero}` };
+    // Lo que está por atender lleva un registro «Nuevo», para poder observarlo.
+    const registros = estado === 'Validado' ? nueva.registros : [...(nueva.registros ?? []), REGISTRO_NUEVO_DE_EJEMPLO];
+    completa.push({ ...nueva, registros });
+  }
+  return completa;
+}
+
 /** Lo guardado en el navegador; si no hay nada guardado todavía, los ejemplos. */
 function leer(): SolicitudClasificador[] {
   try {
@@ -272,7 +307,7 @@ function leer(): SolicitudClasificador[] {
  */
 @Injectable({ providedIn: 'root' })
 export class ClasificadorSolicitudesService {
-  private readonly lista = signal<SolicitudClasificador[]>(leer());
+  private readonly lista = signal<SolicitudClasificador[]>(conBandejasAtendidas(leer()));
 
   readonly solicitudes = this.lista.asReadonly();
 
@@ -299,13 +334,8 @@ export class ClasificadorSolicitudesService {
     const respondidas = en(...ESTADOS_RESPUESTA_APROBADOR);
 
     if (rree && PENDIENTE_DE[rol]) {
-      if (seccion === 'Recibidos') return en(PENDIENTE_DE[rol]!);
-      if (seccion === 'Enviados') {
-        const atendidas = propias.filter((s) => s.acciones?.some((a) => a.rol === rol));
-        const estados = ESTADOS_DE_ENVIADOS[rol];
-        return estados ? atendidas.filter((s) => estados.includes(s.estado)) : atendidas;
-      }
-      return [];
+      if (seccion !== 'Recibidos' && seccion !== 'Enviados') return [];
+      return propias.filter((x) => estaEnBandejaRree(x, rol, seccion));
     }
     if (rol === 'approver') {
       if (seccion === 'Recibidos') return en(ESTADO.VERIFICADO);
@@ -361,7 +391,8 @@ export class ClasificadorSolicitudesService {
     this.lista.set(solicitudes);
   }
 
-  private actualizar(lista: SolicitudClasificador[]): void {
+  private actualizar(cambiada: SolicitudClasificador[]): void {
+    const lista = conBandejasAtendidas(cambiada);
     this.lista.set(lista);
     try {
       localStorage.setItem(CLAVE_SOLICITUDES_CLASIFICADOR, JSON.stringify(lista));

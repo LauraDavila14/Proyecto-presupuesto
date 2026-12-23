@@ -16,7 +16,7 @@
     [approveLabel]="etiquetaAccion()"
     [approveDisabled]="bloqueadaPorObservaciones()"
     [rejectDisabled]="bloqueadaPorObservaciones()"
-    (approved)="modalAccion.set(true)"
+    (approved)="abrirAccion()"
     (observed)="abrirObservarSolicitud()"
     (rejected)="modalRechazar.set(true)"
     (returned)="regresar()"
@@ -445,7 +445,13 @@
     (confirmed)="onConfirmarAccion()"
     (canceled)="modalAccion.set(false)"
     (closed)="modalAccion.set(false)"
-  />
+  >
+    @if (rol() === 'evaluator') {
+      <div class="pb-siaf-md">
+        <text-area-control placeholder="Comentario de evaluación" [maxlength]="500" [value]="comentarioEvaluacion()" (valueChange)="comentarioEvaluacion.set($event)" />
+      </div>
+    }
+  </siaf-modal>
 
   <siaf-side-nav
     [open]="observando().length > 0"

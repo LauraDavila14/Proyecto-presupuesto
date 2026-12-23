@@ -117,6 +117,7 @@ type ModoActividad = 'ninguno' | 'predeterminada' | 'inversion' | 'apnop';
 // Unidad ejecutora de la solicitud: es la misma para todos los perfiles demo.
 const UNIDAD_EJECUTORA = '111110008001 MINISTERIO DE RELACIONES EXTERIORES - SECRETARÍA GENERAL';
 const ENTE_RECTOR = 'DIRECCIÓN GENERAL DE PRESUPUESTO PÚBLICO';
+const COMENTARIO_DE_EVALUACION = 'La información registrada se encuentra completa.';
 
 function formatearFechaApertura(fecha: Date): string {
   const dos = (n: number) => String(n).padStart(2, '0');
@@ -1148,6 +1149,15 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly modalRechazar = signal(false);
   readonly comentario = signal('');
   readonly motivoRechazo = signal('');
+  /** Comentario de la ventana «Validar» del Evaluador: llega lleno y se puede editar o dejar vacío. */
+  readonly comentarioEvaluacion = signal(COMENTARIO_DE_EVALUACION);
+  /** El Revisor y el Evaluador leen las respuestas en las pestañas «Detalle / Historial», sin recuadros ni avisos. */
+  private readonly leeEnPestanas = computed(() => this.rol() === 'reviewer' || this.rol() === 'evaluator');
+
+  abrirAccion(): void {
+    this.comentarioEvaluacion.set(COMENTARIO_DE_EVALUACION);
+    this.modalAccion.set(true);
+  }
   readonly motivosRechazo = ['Información incompleta', 'No cumple la normativa', 'Registro duplicado', 'Otro'];
   readonly textosAccion = computed(() => {
     const textos = {
@@ -1167,7 +1177,7 @@ export class ClasificadorProgramaticoRequestComponent {
       this.registrar('Revisado');
       this.mostrarAviso('creation-verified', 'revisado');
     } else if (rol === 'evaluator') {
-      this.registrar('Validado');
+      this.registrar('Validado', { comentario: this.comentarioEvaluacion().trim() || undefined });
       this.mostrarAviso('creation-verified', 'validado');
     } else {
       this.registrar('Aprobado');
@@ -1186,14 +1196,14 @@ export class ClasificadorProgramaticoRequestComponent {
     if (!this.pendienteDeMi() || !this.comentario().trim()) return;
     this.registrar('Observado', { comentario: this.comentario().trim() });
     this.cerrarModalesDeRespuesta();
-    if (this.rol() !== 'reviewer') this.mostrarAviso('creation-observed');
+    if (!this.leeEnPestanas()) this.mostrarAviso('creation-observed');
   }
 
   onConfirmarRechazar(): void {
     if (!this.pendienteDeMi() || this.rol() === 'creator' || this.bloqueadaPorObservaciones() || !this.comentario().trim()) return;
     this.registrar('Rechazado', { comentario: this.comentario().trim(), motivo: this.motivoRechazo() });
     this.cerrarModalesDeRespuesta();
-    if (this.rol() !== 'reviewer') this.mostrarAviso('creation-rejected');
+    if (!this.leeEnPestanas()) this.mostrarAviso('creation-rejected');
   }
 
   cerrarModalesDeRespuesta(): void {
@@ -1208,31 +1218,41 @@ export class ClasificadorProgramaticoRequestComponent {
     this.estado() === 'Observado' || this.estado() === 'Rechazado' ? (this.acciones().at(-1) ?? null) : null,
   );
 
-  /** Recuadro sobre la solicitud con la respuesta vigente; el Revisor la lee en las pestañas. */
-  readonly respuesta = computed(() => (this.rol() === 'reviewer' ? null : this.respuestaVigente()));
+  /** Recuadro sobre la solicitud con la respuesta vigente; el Revisor y el Evaluador la leen en las pestañas. */
+  readonly respuesta = computed(() => (this.leeEnPestanas() ? null : this.respuestaVigente()));
 
-  /** Pestaña «Detalle» del Revisor cuando la solicitud quedó observada o rechazada. */
+  /** Pestaña «Detalle»: la observación o el rechazo vigente y, para el Evaluador, el comentario con el que validó. */
   readonly comentarioDeRespuesta = computed<DetailHistoryComment | null>(() => {
-    const r = this.rol() === 'reviewer' ? this.respuestaVigente() : null;
-    if (!r) return null;
-    return {
-      label: r.estado === 'Observado' ? 'Comentario de observación' : 'Motivo de rechazo',
-      texto: this.textoDeRespuesta(r),
-    };
+    if (!this.leeEnPestanas()) return null;
+    const r = this.respuestaVigente();
+    const evaluador = this.rol() === 'evaluator';
+    if (r?.estado === 'Observado') return { label: 'Comentario de observación', texto: this.textoDeRespuesta(r) };
+    if (r) {
+      return evaluador
+        ? { label: 'Descripción del motivo de rechazo', texto: r.comentario ?? '' }
+        : { label: 'Motivo de rechazo', texto: this.textoDeRespuesta(r) };
+    }
+    const validacion = evaluador && this.estado() === 'Validado' ? this.acciones().at(-1) : undefined;
+    return validacion?.comentario ? { label: 'Comentario de evaluación', texto: validacion.comentario } : null;
   });
 
-  /** Pestaña «Historial»: observaciones y rechazos, del más reciente al más antiguo. */
+  /** Pestaña «Historial»: observaciones, rechazos y, para el Evaluador, validaciones; la más reciente primero. */
   readonly historialDeRespuestas = computed<DetailHistoryEntry[]>(() => {
     let iteracion = 1;
     return this.acciones()
-      .filter((a) => a.estado === 'Observado' || a.estado === 'Rechazado')
+      .filter((a) => a.estado === 'Observado' || a.estado === 'Rechazado' || (a.estado === 'Validado' && this.rol() === 'evaluator'))
       .map((a) => {
-        const observado = a.estado === 'Observado';
+        const [proceso, comentario] =
+          a.estado === 'Observado'
+            ? ['Observar Solicitud', 'Comentario de observación']
+            : a.estado === 'Rechazado'
+              ? ['Rechazar Solicitud', 'Motivo de rechazo']
+              : ['Validar Solicitud', 'Comentario de evaluación'];
         const [fecha, hora = ''] = a.fecha.split(/\s+/);
         return {
-          iteracion: observado ? iteracion++ : iteracion,
-          proceso: observado ? 'Observar Solicitud' : 'Rechazar Solicitud',
-          comentario: observado ? 'Comentario de observación' : 'Motivo de rechazo',
+          iteracion: a.estado === 'Observado' ? iteracion++ : iteracion,
+          proceso,
+          comentario,
           descripcion: this.textoDeRespuesta(a),
           fecha,
           hora,
@@ -1247,11 +1267,11 @@ export class ClasificadorProgramaticoRequestComponent {
     return (a.motivo ? `${a.motivo}: ` : '') + (a.comentario ?? '');
   }
 
-  /** Quién hizo cada paso y cuándo, para el pie de la solicitud. El Revisor no ve «Observado por» ni «Rechazado por». */
+  /** Quién hizo cada paso y cuándo, para el pie. El Revisor y el Evaluador no ven «Observado por» ni «Rechazado por». */
   readonly trazabilidad = computed<ActionTrackerSummary[]>(() => [
     { label: 'Elaborado por', actionBy: this.elaboradoPor().toUpperCase(), date: this.fechaElaboracion() },
     ...this.acciones()
-      .filter((a) => this.rol() !== 'reviewer' || (a.estado !== 'Observado' && a.estado !== 'Rechazado'))
+      .filter((a) => !this.leeEnPestanas() || (a.estado !== 'Observado' && a.estado !== 'Rechazado'))
       .map((a) => ({ label: `${a.estado} por`, actionBy: a.por.toUpperCase(), date: a.fecha })),
   ]);
 

@@ -183,7 +183,13 @@ const EJEMPLOS_DE_BANDEJA: SolicitudClasificador[] = [
   { ...ejemploRree('0007', ESTADO.VERIFICADO, [VERIFICADA_POR_CREADOR]), id: 'clf-ejemplo-0006' },
   { ...ejemploRree('0006', ESTADO.ELABORADO), id: 'clf-ejemplo-0005' },
   { ...ejemploRree('0010', 'Revisado', [VERIFICADA_POR_CREADOR, accion('reviewer', 'Revisado', 'Jorge Salas Vega', '10:15:00')]), id: 'clf-ejemplo-revisado' },
-  { ...ejemploRree('0011', 'Validado', APROBACION_COMPLETA.slice(0, 3)), id: 'clf-ejemplo-validado' },
+  {
+    ...ejemploRree('0011', 'Validado', [
+      ...APROBACION_COMPLETA.slice(0, 2),
+      { ...APROBACION_COMPLETA[2], comentario: 'La información registrada se encuentra completa.' },
+    ]),
+    id: 'clf-ejemplo-validado',
+  },
 ];
 
 /** Números de las solicitudes aprobadas que lista la pestaña Documentos de «Documentos y registros». */

@@ -153,6 +153,34 @@ describe('Clasificador programático · recorrido de Relaciones Exteriores', () 
     expect(estado()).toBe('Rechazado');
   });
 
+  for (const [accion, rotulo] of [
+    ['observar', 'Comentario de observación'],
+    ['rechazar', 'Descripción del motivo de rechazo'],
+    ['validar', 'Comentario de evaluación'],
+  ] as const) {
+    it(`tras ${accion}, el Evaluador lee «${rotulo}» en «Detalle»`, () => {
+      const id = enviarComoCreador();
+      entrar('reviewer', 'Revisor', id).pagina.onConfirmarAccion();
+      const evaluador = entrar('evaluator', 'Evaluador', id);
+      if (accion === 'validar') {
+        evaluador.pagina.abrirAccion();
+        evaluador.pagina.onConfirmarAccion();
+      } else {
+        evaluador.pagina.comentario.set('El registro presenta inconsistencias.');
+        if (accion === 'observar') evaluador.pagina.onConfirmarObservar();
+        else evaluador.pagina.onConfirmarRechazar();
+      }
+      evaluador.fixture.detectChanges();
+
+      expect(evaluador.texto()).toContain(rotulo);
+      expect(evaluador.texto()).toContain('Revisado por');
+      expect(evaluador.texto()).not.toContain('Observado por');
+      expect(evaluador.texto()).not.toContain('Rechazado por');
+      expect(evaluador.pagina.respuesta()).toBeNull();
+      expect(evaluador.pagina.historialDeRespuestas().length).toBe(1);
+    });
+  }
+
   it('el Aprobador puede rechazar, y un rol fuera de turno no cambia nada', () => {
     const id = enviarComoCreador();
     const aprobador = entrar('approver', 'Aprobador', id);

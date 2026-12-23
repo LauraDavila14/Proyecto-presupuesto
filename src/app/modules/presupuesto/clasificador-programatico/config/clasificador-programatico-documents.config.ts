@@ -148,17 +148,19 @@ const recordRows: DocumentsRecordsRow[] = [
  */
 const PROCESOS_VER = 'Vigencia en procesos';
 export const VER_CLASIFICADOR_COLUMNAS: DocumentsRecordsColumn[] = [
-  { key: 'categoria', label: 'Cat. pres.', visibility: 'visible', group: 'default', widthClass: 'w-[100px]', grupo: ESTRUCTURA },
+  { key: 'categoria', label: 'Cat. pres.', visibility: 'visible', group: 'default', widthClass: 'w-[72px] max-w-[72px]', grupo: ESTRUCTURA },
   { key: 'programa', label: 'Programa', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'tipoProducto', label: 'Tipo Prod / Proy', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', grupo: ESTRUCTURA },
   { key: 'producto', label: 'Prod / Proy', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'tipoActividad', label: 'Tipo Act / AI / Obr', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', grupo: ESTRUCTURA },
   { key: 'actividad', label: 'Act / AI / Obr', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
   { key: 'finalidad', label: 'Finalidad', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
   { key: 'funcion', label: 'Func', visibility: 'visible', group: 'default', widthClass: 'w-[60px]', grupo: FUNCIONAL },
   { key: 'division', label: 'Div_F', visibility: 'visible', group: 'default', widthClass: 'w-[60px]', grupo: FUNCIONAL },
   { key: 'grupoFuncional', label: 'Grp_F', visibility: 'visible', group: 'default', widthClass: 'w-[68px]', grupo: FUNCIONAL },
-  { key: 'vigenciaProgramacion', label: 'Programación', visibility: 'visible', group: 'default', widthClass: 'w-[80px]', grupo: PROCESOS_VER },
-  { key: 'vigenciaGestion', label: 'Gestión', visibility: 'visible', group: 'default', widthClass: 'w-[80px]', grupo: PROCESOS_VER },
-  { key: 'vigenciaEvaluacion', label: 'Evaluación', visibility: 'visible', group: 'default', widthClass: 'w-[80px]', grupo: PROCESOS_VER },
+  { key: 'vigenciaProgramacion', label: 'Programación', visibility: 'visible', group: 'default', widthClass: 'w-[72px] max-w-[72px]', grupo: PROCESOS_VER },
+  { key: 'vigenciaGestion', label: 'Gestión', visibility: 'visible', group: 'default', widthClass: 'w-[72px] max-w-[72px]', grupo: PROCESOS_VER },
+  { key: 'vigenciaEvaluacion', label: 'Evaluación', visibility: 'visible', group: 'default', widthClass: 'w-[72px] max-w-[72px]', grupo: PROCESOS_VER },
   { key: 'vigente', label: 'Estado', visibility: 'visible', group: 'default', widthClass: 'w-[90px]', grupo: VIGENCIA },
   { key: 'fechaDesde', label: 'Fecha desde', visibility: 'visible', group: 'default', widthClass: 'w-[130px]', grupo: VIGENCIA },
   { key: 'fechaHasta', label: 'Fecha hasta', visibility: 'visible', group: 'default', widthClass: 'w-[130px]', grupo: VIGENCIA },

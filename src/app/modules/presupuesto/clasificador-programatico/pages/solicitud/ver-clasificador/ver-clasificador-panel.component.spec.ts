@@ -86,14 +86,14 @@ describe('VerClasificadorPanelComponent', () => {
       ]);
     });
 
-    it('las opciones muestran «código nombre» y un mismo código con otro nombre sale como opción aparte', () => {
+    it('las opciones muestran «código. nombre» y un mismo código con otro nombre sale como opción aparte', () => {
       const programas = panel.opcionesPorCampo['programa'].map((o) => o.label);
-      expect(programas).toContain('0062 Optimización de la política de protección y atención a las comunidades peruanas en el exterior');
+      expect(programas).toContain('0062. Optimización de la política de protección y atención a las comunidades peruanas en el exterior');
       expect(programas).toContain('-');
 
-      const actividades = panel.opcionesPorCampo['actividad'].map((o) => o.label).filter((l) => l.startsWith('0000420 '));
+      const actividades = panel.opcionesPorCampo['actividad'].map((o) => o.label).filter((l) => l.startsWith('0000420. '));
       expect(actividades.length).toBe(2);
-      expect(panel.opcionesPorCampo['funcion'].map((o) => o.label)).toContain('02 Relaciones exteriores');
+      expect(panel.opcionesPorCampo['funcion'].map((o) => o.label)).toContain('02. Relaciones exteriores');
       expect(panel.opcionesPorCampo['finalidad'].map((o) => o.label)).toEqual(['-']);
     });
 

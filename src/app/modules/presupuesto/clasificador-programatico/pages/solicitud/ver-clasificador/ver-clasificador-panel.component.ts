@@ -11,6 +11,7 @@ import { SidePanelComponent } from '../../../../../../shared/ui/side-panel/side-
 import { TagComponent } from '../../../../../../shared/ui/tag/tag.component';
 import { TextFieldComponent } from '../../../../../../shared/ui/text-field/text-field.component';
 import { VER_CLASIFICADOR_COLUMNAS, VER_CLASIFICADOR_FILAS } from '../../../config/clasificador-programatico-documents.config';
+import { conPuntoTrasCodigo } from '../../../models/clasificador-programatico.model';
 import { etiquetaDe } from './etiquetas-registro';
 
 /**
@@ -34,6 +35,9 @@ const CAMPOS_FILTRO: { clave: string; etiqueta: string; conEtiqueta?: boolean }[
   { clave: 'fechaHasta', etiqueta: 'Fecha hasta', conEtiqueta: true },
 ];
 
+/** «código. nombre» de una columna, como lo muestran los filtros y sus etiquetas. */
+const etiqueta = (fila: DocumentsRecordsRow, clave: string): string => conPuntoTrasCodigo(etiquetaDe(fila, clave));
+
 /** Valores elegidos por `clave` de campo; vacío o ausente = sin filtrar. */
 type Filtros = Record<string, string[]>;
 
@@ -44,7 +48,7 @@ type Filtros = Record<string, string[]>;
  * paginación con «Filas por página». La flecha ← del encabezado cierra el panel y deja la solicitud como estaba.
  *
  * El ícono de filtros abre a la derecha el panel «Filtros» (Figma 2579:116898) con catorce desplegables de selección
- * múltiple, cuyas opciones salen de los registros: «código nombre» en los ocho del diseño y el valor tal cual en Programación, Gestión, Evaluación, Estado vigencia, Fecha desde y Fecha hasta. Aplicar filtra la tabla y muestra los chips de lo
+ * múltiple, cuyas opciones salen de los registros: «código. nombre» en los ocho del diseño y el valor tal cual en Programación, Gestión, Evaluación, Estado vigencia, Fecha desde y Fecha hasta. Aplicar filtra la tabla y muestra los chips de lo
  * aplicado con «Borrar filtros»; Cancelar cierra sin aplicar. Los filtros se suman al buscador.
  *
  * Los datos son los registros de ejemplo del clasificador: no hay backend detrás.
@@ -104,8 +108,9 @@ type Filtros = Record<string, string[]>;
           [rows]="filasPagina()"
           [historial]="false"
           [mayusculas]="true"
+          [compacta]="true"
           recordTrackKey="recordId"
-          minWidthClass="min-w-[1250px]"
+          minWidthClass="min-w-[1100px]"
         />
 
         <siaf-pagination
@@ -142,10 +147,10 @@ export class VerClasificadorPanelComponent {
   readonly columnas = VER_CLASIFICADOR_COLUMNAS;
   readonly camposFiltro = CAMPOS_FILTRO;
 
-  /** Opciones de cada desplegable: los «código nombre» distintos de los registros, ordenados. */
+  /** Opciones de cada desplegable: los «código. nombre» distintos de los registros, ordenados. */
   readonly opcionesPorCampo: Record<string, { value: string; label: string }[]> = Object.fromEntries(
     CAMPOS_FILTRO.map(({ clave }) => {
-      const valores = [...new Set(VER_CLASIFICADOR_FILAS.map((fila) => etiquetaDe(fila, clave)))].sort((a, b) => a.localeCompare(b));
+      const valores = [...new Set(VER_CLASIFICADOR_FILAS.map((fila) => etiqueta(fila, clave)))].sort((a, b) => a.localeCompare(b));
       return [clave, valores.map((valor) => ({ value: valor, label: valor }))];
     }),
   );
@@ -184,7 +189,7 @@ export class VerClasificadorPanelComponent {
     const filtros = this.aplicados();
     return VER_CLASIFICADOR_FILAS.filter(
       (fila) =>
-        CAMPOS_FILTRO.every(({ clave }) => !filtros[clave]?.length || filtros[clave].includes(etiquetaDe(fila, clave))) &&
+        CAMPOS_FILTRO.every(({ clave }) => !filtros[clave]?.length || filtros[clave].includes(etiqueta(fila, clave))) &&
         (!texto || this.columnas.some((c) => String(fila[c.key] ?? '').toLowerCase().includes(texto))),
     );
   });

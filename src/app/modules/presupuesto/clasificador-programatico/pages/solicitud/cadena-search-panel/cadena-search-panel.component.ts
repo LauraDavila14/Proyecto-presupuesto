@@ -15,6 +15,8 @@ import {
   TipoCadena,
   codigoNombre,
 } from '../../../models/cadenas-programaticas.mock';
+import { conPuntoTrasCodigo } from '../../../models/clasificador-programatico.model';
+import { TooltipDirective } from '../../../../../../shared/ui/tooltip/tooltip.directive';
 
 /** Un desplegable del panel de filtros: su etiqueta y el valor de la cadena que filtra. */
 interface CampoFiltro {
@@ -41,7 +43,7 @@ interface ConfigCadena {
   detalle: (cadena: CadenaProgramatica) => CampoDetalle[];
 }
 
-const texto = (concepto: Concepto | undefined) => codigoNombre(concepto);
+const texto = (concepto: Concepto | undefined) => conPuntoTrasCodigo(codigoNombre(concepto));
 const codigo = (concepto: Concepto | undefined) => concepto?.codigo ?? '-';
 
 const CAMPOS_FUNCIONALES: CampoFiltro[] = [
@@ -180,7 +182,7 @@ interface FiltrosCadena {
 @Component({
   selector: 'siaf-cadena-search-panel',
   standalone: true,
-  imports: [ButtonComponent, CheckboxComponent, FormTableSearchComponent, PaginationComponent, RadioComponent, SidePanelComponent, TagComponent, TextFieldComponent],
+  imports: [TooltipDirective, ButtonComponent, CheckboxComponent, FormTableSearchComponent, PaginationComponent, RadioComponent, SidePanelComponent, TagComponent, TextFieldComponent],
   template: `
     <siaf-side-panel
       [open]="open"
@@ -224,16 +226,16 @@ interface FiltrosCadena {
               <thead>
                 <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-center">
                   <th rowspan="2" class="w-12 border-b border-[var(--sys-color-divider-strong)] px-siaf-sm"></th>
-                  <th [attr.colspan]="columnas().length" class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Estructura programática</th>
-                  <th colspan="3" class="border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Clasificador funcional</th>
+                  <th [attr.colspan]="columnas().length" class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text" siafTooltip>Estructura programática</th>
+                  <th colspan="3" class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text" siafTooltip>Clasificador funcional</th>
                 </tr>
                 <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-left">
                   @for (col of columnas(); track col.etiqueta) {
-                    <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">{{ col.etiqueta }}</th>
+                    <th class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text" siafTooltip>{{ col.etiqueta }}</th>
                   }
-                  <th class="border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Función</th>
-                  <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Div_F</th>
-                  <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text">Grp_F</th>
+                  <th class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text" siafTooltip>Función</th>
+                  <th class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text" siafTooltip>Div_F</th>
+                  <th class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-xs font-bold uppercase text-text" siafTooltip>Grp_F</th>
                 </tr>
               </thead>
               <tbody class="uppercase">
@@ -247,7 +249,7 @@ interface FiltrosCadena {
                       <siaf-checkbox [checked]="marcadas().includes(fila.id)" (checkedChange)="marcar(fila.id, $event)" />
                     </td>
                     @for (col of columnas(); track col.etiqueta; let ultima = $last) {
-                      <td class="px-siaf-md py-siaf-sm" [class.min-w-[320px]]="ultima">{{ col.valor(fila) }}</td>
+                      <td class="px-siaf-md py-siaf-sm" [class.w-full]="ultima" [class.max-w-0]="ultima" [class.whitespace-nowrap]="!ultima"><span class="block truncate" siafTooltip>{{ col.valor(fila) }}</span></td>
                     }
                     <td class="border-l border-[var(--sys-color-divider-default)] px-siaf-md py-siaf-sm">{{ fila.funcion.codigo }}</td>
                     <td class="px-siaf-md py-siaf-sm">{{ fila.division.codigo }}</td>
@@ -394,7 +396,7 @@ export class CadenaSearchPanelComponent {
         c.tipo === tipo &&
         campos.every((campo) => !valores[campo.clave]?.length || valores[campo.clave].includes(campo.valor(c))) &&
         (!buscado ||
-          [c.categoria, texto(c.programa), texto(c.producto), texto(c.actividad)].some((v) => v.toLowerCase().includes(buscado))),
+          [c.categoria, ...[c.programa, c.producto, c.actividad].flatMap((v) => [codigoNombre(v), texto(v)])].some((v) => v.toLowerCase().includes(buscado))),
     );
   });
   readonly totalFilas = computed(() => this.filtradas().length);

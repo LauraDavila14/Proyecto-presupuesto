@@ -49,7 +49,7 @@ describe('CadenaSearchPanelComponent', () => {
     panel.abrirDetalle('cad-1');
     const campos = panel.camposDetalle(panel.detalle()!);
     expect(campos[0]).toEqual({ etiqueta: 'Categoría presupuestaria', valor: 'PP - Programas presupuestales' });
-    expect(campos.find((c) => c.etiqueta === 'Función')?.valor).toBe('02 Relaciones exteriores');
+    expect(campos.find((c) => c.etiqueta === 'Función')?.valor).toBe('02. Relaciones exteriores');
     panel.cerrarDetalle();
     expect(panel.detalle()).toBeNull();
   });
@@ -86,7 +86,7 @@ describe('CadenaSearchPanelComponent', () => {
       'PP',
       '0133',
       '2732524',
-      '0000420 Adquisición de inmueble para el servicio de acción consular y representación diplomática',
+      '0000420. Adquisición de inmueble para el servicio de acción consular y representación diplomática',
     ]);
   });
 
@@ -121,18 +121,18 @@ describe('CadenaSearchPanelComponent', () => {
       expect(panel.camposBorrador().map((c) => c.etiqueta)).toEqual([
         'Programa', 'Producto', 'Actividad', 'Función', 'División funcional', 'Grupo funcional',
       ]);
-      expect(panel.opcionesPorCampo()['programa'].map((o) => o.label)).toContain('0062 Optimización de la política de protección y atención a las comunidades peruanas en el exterior');
-      expect(panel.opcionesPorCampo()['actividad'][0].label).toMatch(/^\d{7} \S/);
+      expect(panel.opcionesPorCampo()['programa'].map((o) => o.label)).toContain('0062. Optimización de la política de protección y atención a las comunidades peruanas en el exterior');
+      expect(panel.opcionesPorCampo()['actividad'][0].label).toMatch(/^\d{7}\. \S/);
     });
 
     it('Aplicar filtra la tabla; Cancelar descarta el borrador', () => {
       panel.abrirFiltros();
-      panel.cambiarValor('funcion', ['02 Relaciones exteriores']);
+      panel.cambiarValor('funcion', ['02. Relaciones exteriores']);
       panel.cerrarFiltros();
       expect(panel.totalFilas()).toBe(CADENAS_PP.length);
 
       panel.abrirFiltros();
-      panel.cambiarValor('funcion', ['02 Relaciones exteriores']);
+      panel.cambiarValor('funcion', ['02. Relaciones exteriores']);
       panel.aplicarFiltros();
       expect(panel.filtrosAbiertos()).toBe(false);
       expect(panel.totalFilas()).toBe(6);
@@ -140,7 +140,7 @@ describe('CadenaSearchPanelComponent', () => {
 
     it('con Proyecto cambia las filas al instante, y cambia los desplegables y reinicia lo elegido', () => {
       panel.abrirFiltros();
-      panel.cambiarValor('funcion', ['02 Relaciones exteriores']);
+      panel.cambiarValor('funcion', ['02. Relaciones exteriores']);
       panel.cambiarTipo('inversion');
       expect(panel.aplicados().tipo).toBe('inversion');
       expect(panel.borrador().valores).toEqual({});
@@ -149,7 +149,7 @@ describe('CadenaSearchPanelComponent', () => {
       ]);
       expect(panel.filasPagina().every((c) => c.tipo === 'inversion')).toBe(true);
       expect(panel.filasPagina()[0].actividad.codigo).toBe('0000420');
-      expect(panel.opcionesPorCampo()['actividad'][0].label).toMatch(/^\d{7} \S/);
+      expect(panel.opcionesPorCampo()['actividad'][0].label).toMatch(/^\d{7}\. \S/);
     });
 
     it('los desplegables son de selección múltiple: filtra por cualquiera de los valores y cada uno es un chip', () => {
@@ -208,7 +208,7 @@ describe('CadenaSearchPanelComponent', () => {
       expect(panel.totalFilas()).toBe(CADENAS_AC.length);
       expect(panel.filasPagina().every((c) => c.categoria === 'AC' && c.tipo === 'actividad')).toBe(true);
       expect(panel.columnas().map((c) => c.etiqueta)).toEqual(['Categ. pres.', 'Actividad']);
-      expect(panel.columnas()[1].valor(panel.filasPagina()[0])).toBe('5000001 Planeamiento y presupuesto');
+      expect(panel.columnas()[1].valor(panel.filasPagina()[0])).toBe('5000001. Planeamiento y presupuesto');
     });
 
     it('el detalle de una actividad no lleva Programa ni Producto', () => {
@@ -236,7 +236,7 @@ describe('CadenaSearchPanelComponent', () => {
       expect(panel.columnas().map((c) => c.valor(panel.filasPagina()[0]))).toEqual([
         'AC',
         '2355382',
-        '0000420 Adquisición de inmueble para el servicio de habitabilidad institucional',
+        '0000420. Adquisición de inmueble para el servicio de habitabilidad institucional',
       ]);
       expect(panel.filasPagina()[0].producto?.codigo).toBe('2355382');
       expect(panel.chips()).toEqual([]);

@@ -1006,7 +1006,7 @@ export class ClasificadorProgramaticoRequestComponent {
     if (!this.solicitudId) {
       this.solicitudId = `clf-${Date.now()}`;
       this.numeroDocumento.set(this.solicitudes.siguienteNumero());
-      this.elaboradoPor.set(this.currentUser.name);
+      this.elaboradoPor.set(this.currentUser.persona);
     }
     this.fechaElaboracion.set(this.fechaYHoraActual());
     this.solicitudes.guardar({
@@ -1024,6 +1024,7 @@ export class ClasificadorProgramaticoRequestComponent {
       fechaElaboracion: this.fechaElaboracion(),
     });
     this.estado.set('Elaborado');
+    this.filasMarcadas.set([]);
     this.agregando.set(false);
     this.enEdicion.set(false);
     this.elaborado.set(true);
@@ -1043,7 +1044,7 @@ export class ClasificadorProgramaticoRequestComponent {
 
   onConfirmarEliminar(): void {
     this.modalEliminar.set(false);
-    this.solicitudes.cambiarEstado(this.solicitudId, 'Eliminado', { rol: this.rol(), por: this.currentUser.name, fecha: this.fechaYHoraActual() });
+    this.solicitudes.cambiarEstado(this.solicitudId, 'Eliminado', { rol: this.rol(), por: this.currentUser.persona, fecha: this.fechaYHoraActual() });
     this.estado.set('Eliminado');
     this.mostrarAviso('creation-deleted');
   }
@@ -1114,7 +1115,7 @@ export class ClasificadorProgramaticoRequestComponent {
   ]);
 
   private registrar(estado: EstadoSolicitudClasificador, extra: { comentario?: string; motivo?: string } = {}): void {
-    const accion: AccionFlujo = { rol: this.rol(), estado, por: this.currentUser.name, fecha: this.fechaYHoraActual(), ...extra };
+    const accion: AccionFlujo = { rol: this.rol(), estado, por: this.currentUser.persona, fecha: this.fechaYHoraActual(), ...extra };
     this.solicitudes.registrarAccion(this.solicitudId, accion);
     this.acciones.set(this.solicitudes.buscar(this.solicitudId)?.acciones ?? [accion]);
     this.estado.set(estado);

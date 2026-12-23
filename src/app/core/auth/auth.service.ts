@@ -178,6 +178,7 @@ export class AuthService {
   private hydrateCurrentUser(p: PerfilItem): void {
     this.currentUser.setUser({
       name: p.rol,
+      nombreCompleto: p.usuarioNombre ?? null,
       office: buildOfficeLabel(p),
       entidadId: p.entidadId ?? null,
       entidadSiglas: p.entidadSiglas ?? null,

@@ -12,6 +12,8 @@ import { APP_CONFIG } from '../config/app.config';
  */
 export interface PerfilItem {
   id: string;
+  /** Nombre completo de la persona dueña del perfil; la sesión lo usa donde importa quién actuó, no con qué rol. */
+  usuarioNombre?: string | null;
 
   // ── Contexto institucional ──
   entidad: string | null;

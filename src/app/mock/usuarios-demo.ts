@@ -132,6 +132,11 @@ export const USUARIOS_DEMO: UsuarioDemo[] = [
   usuarioDelFlujo('usr-mario', '77777777', 'Mario', 'Cárdenas', 'León', 'APROBADOR', 'Aprobador', ENTIDAD_RREE),
 ];
 
+for (const usuario of USUARIOS_DEMO) {
+  const usuarioNombre = `${usuario.nombres} ${usuario.apellidoPaterno} ${usuario.apellidoMaterno}`;
+  usuario.perfiles = usuario.perfiles.map((p) => ({ ...p, usuarioNombre }));
+}
+
 export function buscarUsuarioPorPerfil(perfilId: string): { usuario: UsuarioDemo; perfil: PerfilItem } | null {
   for (const usuario of USUARIOS_DEMO) {
     const encontrado = usuario.perfiles.find((p) => p.id === perfilId);

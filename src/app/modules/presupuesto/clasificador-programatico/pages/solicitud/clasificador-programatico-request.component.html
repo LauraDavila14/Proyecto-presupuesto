@@ -302,6 +302,7 @@
             [checked]="todasMarcadas()"
             [indeterminate]="algunaMarcada()"
             [selectedCount]="filasMarcadas().length"
+            [showSelection]="!elaborado()"
             [showDeleteAction]="!elaborado()"
             deleteLabel="Borrar"
             [page]="paginaRegistros()"
@@ -318,7 +319,9 @@
             <table class="w-full border-collapse text-left text-sm">
               <thead>
                 <tr class="bg-[var(--sys-color-bg-surfaces-surface-high)] text-center">
-                  <th rowspan="2" class="w-12 border-b border-[var(--sys-color-divider-strong)] px-siaf-sm"></th>
+                  @if (!elaborado()) {
+                    <th rowspan="2" class="w-12 border-b border-[var(--sys-color-divider-strong)] px-siaf-sm"></th>
+                  }
                   <th colspan="7" class="truncate border-b border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>Estructura programática</th>
                   <th colspan="3" class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>Clasificador funcional</th>
                   <th colspan="3" class="truncate border-b border-l border-[var(--sys-color-divider-strong)] px-siaf-xs py-siaf-xs text-xs font-bold uppercase text-text" siafTooltip>Vigencia en procesos</th>
@@ -345,9 +348,11 @@
               <tbody class="uppercase">
                 @for (fila of filasTablaPagina(); track fila.id) {
                   <tr class="cursor-pointer hover:bg-surface-muted" (click)="abrirDetalleRegistro(fila.id)">
-                    <td class="border-b border-[var(--sys-color-divider-default)] px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
-                      <siaf-checkbox [checked]="filasMarcadas().includes(fila.id)" (checkedChange)="marcarFila(fila.id, $event)" />
-                    </td>
+                    @if (!elaborado()) {
+                      <td class="border-b border-[var(--sys-color-divider-default)] px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
+                        <siaf-checkbox [checked]="filasMarcadas().includes(fila.id)" (checkedChange)="marcarFila(fila.id, $event)" />
+                      </td>
+                    }
                     <td class="border-b border-[var(--sys-color-divider-default)] whitespace-nowrap px-siaf-xs py-siaf-xxs text-[var(--sys-color-text-neutral-medium)]">{{ fila.categoria }}</td>
                     <td class="border-b border-[var(--sys-color-divider-default)] whitespace-nowrap px-siaf-xs py-siaf-xxs text-[var(--sys-color-text-neutral-medium)]">{{ fila.programa }}</td>
                     <td class="border-b border-[var(--sys-color-divider-default)] whitespace-nowrap px-siaf-xs py-siaf-xxs text-[var(--sys-color-text-neutral-medium)]">{{ fila.tipoProducto }}</td>
@@ -366,7 +371,7 @@
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="16" class="px-siaf-md py-siaf-lg text-center text-text-muted">No se encontraron resultados.</td>
+                    <td [attr.colspan]="elaborado() ? 15 : 16" class="px-siaf-md py-siaf-lg text-center text-text-muted">No se encontraron resultados.</td>
                   </tr>
                 }
               </tbody>

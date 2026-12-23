@@ -3,6 +3,8 @@ import { Injectable, signal } from '@angular/core';
 export type CurrentUser = {
   /** Nombre legible del rol o del usuario, según contexto de UI. */
   name: string;
+  /** Nombre completo de la persona. */
+  nombreCompleto?: string | null;
   /** Nombre legible de la entidad/UE/unidad principal. */
   office: string;
 
@@ -47,6 +49,11 @@ export class CurrentUserService {
 
   setUser(user: CurrentUser): void {
     this._user.set(user);
+  }
+
+  /** Quién actúa: el nombre de la persona y, si la sesión no lo trae, `name`. */
+  get persona(): string {
+    return this._user().nombreCompleto || this._user().name;
   }
 
   get name(): string {

@@ -20,7 +20,7 @@ export type EstadoSolicitudClasificador =
 
 /** Identificador de la entidad cuyas solicitudes recorren Revisor → Evaluador (DGPP) → Aprobador. */
 export const ENTIDAD_FLUJO_RREE = 'ent-rree';
-/** Quien crea en la DGPP tiene bandejas propias; sus solicitudes de creación las aprueba el sistema. */
+/** Quien crea en la DGPP tiene bandejas propias; sus solicitudes las aprueba el sistema. */
 export const ENTIDAD_FLUJO_DGPP = 'ent-dgpp';
 
 export type FlujoClasificador = 'rree' | 'dgpp';
@@ -45,7 +45,7 @@ export interface AccionFlujo {
   motivo?: string;
 }
 
-/** La aprobación automática con la que el SIAF-RP cierra una solicitud de creación de la DGPP. */
+/** La aprobación automática con la que el SIAF-RP cierra una solicitud de la DGPP. */
 export const aprobacionDelSistema = (fecha: string): AccionFlujo => ({ rol: 'sistema', estado: ESTADO.APROBADO, por: 'Sistema SIAF-RP', fecha });
 
 /** Quien revisa, evalúa o aprueba en el recorrido de Relaciones Exteriores, y el estado en el que le llega. */
@@ -213,24 +213,51 @@ const DOCUMENTOS_APROBADOS: SolicitudClasificador[] = NUMEROS_DE_DOCUMENTOS_APRO
   id: idDeDocumentoAprobado(numero),
 }));
 
-const ejemploDgpp = (numero: string, estado: EstadoSolicitudClasificador, acciones: AccionFlujo[] = []): SolicitudClasificador => ({
-  ...ejemplo(numero, estado),
-  id: `clf-ejemplo-dgpp-${numero}`,
-  flujo: 'dgpp',
-  elaboradoPor: 'Ana Torres Díaz',
-  fechaElaboracion: '15/06/2026   09:00:00',
-  acciones,
-});
+const ejemploDgpp = (numero: string, estado: EstadoSolicitudClasificador, tipoAccion = 'Creación'): SolicitudClasificador => {
+  const verificada = accion('creator', ESTADO.VERIFICADO, 'Ana Torres Díaz', '09:30:00');
+  const acciones =
+    estado === ESTADO.APROBADO
+      ? [verificada, aprobacionDelSistema('15/06/2026   09:30:00')]
+      : estado === ESTADO.ELIMINADO ? [accion('creator', ESTADO.ELIMINADO, 'Ana Torres Díaz', '09:45:00')] : [];
+  return {
+    ...ejemplo(numero, estado, tipoAccion),
+    id: `clf-ejemplo-dgpp-${numero}`,
+    flujo: 'dgpp',
+    elaboradoPor: 'Ana Torres Díaz',
+    fechaElaboracion: '15/06/2026   09:00:00',
+    acciones,
+    ...(tipoAccion === 'Modificación' ? { registros: REGISTROS_MODIFICADOS_DE_EJEMPLO } : {}),
+  };
+};
 
-const VERIFICADA_EN_DGPP = accion('creator', ESTADO.VERIFICADO, 'Ana Torres Díaz', '09:30:00');
-
-/** Una por bandeja de quien crea en la DGPP: Borradores, Enviados, Recibidos y Papelera. */
+/**
+ * Bandejas de quien crea en la DGPP, con solicitudes de creación y de modificación: Borradores (elaborada), Papelera
+ * (eliminada) y la aprobada por el sistema, que se ve en Enviados y en Recibidos.
+ */
 const EJEMPLOS_DGPP: SolicitudClasificador[] = [
-  ejemploDgpp('0004', ESTADO.ELIMINADO, [accion('creator', ESTADO.ELIMINADO, 'Ana Torres Díaz', '09:45:00')]),
-  ejemploDgpp('0003', ESTADO.APROBADO, [VERIFICADA_EN_DGPP, aprobacionDelSistema('15/06/2026   09:30:00')]),
-  ejemploDgpp('0002', ESTADO.APROBADO, [VERIFICADA_EN_DGPP, aprobacionDelSistema('15/06/2026   09:30:00')]),
+  ejemploDgpp('0008', ESTADO.ELIMINADO, 'Modificación'),
+  ejemploDgpp('0007', ESTADO.APROBADO, 'Modificación'),
+  ejemploDgpp('0006', ESTADO.APROBADO, 'Modificación'),
+  ejemploDgpp('0005', ESTADO.ELABORADO, 'Modificación'),
+  ejemploDgpp('0004', ESTADO.ELIMINADO),
+  ejemploDgpp('0003', ESTADO.APROBADO),
+  ejemploDgpp('0002', ESTADO.APROBADO),
   ejemploDgpp('0001', ESTADO.ELABORADO),
 ];
+
+/** Si quien crea en la DGPP se queda sin un tipo de solicitud en alguna bandeja, se repone un ejemplo. */
+function conBandejasDgpp(lista: SolicitudClasificador[]): SolicitudClasificador[] {
+  const completa = [...lista];
+  for (const tipoAccion of ['Creación', 'Modificación']) {
+    // La aprobada cubre a la vez «Enviados» y «Recibidos».
+    for (const estado of [ESTADO.ELABORADO, ESTADO.APROBADO, ESTADO.ELIMINADO]) {
+      if (completa.some((s) => s.flujo === 'dgpp' && s.tipoAccion === tipoAccion && s.estado === estado)) continue;
+      const numero = String(completa.reduce((max, s) => Math.max(max, Number(s.numero) || 0), 0) + 1).padStart(4, '0');
+      completa.push({ ...ejemploDgpp(numero, estado, tipoAccion), id: `clf-ejemplo-dgpp-bandeja-${numero}` });
+    }
+  }
+  return completa;
+}
 
 /** Los ejemplos de los recorridos con bandejas propias. */
 const EJEMPLOS_CON_FLUJO: SolicitudClasificador[] = [...EJEMPLOS_DE_BANDEJA, ...DOCUMENTOS_APROBADOS, ...EJEMPLOS_DGPP];
@@ -330,12 +357,12 @@ function conBandejasAtendidas(lista: SolicitudClasificador[]): SolicitudClasific
         : seccion === 'Enviados' && estado === 'Validado' ? nueva.registros : [...(nueva.registros ?? []), REGISTRO_NUEVO_DE_EJEMPLO];
     completa.push({ ...nueva, registros });
   }
-  return completa;
+  return conBandejasDgpp(completa);
 }
 
 /** Lo que la DGPP dejó Verificado antes de existir la aprobación automática se aprueba al leerlo. */
 function conAprobacionDelSistema(s: SolicitudClasificador): SolicitudClasificador {
-  if (s.flujo !== 'dgpp' || s.tipoAccion !== 'Creación' || s.estado !== ESTADO.VERIFICADO) return s;
+  if (s.flujo !== 'dgpp' || s.estado !== ESTADO.VERIFICADO) return s;
   const aprobacion = aprobacionDelSistema(s.acciones?.at(-1)?.fecha ?? s.fecha);
   return { ...s, estado: aprobacion.estado, acciones: [...(s.acciones ?? []), aprobacion], historial: [...historialDeSolicitud(s), aprobacion] };
 }

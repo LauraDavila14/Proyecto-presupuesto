@@ -35,7 +35,7 @@ contraseña con un clic.
 
 El clasificador programático de Relaciones Exteriores recorre Creador → Revisor → Evaluador → Aprobador. Cada uno abre
 la solicitud desde la campana o desde **Bandeja → Recibidos**. Si se observa, vuelve al creador y el recorrido empieza
-de nuevo. Las solicitudes de Ana (DGPP) tienen bandejas propias: Elaborada al grabar, Verificada al verificar y, en las de creación,
+de nuevo. Las solicitudes de Ana (DGPP) tienen bandejas propias: Elaborada al grabar, Verificada al verificar y
 Aprobada enseguida por el Sistema SIAF-RP. Quedan en **Enviados** como verificadas y en **Recibidos** como aprobadas.
 
 Luis (`22222222`, aprobador) y Carla (`33333333`, creador y aprobador), del Ministerio de Economía y Finanzas, no salen en

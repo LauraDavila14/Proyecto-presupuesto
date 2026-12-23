@@ -32,7 +32,7 @@ describe('ClasificadorSolicitudesService', () => {
       expect(tipos).withContext(rol).toContain('Creación');
       expect(tipos).withContext(rol).toContain('Modificación');
     }
-    expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([3, 3, 9, 3]);
+    expect([conEjemplos.borradoresCount(), conEjemplos.verificadasCount(), conEjemplos.respuestasCount(), conEjemplos.papeleraCount()]).toEqual([4, 3, 11, 4]);
     expect(conEjemplos.siguienteNumero()).toBe('0015');
     for (const seccion of ['Recibidos', 'Enviados', 'Borradores', 'Papelera']) {
       expect(conEjemplos.bandeja('creator', 'ent-rree', seccion).length).withContext(seccion).toBe(({ Recibidos: 6, Enviados: 3 } as Record<string, number>)[seccion] ?? 1);
@@ -124,7 +124,7 @@ describe('ClasificadorSolicitudesService', () => {
     TestBed.resetTestingModule();
     const recuperadas = TestBed.inject(ClasificadorSolicitudesService).solicitudes();
     expect(recuperadas[0].id).toBe('a');
-    expect(recuperadas.length).toBe(19);
+    expect(recuperadas.length).toBe(23);
     for (const numero of ['0001', '0002', '0003', '0004', '0005']) {
       expect(recuperadas.find((s) => s.id === `clf-documento-${numero}`)?.numero).toBe(numero);
     }
@@ -139,20 +139,26 @@ describe('veSeccionDeBandeja', () => {
     expect(veSeccionDeBandeja('creator', 'Borradores')).toBeTrue();
   });
 
-  it('quien crea en la DGPP ve solo sus solicitudes, con un ejemplo por bandeja', () => {
+  it('quien crea en la DGPP ve solo sus solicitudes, con una de creación y otra de modificación por bandeja', () => {
     const servicio = TestBed.inject(ClasificadorSolicitudesService);
     servicio.cargarDeMuestra(SOLICITUDES_CLASIFICADOR_DE_EJEMPLO);
-
-    for (const seccion of ['Borradores', 'Enviados', 'Recibidos', 'Papelera']) {
-      const filas = servicio.bandeja('creator', ENTIDAD_FLUJO_DGPP, seccion);
-      const esperadas = seccion === 'Recibidos' || seccion === 'Enviados' ? ['dgpp', 'dgpp'] : ['dgpp'];
-      expect(filas.map((s) => s.flujo)).withContext(seccion).toEqual(esperadas as 'dgpp'[]);
-    }
+    const bandeja = (seccion: string) => servicio.bandeja('creator', ENTIDAD_FLUJO_DGPP, seccion);
+    const revisar = () => {
+      for (const seccion of ['Borradores', 'Enviados', 'Recibidos', 'Papelera']) {
+        expect(bandeja(seccion).every((s) => s.flujo === 'dgpp')).withContext(seccion).toBeTrue();
+        expect(new Set(bandeja(seccion).map((s) => s.tipoAccion))).withContext(seccion).toEqual(new Set(['Creación', 'Modificación']));
+      }
+    };
+    revisar();
     // En «Enviados» se ven como se enviaron; en «Recibidos», como las dejó el sistema.
-    const estados = (seccion: string) => servicio.bandeja('creator', ENTIDAD_FLUJO_DGPP, seccion).map((s) => s.estado);
-    expect(estados('Enviados')).toEqual(['Verificado', 'Verificado']);
-    expect(estados('Recibidos')).toEqual(['Aprobado', 'Aprobado']);
-    expect(historialDeSolicitud(servicio.bandeja('creator', ENTIDAD_FLUJO_DGPP, 'Recibidos')[0]).at(-1)?.por).toBe('Sistema SIAF-RP');
+    expect(new Set(bandeja('Enviados').map((s) => s.estado))).toEqual(new Set(['Verificado']));
+    expect(new Set(bandeja('Recibidos').map((s) => s.estado))).toEqual(new Set(['Aprobado']));
+    expect(historialDeSolicitud(bandeja('Recibidos')[0]).at(-1)?.por).toBe('Sistema SIAF-RP');
     expect(servicio.bandeja('approver', 'ent-rree', 'Recibidos').some((s) => s.flujo !== 'rree')).toBeFalse();
+
+    // Al quedarse sin borradores, se reponen (la copia de muestra se restaura después).
+    for (const borrador of bandeja('Borradores')) servicio.cambiarEstado(borrador.id, 'Eliminado');
+    revisar();
+    localStorage.removeItem(CLAVE_SOLICITUDES_CLASIFICADOR);
   });
 });

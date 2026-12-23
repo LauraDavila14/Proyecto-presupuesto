@@ -1251,8 +1251,8 @@ export class ClasificadorProgramaticoRequestComponent {
     this.registros.update((registros) => registros.map(({ observacion: _anterior, ...r }) => r));
     this.guardarRegistros();
     this.registrar('Verificado');
-    // En la creación de la DGPP no interviene nadie más: el SIAF-RP la aprueba enseguida.
-    if (this.esCreacion && this.flujo() === 'dgpp') this.aprobarPorSistema();
+    // En la DGPP no interviene nadie más: el SIAF-RP la aprueba enseguida.
+    if (this.flujo() === 'dgpp') this.aprobarPorSistema();
     this.mostrarAviso('creation-verified');
   }
 

@@ -296,7 +296,7 @@
         </div>
       } @else {
         <div class="mt-siaf-md flex flex-col gap-siaf-md">
-          @if (rol() === 'reviewer') {
+          @if (rol() === 'reviewer' || rol() === 'evaluator') {
             <ng-container [ngTemplateOutlet]="avisoPlazo" />
           }
 
@@ -362,10 +362,12 @@
               </thead>
               <tbody class="uppercase">
                 @for (fila of filasTablaPagina(); track fila.id) {
-                  <tr class="cursor-pointer hover:bg-surface-muted" (click)="abrirDetalleRegistro(fila.id)">
+                  <tr class="cursor-pointer hover:bg-surface-muted" [class.font-bold]="soloRegistrosNuevos() && fila.nuevo" (click)="abrirDetalleRegistro(fila.id)">
                     @if (conSeleccion()) {
                       <td class="border-b border-[var(--sys-color-divider-default)] px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
-                        <siaf-checkbox [checked]="filasMarcadas().includes(fila.id)" (checkedChange)="marcarFila(fila.id, $event)" />
+                        @if (seleccionable(fila)) {
+                          <siaf-checkbox [checked]="filasMarcadas().includes(fila.id)" (checkedChange)="marcarFila(fila.id, $event)" />
+                        }
                       </td>
                     }
                     <td class="border-b border-[var(--sys-color-divider-default)] whitespace-nowrap px-siaf-xs py-siaf-xxs text-[var(--sys-color-text-neutral-medium)]">

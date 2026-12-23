@@ -152,7 +152,7 @@ const ejemploRree = (numero: string, estado: EstadoSolicitudClasificador, accion
   ],
 });
 
-/** Registro hecho con «Registrar cadena»: lo lleva la solicitud verificada que espera al Revisor. */
+/** Registro hecho con «Registrar cadena». */
 const REGISTRO_NUEVO_DE_EJEMPLO: RegistroClasificador = {
   id: 'reg-2',
   procesos: ['P'],
@@ -163,7 +163,11 @@ const REGISTRO_NUEVO_DE_EJEMPLO: RegistroClasificador = {
     funcional: { id: 'rc-fun-0', funcion: '02 Relaciones exteriores', division: '002 Servicio diplomático', grupo: '0002 Servicio diplomático' },
   },
 };
-const ID_EJEMPLO_POR_REVISAR = 'clf-ejemplo-0006';
+/** Ejemplos que llevan el registro «Nuevo», mientras sigan en ese estado: el del Revisor y el del Evaluador. */
+const EJEMPLOS_CON_REGISTRO_NUEVO: Record<string, EstadoSolicitudClasificador> = {
+  'clf-ejemplo-0006': ESTADO.VERIFICADO,
+  'clf-ejemplo-revisado': 'Revisado',
+};
 
 const APROBACION_COMPLETA = [
   VERIFICADA_POR_CREADOR,
@@ -223,10 +227,10 @@ function conEjemplosRree(guardadas: SolicitudClasificador[]): SolicitudClasifica
   return lista.map(conRegistroNuevo);
 }
 
-/** Suma el registro «Nuevo» a la solicitud de ejemplo que sigue esperando al Revisor. */
+/** Suma el registro «Nuevo» a las solicitudes de ejemplo que siguen esperando al Revisor o al Evaluador. */
 function conRegistroNuevo(s: SolicitudClasificador): SolicitudClasificador {
   const registros = s.registros ?? [];
-  if (s.id !== ID_EJEMPLO_POR_REVISAR || s.estado !== ESTADO.VERIFICADO || registros.some((r) => r.nuevo)) return s;
+  if (s.estado !== EJEMPLOS_CON_REGISTRO_NUEVO[s.id] || registros.some((r) => r.nuevo)) return s;
   return { ...s, registros: [...registros, { ...REGISTRO_NUEVO_DE_EJEMPLO, id: `reg-${registros.length + 1}` }] };
 }
 

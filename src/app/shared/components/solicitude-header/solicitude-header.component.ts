@@ -221,24 +221,19 @@ const SIN_ACCIONES: SolicitudeHeaderConfig = {
   showVerify: false
 };
 
-/** Revisor y Evaluador: su acción («Revisar», «Validar» vía `approveLabel`) y «Observar»; el Revisor, además, «Rechazar». */
+/** Revisor y Evaluador: su acción («Revisar», «Validar» vía `approveLabel`), «Observar» y «Rechazar». */
 const INTERMEDIATE_HEADER_CONFIG: Partial<Record<SolicitudeHeaderState, SolicitudeHeaderConfig>> = {
-  pending: { ...SIN_ACCIONES, showApprove: true, showObserve: true },
+  pending: { ...SIN_ACCIONES, showApprove: true, showObserve: true, showReject: true },
   processed: SIN_ACCIONES
 };
 
 APPROVER_HEADER_CONFIG.pending = { ...SIN_ACCIONES, showApprove: true, showObserve: true, showReject: true };
 APPROVER_HEADER_CONFIG.processed = SIN_ACCIONES;
 
-const REVIEWER_HEADER_CONFIG: Partial<Record<SolicitudeHeaderState, SolicitudeHeaderConfig>> = {
-  pending: { ...SIN_ACCIONES, showApprove: true, showObserve: true, showReject: true },
-  processed: SIN_ACCIONES
-};
-
 const HEADER_CONFIG_BY_ROLE: Partial<Record<SolicitudeHeaderRole, Partial<Record<SolicitudeHeaderState, SolicitudeHeaderConfig>>>> = {
   creator: CREATOR_HEADER_CONFIG,
   approver: APPROVER_HEADER_CONFIG,
-  reviewer: REVIEWER_HEADER_CONFIG,
+  reviewer: INTERMEDIATE_HEADER_CONFIG,
   evaluator: INTERMEDIATE_HEADER_CONFIG
 };
 

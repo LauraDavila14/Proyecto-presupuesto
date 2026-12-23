@@ -136,7 +136,24 @@ describe('Clasificador programático · recorrido de Relaciones Exteriores', () 
     expect(entrar('creator', 'Creador', id).texto()).toContain('Rechazado por');
   });
 
-  it('solo el Aprobador puede rechazar, y un rol fuera de turno no cambia nada', () => {
+  it('el Evaluador puede rechazar y solo selecciona los registros «Nuevo»', () => {
+    const id = enviarComoCreador();
+    entrar('reviewer', 'Revisor', id).pagina.onConfirmarAccion();
+    const evaluador = entrar('evaluator', 'Evaluador', id);
+    for (const boton of ['Rechazar', 'Observar', 'Validar']) expect(evaluador.texto()).toContain(boton);
+    expect(evaluador.texto()).toContain('Ente rector');
+    expect(evaluador.pagina.seleccionable({})).toBeFalse();
+    expect(evaluador.pagina.seleccionable({ nuevo: 'Nuevo' })).toBeTrue();
+    evaluador.pagina.marcarTodas(true);
+    const nuevos = evaluador.pagina.filasTablaPagina().filter((f) => f.nuevo).map((f) => f.id);
+    expect(evaluador.pagina.filasMarcadas()).toEqual(nuevos);
+
+    evaluador.pagina.comentario.set('No corresponde');
+    evaluador.pagina.onConfirmarRechazar();
+    expect(estado()).toBe('Rechazado');
+  });
+
+  it('el Aprobador puede rechazar, y un rol fuera de turno no cambia nada', () => {
     const id = enviarComoCreador();
     const aprobador = entrar('approver', 'Aprobador', id);
     expect(aprobador.pagina.headerState()).toBe('processed');

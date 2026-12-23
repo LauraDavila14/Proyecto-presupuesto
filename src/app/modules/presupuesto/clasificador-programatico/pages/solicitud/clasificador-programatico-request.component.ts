@@ -116,6 +116,7 @@ type ModoActividad = 'ninguno' | 'predeterminada' | 'inversion' | 'apnop';
  */
 // Unidad ejecutora de la solicitud: es la misma para todos los perfiles demo.
 const UNIDAD_EJECUTORA = '111110008001 MINISTERIO DE RELACIONES EXTERIORES - SECRETARÍA GENERAL';
+const ENTE_RECTOR = 'DIRECCIÓN GENERAL DE PRESUPUESTO PÚBLICO';
 
 function formatearFechaApertura(fecha: Date): string {
   const dos = (n: number) => String(n).padStart(2, '0');
@@ -184,7 +185,9 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly camposEntidad = computed<SolicitudeInfoField[]>(() => {
     return [
       { label: 'Fecha', value: this.fechaApertura },
-      { label: 'Unidad ejecutora', value: UNIDAD_EJECUTORA },
+      this.rol() === 'evaluator'
+        ? { label: 'Ente rector', value: ENTE_RECTOR }
+        : { label: 'Unidad ejecutora', value: UNIDAD_EJECUTORA },
     ];
   });
 
@@ -297,13 +300,23 @@ export class ClasificadorProgramaticoRequestComponent {
     const desde = (this.paginaRegistros() - 1) * this.filasRegistros();
     return this.filasTablaFiltradas().slice(desde, desde + this.filasRegistros());
   });
-  readonly todasMarcadas = computed(() => this.filasTablaPagina().length > 0 && this.filasTablaPagina().every((f) => this.filasMarcadas().includes(f.id)));
+  private readonly filasSeleccionablesPagina = computed(() => this.filasTablaPagina().filter((f) => this.seleccionable(f)));
+  readonly todasMarcadas = computed(() => this.filasSeleccionablesPagina().length > 0 && this.filasSeleccionablesPagina().every((f) => this.filasMarcadas().includes(f.id)));
   readonly algunaMarcada = computed(() => this.filasMarcadas().length > 0 && !this.todasMarcadas());
 
-  // ── Observaciones del Revisor por registro ─────────────────────────
-  /** El Revisor tiene delante una solicitud de creación que le toca atender. */
-  readonly puedeRevisar = computed(() => this.esCreacion && this.rol() === 'reviewer' && this.pendienteDeMi());
-  readonly conSeleccion = computed(() => !this.elaborado() || this.puedeRevisar());
+  // ── Observaciones del Revisor y del Evaluador por registro ─────────────────────────
+  /** El Revisor o el Evaluador tiene delante una solicitud de creación que le toca atender. */
+  readonly puedeRevisar = computed(() => this.esCreacion && (this.rol() === 'reviewer' || this.rol() === 'evaluator') && this.pendienteDeMi());
+  /** El Evaluador solo observa los registros «Nuevo» (hechos con «Registrar cadena»); el Revisor, cualquiera. */
+  readonly soloRegistrosNuevos = computed(() => this.puedeRevisar() && this.rol() === 'evaluator');
+  readonly conSeleccion = computed(() => {
+    if (this.soloRegistrosNuevos()) return this.registros().some((r) => r.nuevo);
+    return !this.elaborado() || this.puedeRevisar();
+  });
+
+  seleccionable(fila: { nuevo?: string }): boolean {
+    return !this.soloRegistrosNuevos() || !!fila.nuevo;
+  }
   readonly hayObservaciones = computed(() => this.registros().some((r) => r.observacion));
   readonly bloqueadaPorObservaciones = computed(() => this.puedeRevisar() && this.hayObservaciones());
   /** Registros sobre los que está abierto el panel de observación; vacío si está cerrado. */
@@ -316,7 +329,7 @@ export class ClasificadorProgramaticoRequestComponent {
     this.observando.set(this.filasMarcadas());
   }
 
-  /** Clic en el ícono de la fila: el Revisor edita; los demás solo leen. */
+  /** Clic en el ícono de la fila: quien revisa o evalúa edita; los demás solo leen. */
   abrirObservacion(id: string): void {
     this.textoObservacion.set(this.registros().find((r) => r.id === id)?.observacion ?? '');
     this.observando.set([id]);
@@ -388,7 +401,7 @@ export class ClasificadorProgramaticoRequestComponent {
   }
 
   marcarTodas(marcar: boolean): void {
-    this.filasMarcadas.set(marcar ? this.filasTablaPagina().map((f) => f.id) : []);
+    this.filasMarcadas.set(marcar ? this.filasSeleccionablesPagina().map((f) => f.id) : []);
   }
 
   /** Quita de inmediato los registros marcados (solo antes de elaborar el documento); sus cadenas quedan libres para agregarse de nuevo. */
@@ -1177,7 +1190,7 @@ export class ClasificadorProgramaticoRequestComponent {
   }
 
   onConfirmarRechazar(): void {
-    if (!this.pendienteDeMi() || (this.rol() !== 'approver' && this.rol() !== 'reviewer') || this.bloqueadaPorObservaciones() || !this.comentario().trim()) return;
+    if (!this.pendienteDeMi() || this.rol() === 'creator' || this.bloqueadaPorObservaciones() || !this.comentario().trim()) return;
     this.registrar('Rechazado', { comentario: this.comentario().trim(), motivo: this.motivoRechazo() });
     this.cerrarModalesDeRespuesta();
     if (this.rol() !== 'reviewer') this.mostrarAviso('creation-rejected');

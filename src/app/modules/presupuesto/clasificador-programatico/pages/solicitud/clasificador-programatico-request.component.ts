@@ -77,9 +77,6 @@ interface FiltrosBusqueda {
   grupo: string;
 }
 
-/** Lo que muestra el resumen de registros cuando no hay programa ni producto/proyecto (Figma: captura del resumen). */
-const CODIGO_PROGRAMA_VACIO = '0000';
-const CODIGO_PRODUCTO_VACIO = '0000000';
 
 const SIN_FILTROS: FiltrosBusqueda = { tipo: '', codigo: '', nombre: '', funcion: '', division: '', grupo: '' };
 const FILTROS_PRODUCTO: FiltrosBusqueda = { ...SIN_FILTROS, tipo: 'Producto' };
@@ -257,9 +254,9 @@ export class ClasificadorProgramaticoRequestComponent {
     this.registros().map((r) => ({
       id: r.id,
       categoria: r.categoriaPresupuestaria,
-      programa: r.estructura.programa?.['codigo'] ?? (r.cadenaId ? '-' : CODIGO_PROGRAMA_VACIO),
+      programa: r.estructura.programa?.['codigo'] ?? '-',
       tipoProducto: tipoDeProducto(!!(r.estructura.producto ?? r.estructura.proyecto), !!r.estructura.proyecto || r.tipoCadena === 'inversion'),
-      producto: (r.estructura.producto ?? r.estructura.proyecto)?.['codigo'] ?? (r.cadenaId ? '-' : CODIGO_PRODUCTO_VACIO),
+      producto: (r.estructura.producto ?? r.estructura.proyecto)?.['codigo'] ?? '-',
       tipoActividad: tipoDeActividad(r.tipoCadena === 'inversion', r.estructura.actividad['nombre'], r.estructura.actividad['tipo']),
       actividad: r.estructura.actividad['codigo'],
       finalidad: r.finalidad?.['codigo'] ?? '-',

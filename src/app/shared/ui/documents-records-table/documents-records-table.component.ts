@@ -74,7 +74,7 @@ export type DocumentsRecordsSelectionChange = {
                 <th class="w-10 rounded-tl-siaf-sm px-siaf-sm py-siaf-sm" rowspan="2"></th>
               }
               @for (grupo of grupos; track $index; let primero = $first) {
-                <th class="border-b border-[var(--sys-color-divider-strong)] px-siaf-md py-siaf-sm text-center" [class.border-l]="!primero" [attr.colspan]="grupo.columnas" [attr.rowspan]="grupo.doble ? 2 : null">{{ grupo.etiqueta }}</th>
+                <th class="border-b border-[var(--sys-color-divider-strong)] py-siaf-sm text-center" [class.px-siaf-md]="!compacta" [class.px-siaf-xs]="compacta" [class.border-l]="!primero" [attr.colspan]="grupo.columnas" [attr.rowspan]="grupo.doble ? 2 : null">{{ grupo.etiqueta }}</th>
               }
               @if (historial) {
                 <th class="sticky right-0 w-14 border-l border-[var(--sys-color-divider-strong)] bg-surface-high px-siaf-sm py-siaf-sm" rowspan="2"></th>
@@ -101,7 +101,7 @@ export type DocumentsRecordsSelectionChange = {
         </thead>
         <tbody class="[&_siaf-flow-status-tag]:normal-case [&_siaf-record-status-tag]:normal-case" [class.uppercase]="mayusculas">
           @if (grupoFilas) {
-            <tr class="h-12 border-b border-[var(--sys-color-divider-default)] bg-surface">
+            <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface" [class.h-12]="!compacta" [class.h-10]="compacta">
               @if (conCasillas) {
                 <td class="px-siaf-sm py-siaf-xs">
                   <button class="inline-flex size-8 items-center justify-center rounded-siaf-md transition hover:bg-surface-muted" type="button" [attr.aria-expanded]="grupoAbierto" [attr.aria-label]="(grupoAbierto ? 'Contraer ' : 'Expandir ') + grupoFilas" (click)="grupoAbierto = !grupoAbierto">
@@ -120,7 +120,7 @@ export type DocumentsRecordsSelectionChange = {
             </tr>
           }
           @for (row of grupoFilas && !grupoAbierto ? [] : rows; track rowTrackValue(row, $index)) {
-            <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.h-12]="activeTab === 'records'" [class.cursor-pointer]="seAbre(row)" (click)="abrirDesdeFila($event, row)" [attr.tabindex]="seAbre(row) ? 0 : null" (keydown.enter)="abrirDesdeFila($event, row)">
+            <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.h-12]="activeTab === 'records' && !compacta" [class.h-10]="compacta" [class.cursor-pointer]="seAbre(row)" (click)="abrirDesdeFila($event, row)" [attr.tabindex]="seAbre(row) ? 0 : null" (keydown.enter)="abrirDesdeFila($event, row)">
               @if (conCasillas) {
                 <td class="px-siaf-sm py-siaf-xs" [class.h-[58px]]="activeTab === 'documents' && !compacta" [class.h-10]="compacta">
                   <input
@@ -153,7 +153,7 @@ export type DocumentsRecordsSelectionChange = {
                   }
                 </td>
               }
-@if (compacta) {
+@if (compacta && grupos.length === 0) {
               <td aria-hidden="true"></td>
               }
 @if (historial) {
@@ -184,6 +184,8 @@ export class DocumentsRecordsTableComponent {
   @Input() mayusculas = false;
   /** Filas más bajas y columnas ajustadas a su contenido; el espacio que sobra queda al final. */
   @Input() compacta = false;
+  /** Las filas de Registros también emiten `rowOpened`. */
+  @Input() abrirRegistros = false;
   /** Fila de grupo desplegable sobre las filas (con chevron); vacío = lista plana. */
   @Input() grupoFilas = '';
   grupoAbierto = true;
@@ -195,11 +197,11 @@ export class DocumentsRecordsTableComponent {
 
   @Output() selectionChanged = new EventEmitter<DocumentsRecordsSelectionChange>();
   @Output() historyOpened = new EventEmitter<DocumentsRecordsRow>();
-  /** Clic (o Enter) en una fila de Documentos que trae `solicitudId`; su número es solo informativo. */
+  /** Clic (o Enter) en una fila de Documentos con `solicitudId` (su número es solo informativo) o, con `abrirRegistros`, de Registros. */
   @Output() rowOpened = new EventEmitter<DocumentsRecordsRow>();
 
   seAbre(row: DocumentsRecordsRow): boolean {
-    return this.activeTab === 'documents' && typeof row['solicitudId'] === 'string';
+    return this.activeTab === 'documents' ? typeof row['solicitudId'] === 'string' : this.abrirRegistros;
   }
 
   /** La casilla, los botones y los enlaces de la fila hacen lo suyo. */

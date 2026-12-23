@@ -73,8 +73,10 @@ const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${it
             </div>
             <div class="flex flex-col gap-1">
               <dt class="text-xs leading-normal text-text-muted">Fecha desde</dt>
-              <dd class="m-0 text-sm leading-normal text-text">--/--/----</dd>
-              <span class="text-xs leading-normal text-text-muted">Será asignada cuando se acepte el requerimiento de solicitud.</span>
+              <dd class="m-0 text-sm leading-normal text-text">{{ fechaDesde || '--/--/----' }}</dd>
+              @if (!fechaDesde) {
+                <span class="text-xs leading-normal text-text-muted">Será asignada cuando se acepte el requerimiento de solicitud.</span>
+              }
             </div>
             <div class="flex flex-col gap-1">
               <dt class="text-xs leading-normal text-text-muted">Fecha hasta</dt>
@@ -95,6 +97,9 @@ export class RegistroDetalleComponent {
   @Input() set registro(valor: RegistroClasificador | null) {
     this.registroSig.set(valor);
   }
+
+  /** Fecha desde la que rige un registro ya aprobado; vacía mientras la solicitud no se acepta. */
+  @Input() fechaDesde = '';
 
   @Output() returned = new EventEmitter<void>();
 

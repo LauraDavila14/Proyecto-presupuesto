@@ -126,6 +126,10 @@ export type DocumentsRecordsConfig = {
   documentColumns: DocumentsRecordsColumn[];
   /** Pestaña Documentos con filas más bajas y columnas ajustadas a su contenido. */
   documentosCompactos?: boolean;
+  /** Lo mismo para la pestaña Registros. */
+  registrosCompactos?: boolean;
+  /** El clic en una fila de Registros emite `recordOpened` de la pantalla, para que la del proceso muestre su detalle. */
+  abrirDetalleDeRegistro?: boolean;
   recordColumns: DocumentsRecordsColumn[];
   documentTableMinWidthClass: string;
   recordTableMinWidthClass: string;

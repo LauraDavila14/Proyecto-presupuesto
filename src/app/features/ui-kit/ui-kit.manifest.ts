@@ -4800,6 +4800,11 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "descripcion": "Consulta remota de la pestaña Documentos (solo si la config declara `serverQuery`): se emite al confirmar la búsqueda (Enter/lupa), al cambiar de página y al cambiar el tamaño de página. El padre la resuelve contra el backend y devuelve `documentRows` ya filtrados y paginados."
       },
       {
+        "nombre": "recordOpened",
+        "tipo": "DocumentsRecordsRow",
+        "descripcion": "Fila de Registros pulsada (solo si la config declara `abrirDetalleDeRegistro`)."
+      },
+      {
         "nombre": "recordsQueryChange",
         "tipo": "DocumentsQuery",
         "descripcion": "Igual que `documentsQueryChange`, para la pestaña Registros (`serverRecordsQuery`)."
@@ -4979,6 +4984,13 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "proyectaContenido": false,
     "entradas": [
       {
+        "nombre": "abrirRegistros",
+        "tipo": "boolean",
+        "porDefecto": "false",
+        "requerida": false,
+        "descripcion": "Las filas de Registros también emiten `rowOpened`."
+      },
+      {
         "nombre": "activeTab",
         "tipo": "'documents' | 'records'",
         "porDefecto": "'documents'",
@@ -5072,7 +5084,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
       {
         "nombre": "rowOpened",
         "tipo": "DocumentsRecordsRow",
-        "descripcion": "Clic (o Enter) en una fila de Documentos que trae `solicitudId`; su número es solo informativo."
+        "descripcion": "Clic (o Enter) en una fila de Documentos con `solicitudId` (su número es solo informativo) o, con `abrirRegistros`, de Registros."
       },
       {
         "nombre": "selectionChanged",

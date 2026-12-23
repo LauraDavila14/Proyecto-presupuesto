@@ -43,27 +43,25 @@ const FUNCIONAL = 'Clasificador funcional';
 const VIGENCIA = 'Vigencia';
 
 const PROCESO = 'Vigencia en proceso';
-const DOCUMENTO = 'Documento';
 
 /** Columnas de la pestaña Registros (Figma 4223:204517). */
 const recordColumns: DocumentsRecordsColumn[] = [
-  { key: 'codigo', label: 'Cod. cla. pro.', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
   { key: 'categoria', label: 'Cat. pres.', visibility: 'visible', group: 'default', widthClass: 'w-[85px]', grupo: ESTRUCTURA },
   { key: 'programa', label: 'Programa', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'tipoProducto', label: 'Tipo Prod / Proy', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', grupo: ESTRUCTURA },
   { key: 'producto', label: 'Prod / Proy', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
+  { key: 'tipoActividad', label: 'Tipo Act / AI / Obr', visibility: 'visible', group: 'default', widthClass: 'w-[140px]', grupo: ESTRUCTURA },
   { key: 'actividad', label: 'Act / AI / Obr', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
   { key: 'finalidad', label: 'Finalidad', visibility: 'visible', group: 'default', widthClass: 'w-[110px]', grupo: ESTRUCTURA },
   { key: 'funcion', label: 'Func', visibility: 'visible', group: 'default', widthClass: 'w-[50px]', grupo: FUNCIONAL },
   { key: 'division', label: 'Div_F', visibility: 'visible', group: 'default', widthClass: 'w-[60px]', grupo: FUNCIONAL },
   { key: 'grupoFuncional', label: 'Grp_F', visibility: 'visible', group: 'default', widthClass: 'w-[68px]', grupo: FUNCIONAL },
-  { key: 'programacion', label: 'Programación', visibility: 'visible', group: 'default', widthClass: 'w-[80px]', grupo: PROCESO },
-  { key: 'gestion', label: 'Gestión', visibility: 'visible', group: 'default', widthClass: 'w-[80px]', grupo: PROCESO },
-  { key: 'evaluacion', label: 'Evaluación', visibility: 'visible', group: 'default', widthClass: 'w-[80px]', grupo: PROCESO },
+  { key: 'programacion', label: 'Programación', visibility: 'visible', group: 'default', widthClass: 'w-[72px] max-w-[72px]', grupo: PROCESO },
+  { key: 'gestion', label: 'Gestión', visibility: 'visible', group: 'default', widthClass: 'w-[72px] max-w-[72px]', grupo: PROCESO },
+  { key: 'evaluacion', label: 'Evaluación', visibility: 'visible', group: 'default', widthClass: 'w-[72px] max-w-[72px]', grupo: PROCESO },
   { key: 'fechaDesde', label: 'Fecha desde', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', grupo: VIGENCIA },
   { key: 'fechaHasta', label: 'Fecha hasta', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', grupo: VIGENCIA },
   { key: 'estado', label: 'Estado del registro', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', kind: 'record-status', encabezadoDoble: true },
-  { key: 'numeroDocumento', label: 'Número', visibility: 'visible', group: 'default', widthClass: 'w-[120px]', grupo: DOCUMENTO },
-  { key: 'descripcionDocumento', label: 'Descripción', visibility: 'visible', group: 'default', widthClass: 'w-[300px]', grupo: DOCUMENTO },
 ];
 
 const fieldsMenuOptions: DocumentsRecordsMenuOption[] = [
@@ -98,13 +96,19 @@ const documentRows: DocumentsRecordsRow[] = NUMEROS_DE_DOCUMENTOS_APROBADOS.map(
   enteRector: numero === '0002' ? 'DGPP' : '-',
 }));
 
+type TipoProducto = 'PRODUCTO' | 'PROYECTO' | '-';
+type TipoActividad = 'ACTIVIDAD' | 'ACCIÓN INVERSIÓN' | 'OBRA';
+
 // Registros de ejemplo del diseño (nodo de Figma 3326:462158): estructura programática, clasificador funcional y vigencia.
 const registroEjemplo = (
   categoria: string,
   [programa, producto, actividad]: [string, string, string],
   [funcion, division, grupoFuncional]: [string, string, string],
   indice: number,
+  [tipoProducto, tipoActividad]: [TipoProducto, TipoActividad],
 ): DocumentsRecordsRow => ({
+  tipoProducto,
+  tipoActividad,
   recordId: `reg-${indice + 1}`,
   categoria,
   programa,
@@ -115,9 +119,9 @@ const registroEjemplo = (
   division,
   grupoFuncional,
   codigo: String(indice + 1).padStart(6, '0'),
-  programacion: funcion,
-  gestion: division,
-  evaluacion: grupoFuncional,
+  programacion: 'SI',
+  gestion: 'SI',
+  evaluacion: 'SI',
   fechaDesde: '26/10/2025',
   fechaHasta: '-',
   estado: 'Activo',
@@ -126,16 +130,16 @@ const registroEjemplo = (
 });
 
 const recordRows: DocumentsRecordsRow[] = [
-  registroEjemplo('PP', ['0062', '3000144', '5004339'], ['02', '002', '0002'], 0),
-  registroEjemplo('PP', ['0062', '3000260', '5002719'], ['02', '002', '0002'], 1),
-  registroEjemplo('PP', ['0133', '2732524', '0000420'], ['02', '002', '0002'], 2),
-  registroEjemplo('PP', ['0133', '2732524', '0000426'], ['02', '002', '0002'], 3),
-  registroEjemplo('AC', ['-', '-', '5000001'], ['02', '002', '0002'], 4),
-  registroEjemplo('AC', ['-', '-', '5000002'], ['02', '002', '0002'], 5),
-  registroEjemplo('AC', ['-', '2355382', '0000420'], ['03', '006', '0010'], 6),
-  registroEjemplo('AC', ['-', '2355382', '0000424'], ['03', '006', '0010'], 7),
-  registroEjemplo('APNOP', ['-', '-', '5000643'], ['02', '002', '0002'], 8),
-  registroEjemplo('APNOP', ['-', '2355896', '0000158'], ['17', '054', '0123'], 9),
+  registroEjemplo('PP', ['0062', '3000144', '5004339'], ['02', '002', '0002'], 0, ['PRODUCTO', 'ACTIVIDAD']),
+  registroEjemplo('PP', ['0062', '3000260', '5002719'], ['02', '002', '0002'], 1, ['PRODUCTO', 'ACTIVIDAD']),
+  registroEjemplo('PP', ['0133', '2732524', '0000420'], ['02', '002', '0002'], 2, ['PROYECTO', 'ACCIÓN INVERSIÓN']),
+  registroEjemplo('PP', ['0133', '2732524', '0000426'], ['02', '002', '0002'], 3, ['PROYECTO', 'OBRA']),
+  registroEjemplo('AC', ['-', '-', '5000001'], ['02', '002', '0002'], 4, ['-', 'ACTIVIDAD']),
+  registroEjemplo('AC', ['-', '-', '5000002'], ['02', '002', '0002'], 5, ['-', 'ACTIVIDAD']),
+  registroEjemplo('AC', ['-', '2355382', '0000420'], ['03', '006', '0010'], 6, ['PROYECTO', 'ACCIÓN INVERSIÓN']),
+  registroEjemplo('AC', ['-', '2355382', '0000424'], ['03', '006', '0010'], 7, ['PROYECTO', 'OBRA']),
+  registroEjemplo('APNOP', ['-', '-', '5000643'], ['02', '002', '0002'], 8, ['-', 'ACTIVIDAD']),
+  registroEjemplo('APNOP', ['-', '2355896', '0000158'], ['17', '054', '0123'], 9, ['PROYECTO', 'ACCIÓN INVERSIÓN']),
 ];
 
 /**
@@ -188,6 +192,8 @@ export const CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG: DocumentsRecordsConfig 
   breadcrumbs: buildProcessBreadcrumbs(PROCESS_ID, PROCESS_ROUTE),
   documentRows,
   documentosCompactos: true,
+  registrosCompactos: true,
+  abrirDetalleDeRegistro: true,
   recordRows,
   recordSelectable: true,
   recordGroupLabel: '111110008001 UE Secretaría General',

@@ -372,13 +372,14 @@ type DocumentsRecordsRoleMode = 'creator' | 'approver' | 'readOnly';
                   [recordTrackKey]="effectiveConfig.recordTrackKey"
                   [selectable]="activeTab === 'records' && !!effectiveConfig.recordSelectable"
                   [mayusculas]="!!effectiveConfig.contenidoEnMayusculas"
-                  [compacta]="activeTab === 'documents' && !!effectiveConfig.documentosCompactos"
+                  [compacta]="activeTab === 'documents' ? !!effectiveConfig.documentosCompactos : !!effectiveConfig.registrosCompactos"
+                  [abrirRegistros]="!!effectiveConfig.abrirDetalleDeRegistro"
                   [grupoFilas]="activeTab === 'records' ? (effectiveConfig.recordGroupLabel ?? '') : ''"
                   [documentRoute]="documentRoute"
                   [selectionDisabled]="selectionDisabled"
                   (selectionChanged)="toggleRowSelection($event)"
                   (historyOpened)="openHistory($event)"
-                  (rowOpened)="abrirSolicitud($event)"
+                  (rowOpened)="activeTab === 'records' ? recordOpened.emit($event) : abrirSolicitud($event)"
                 />
               }
 
@@ -441,6 +442,8 @@ export class DocumentsRecordsPageComponent implements OnChanges {
 
   @Input({ required: true }) config!: DocumentsRecordsConfig;
   @Output() tabChange = new EventEmitter<DocumentsRecordsTab>();
+  /** Fila de Registros pulsada (solo si la config declara `abrirDetalleDeRegistro`). */
+  @Output() recordOpened = new EventEmitter<DocumentsRecordsRow>();
   /**
    * Consulta remota de la pestaña Documentos (solo si la config declara
    * `serverQuery`): se emite al confirmar la búsqueda (Enter/lupa), al cambiar

@@ -80,6 +80,8 @@ import {
 } from '../../models/clasificador-programatico.model';
 import type { EntidadClasificada } from '../../models/entidades.mock';
 import { EntidadSearchPanelComponent } from './entidad-search-panel/entidad-search-panel.component';
+import { fueEditado } from './modificacion/modificacion.util';
+import { CambioDeVigencia, EntidadesModificacionComponent } from './entidades-modificacion/entidades-modificacion.component';
 import { EntidadesElegidasComponent } from './entidades-elegidas/entidades-elegidas.component';
 
 /** Filtros de la búsqueda de Producto/Proyecto; vacío = sin filtrar. */
@@ -161,6 +163,7 @@ function formatearFechaApertura(fecha: Date): string {
     CadenaSearchPanelComponent,
     EntidadSearchPanelComponent,
     EntidadesElegidasComponent,
+    EntidadesModificacionComponent,
     SeleccionSimplePanelComponent,
     ModalComponent,
     CadenasElegidasComponent,
@@ -213,7 +216,10 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly registros = signal<RegistroClasificador[]>([]);
   private correlativo = 0;
 
-  readonly saveDisabled = computed(() => this.registros().length === 0);
+  readonly saveDisabled = computed(
+    // En la modificación de la DGPP, además: si se asigna a más entidades, tiene que haber alguna.
+    () => this.registros().length === 0 || (this.modificaDgpp() && this.masEntidadesModificacion() && this.entidadesModificadas().length === 0),
+  );
 
   // ── Estado del documento (nodo de Figma 1232:139248) ───────────────
   // Nuevo → «Grabar» (modal) → Elaborado (solo lectura: Eliminar, Editar, Verificar y enviar). «Editar» vuelve a
@@ -736,6 +742,53 @@ export class ClasificadorProgramaticoRequestComponent {
     this.panelEntidadAbierto.set(false);
   }
 
+  // ── Modificación de la DGPP ──────────────────────────────────────
+  // `registros` guarda primero el registro elegido y después uno por cada entidad adicional, con su entidad.
+  readonly modificaDgpp = computed(() => !this.esCreacion && this.flujo() === 'dgpp');
+  readonly registroPrincipal = computed(() => this.registros().slice(0, 1));
+  readonly entidadesModificadas = computed(() => (this.modificaDgpp() ? this.registros().slice(1) : []));
+  /** Las preguntas sobre más entidades se habilitan cuando hay un cambio. */
+  readonly huboCambio = computed(() => this.registroPrincipal().some(fueEditado));
+  private readonly quiereMasEntidades = signal(false);
+  readonly masEntidadesModificacion = computed(() => this.huboCambio() && (this.quiereMasEntidades() || this.entidadesModificadas().length > 0));
+
+  cambiarPrincipal(registros: RegistroClasificador[]): void {
+    const principal = registros[0];
+    if (!principal) {
+      this.quiereMasEntidades.set(false);
+      this.registros.set([]);
+      return;
+    }
+    this.registros.set([{ ...principal, entidad: this.entidad() ?? undefined }, ...this.entidadesModificadas()]);
+  }
+
+  elegirMasEntidadesModificacion(valor: string): void {
+    this.quiereMasEntidades.set(valor === 'si');
+    if (valor !== 'si') this.registros.set(this.registroPrincipal());
+  }
+
+  /** Cada entidad nueva empieza con los valores del registro principal. */
+  private agregarEntidadesAlRegistro(elegidas: EntidadClasificada[]): void {
+    const principal = this.registroPrincipal()[0];
+    if (!principal?.modificacion) return;
+    const fila = principal.id;
+    this.registros.update((actuales) => [
+      ...actuales,
+      ...elegidas.map((entidad) => ({ ...principal, id: `${fila}|${entidad.id}`, entidad, modificacion: { ...principal.modificacion! } })),
+    ]);
+  }
+
+  cambiarVigenciaDeEntidad({ id, campo, valor }: CambioDeVigencia): void {
+    const registro = this.registros().find((r) => r.id === id);
+    if (!registro?.modificacion || registro.modificacion[campo] === valor) return;
+    this.registros.update((actuales) => actuales.map((r) => (r.id === id ? { ...r, modificacion: { ...r.modificacion!, [campo]: valor } } : r)));
+    this.avisarCambio();
+  }
+
+  quitarEntidadesModificadas(ids: string[]): void {
+    this.registros.update((actuales) => actuales.filter((r) => !ids.includes(r.id)));
+  }
+
   // ── Una cadena para varias entidades (DGPP con APNOP y «Seleccionar cadena») ──
   readonly cadenaUnica = computed(() => this.identificaEntidad() && this.categoria() === 'APNOP' && this.criterio() === 'buscar');
   readonly opcionesMasEntidades: RadioOption[] = [{ label: 'Sí', value: 'si' }, { label: 'No', value: 'no' }];
@@ -744,7 +797,7 @@ export class ClasificadorProgramaticoRequestComponent {
   readonly panelMasEntidadesAbierto = signal(false);
   readonly detalleCadenaAbierto = signal(false);
   /** La primera entidad y las ya agregadas no se vuelven a ofrecer. */
-  readonly entidadesExcluidas = computed(() => [this.entidad()?.id ?? '', ...this.entidadesExtra().map((e) => e.id)]);
+  readonly entidadesExcluidas = computed(() => [this.entidad()?.id ?? '', ...this.entidadesExtra().map((e) => e.id), ...this.entidadesModificadas().map((r) => r.entidad?.id ?? '')]);
 
   camposDeCadena(cadena: CadenaProgramatica): { label: string; value: string }[] {
     return [
@@ -771,6 +824,11 @@ export class ClasificadorProgramaticoRequestComponent {
   }
 
   agregarEntidades(elegidas: EntidadClasificada[]): void {
+    if (this.modificaDgpp()) {
+      this.agregarEntidadesAlRegistro(elegidas);
+      this.panelMasEntidadesAbierto.set(false);
+      return;
+    }
     this.entidadesExtra.update((actuales) => [...actuales, ...elegidas]);
     this.panelMasEntidadesAbierto.set(false);
   }
@@ -781,6 +839,12 @@ export class ClasificadorProgramaticoRequestComponent {
 
   /** Sin entidad, lo que se completó para ella no vale. */
   quitarEntidad(): void {
+    if (this.modificaDgpp()) {
+      this.entidad.set(null);
+      this.quiereMasEntidades.set(false);
+      this.registros.set([]);
+      return;
+    }
     this.abrirPanel();
   }
 
@@ -1417,6 +1481,7 @@ export class ClasificadorProgramaticoRequestComponent {
     this.solicitudId = guardada.id;
     this.numeroDocumento.set(guardada.numero);
     this.registros.set(guardada.registros ?? []);
+    if (this.modificaDgpp()) this.entidad.set(guardada.registros?.[0]?.entidad ?? null);
     this.correlativo = Math.max(0, ...(guardada.registros ?? []).map((r) => Number(r.id.replace(/\D/g, '')) || 0));
     this.elaboradoPor.set(guardada.elaboradoPor ?? 'Creador');
     this.fechaElaboracion.set(guardada.fechaElaboracion ?? guardada.fecha);

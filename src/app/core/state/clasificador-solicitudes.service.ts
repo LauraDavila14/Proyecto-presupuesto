@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 
+import { REGISTROS_MODIFICADOS_DGPP } from '../../modules/presupuesto/clasificador-programatico/models/registros-modificados-dgpp.mock';
 import { REGISTROS_MODIFICADOS_DE_EJEMPLO } from '../../modules/presupuesto/clasificador-programatico/models/registros-modificados.mock';
 import type { RegistroClasificador } from '../../modules/presupuesto/clasificador-programatico/models/clasificador-programatico.model';
 import type { UserRole } from '../auth/role.model';
@@ -226,7 +227,7 @@ const ejemploDgpp = (numero: string, estado: EstadoSolicitudClasificador, tipoAc
     elaboradoPor: 'Ana Torres Díaz',
     fechaElaboracion: '15/06/2026   09:00:00',
     acciones,
-    ...(tipoAccion === 'Modificación' ? { registros: REGISTROS_MODIFICADOS_DE_EJEMPLO } : {}),
+    ...(tipoAccion === 'Modificación' ? { registros: REGISTROS_MODIFICADOS_DGPP } : {}),
   };
 };
 
@@ -360,6 +361,12 @@ function conBandejasAtendidas(lista: SolicitudClasificador[]): SolicitudClasific
   return conBandejasDgpp(completa);
 }
 
+/** Las modificaciones de ejemplo de la DGPP guardadas sin entidad toman el formato actual. */
+function conEjemploDgppVigente(s: SolicitudClasificador): SolicitudClasificador {
+  const antiguo = s.id.startsWith('clf-ejemplo-dgpp-') && s.tipoAccion === 'Modificación' && !s.registros?.[0]?.entidad;
+  return antiguo ? { ...s, registros: REGISTROS_MODIFICADOS_DGPP } : s;
+}
+
 /** Lo que la DGPP dejó Verificado antes de existir la aprobación automática se aprueba al leerlo. */
 function conAprobacionDelSistema(s: SolicitudClasificador): SolicitudClasificador {
   if (s.flujo !== 'dgpp' || s.estado !== ESTADO.VERIFICADO) return s;
@@ -373,7 +380,7 @@ function leer(): SolicitudClasificador[] {
     const crudo = localStorage.getItem(CLAVE_SOLICITUDES_CLASIFICADOR);
     if (crudo === null) return SOLICITUDES_CLASIFICADOR_DE_EJEMPLO;
     const datos: unknown = JSON.parse(crudo);
-    return Array.isArray(datos) ? conEjemplosRree((datos as SolicitudClasificador[]).map(conEstadosVigentes).map(conAprobacionDelSistema)) : [];
+    return Array.isArray(datos) ? conEjemplosRree((datos as SolicitudClasificador[]).map(conEstadosVigentes).map(conAprobacionDelSistema).map(conEjemploDgppVigente)) : [];
   } catch {
     return [];
   }

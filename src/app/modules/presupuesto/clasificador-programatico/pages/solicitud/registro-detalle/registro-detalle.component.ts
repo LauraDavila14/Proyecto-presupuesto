@@ -4,7 +4,7 @@ import { BreadcrumbItem } from '../../../../../../shared/components/breadcrumb/b
 import { SolicitudePageLayoutComponent } from '../../../../../../shared/components/solicitude-page-layout/solicitude-page-layout.component';
 import { NOMBRE_CATEGORIA } from '../../../models/cadenas-programaticas.mock';
 import { ItemEstructura, ModificacionRegistro, RegistroClasificador, conPuntoTrasCodigo } from '../../../models/clasificador-programatico.model';
-import { SIN_CAMBIOS, filaDelClasificador } from '../modificacion/modificacion.util';
+import { filaDelClasificador, valoresOriginales } from '../modificacion/modificacion.util';
 
 interface CampoDetalle {
   etiqueta: string;
@@ -17,7 +17,7 @@ const SIN_DATO = '-';
 const conDato = (campos: CampoDetalle[]): CampoDetalle[] =>
   campos.filter((c) => c.valor !== SIN_DATO).map((c) => ({ ...c, valor: conPuntoTrasCodigo(c.valor) }));
 
-const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${item['codigo']} ${item['nombre']}` : SIN_DATO);
+const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${item['codigo']} ${item['nombre']}`.trim() : SIN_DATO);
 
 /**
  * Detalle de un registro de clasificador (nodo de Figma «Detalle de registro de clasificador»): página de solo lectura
@@ -44,6 +44,20 @@ const codigoNombre = (item: ItemEstructura | undefined): string => (item ? `${it
       (returned)="returned.emit()"
     >
       <section class="flex flex-col gap-siaf-xl rounded-siaf-md bg-surface p-siaf-lg">
+        @if (entidad().length > 0) {
+          <div class="flex flex-col gap-siaf-md">
+            <h2 class="m-0 text-sm font-bold uppercase text-text">Entidad</h2>
+            <dl class="m-0 grid gap-siaf-md px-siaf-sm md:grid-cols-2">
+              @for (campo of entidad(); track campo.etiqueta) {
+                <div class="flex flex-col gap-1">
+                  <dt class="text-xs leading-normal text-text-muted">{{ campo.etiqueta }}</dt>
+                  <dd class="m-0 text-sm uppercase leading-normal text-text">{{ campo.valor }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+        }
+
         <div class="flex flex-col gap-siaf-md">
           <h2 class="m-0 text-sm font-bold uppercase text-text">Estructura programática</h2>
           <dl class="m-0 flex flex-col gap-siaf-md px-siaf-sm">
@@ -136,7 +150,8 @@ export class RegistroDetalleComponent {
     const valores = registro?.modificacion;
     if (!registro || !valores) return null;
     const fila = filaDelClasificador(registro.id);
-    const campo = (clave: keyof ModificacionRegistro) => ({ valor: valores[clave], modificado: valores[clave] !== SIN_CAMBIOS[clave] });
+    const originales = valoresOriginales(registro.id);
+    const campo = (clave: keyof ModificacionRegistro) => ({ valor: valores[clave], modificado: valores[clave] !== originales[clave] });
     return {
       procesos: [
         { nombre: 'Programación', ...campo('programacion') },
@@ -146,6 +161,18 @@ export class RegistroDetalleComponent {
       vigente: campo('vigente'),
       fechaDesde: String(fila?.['fechaDesde'] ?? '').replace('-', ''),
     };
+  });
+
+  /** Para qué entidad es la modificación (solo en las de la DGPP). */
+  readonly entidad = computed<CampoDetalle[]>(() => {
+    const registro = this.registroSig();
+    const entidad = registro?.modificacion ? registro.entidad : undefined;
+    return entidad
+      ? [
+          { etiqueta: 'Entidad / Pliego', valor: `${entidad.pliegoCodigo}. ${entidad.pliego}` },
+          { etiqueta: 'Unidad ejecutora', valor: `${entidad.codigo}. ${entidad.unidad}` },
+        ]
+      : [];
   });
 
   /** Nivel «Producto» del registro; en una cadena de inversión es la inversión y, en AC y APNOP, el proyecto. */

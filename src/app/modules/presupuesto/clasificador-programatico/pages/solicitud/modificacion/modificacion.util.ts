@@ -1,5 +1,5 @@
 import type { DocumentsRecordsRow } from '../../../../../../shared/types/documents-records.types';
-import { VER_CLASIFICADOR_COLUMNAS, VER_CLASIFICADOR_FILAS } from '../../../config/clasificador-programatico-documents.config';
+import { FILAS_MODIFICACION_DGPP, VER_CLASIFICADOR_COLUMNAS, VER_CLASIFICADOR_FILAS } from '../../../config/clasificador-programatico-documents.config';
 import { ModificacionRegistro, RegistroClasificador, conPuntoTrasCodigo } from '../../../models/clasificador-programatico.model';
 import { registroDesdeFila } from '../../documents/registro-desde-fila';
 import { etiquetaDe } from '../ver-clasificador/etiquetas-registro';
@@ -54,14 +54,26 @@ export function filtrarFilas(filas: DocumentsRecordsRow[], busqueda: string, fil
   );
 }
 
-export const filaDelClasificador = (id: string): DocumentsRecordsRow | undefined => VER_CLASIFICADOR_FILAS.find((f) => f['recordId'] === id);
+/** La fila aprobada de un registro. El de una entidad adicional lleva `fila|entidad` como id. */
+export const filaDelClasificador = (id: string): DocumentsRecordsRow | undefined => {
+  const fila = id.split('|')[0];
+  return [...VER_CLASIFICADOR_FILAS, ...FILAS_MODIFICACION_DGPP].find((f) => f['recordId'] === fila);
+};
+
+/** Cómo está aprobado el registro, antes de modificarlo. */
+export function valoresOriginales(id: string): ModificacionRegistro {
+  const fila = filaDelClasificador(id);
+  const valor = (clave: string): 'Si' | 'No' => (fila?.[clave] === 'No' ? 'No' : 'Si');
+  return { programacion: valor('vigenciaProgramacion'), gestion: valor('vigenciaGestion'), vigente: valor('vigente') };
+}
 
 /** El registro que entra a la solicitud de modificación desde una fila del clasificador. */
 export function registroAModificar(id: string): RegistroClasificador {
-  return { ...registroDesdeFila(filaDelClasificador(id)!), modificacion: { ...SIN_CAMBIOS } };
+  return { ...registroDesdeFila(filaDelClasificador(id)!), modificacion: valoresOriginales(id) };
 }
 
 export function fueEditado(registro: RegistroClasificador): boolean {
-  const cambios = registro.modificacion ?? SIN_CAMBIOS;
-  return (Object.keys(SIN_CAMBIOS) as (keyof ModificacionRegistro)[]).some((clave) => cambios[clave] !== SIN_CAMBIOS[clave]);
+  const originales = valoresOriginales(registro.id);
+  const cambios = registro.modificacion ?? originales;
+  return (Object.keys(originales) as (keyof ModificacionRegistro)[]).some((clave) => cambios[clave] !== originales[clave]);
 }

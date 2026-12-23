@@ -65,7 +65,11 @@ import {
                 @for (fila of filasPagina(); track fila['recordId']) {
                   <tr class="cursor-pointer border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)] hover:bg-surface-muted" (click)="detalleId.set($any(fila['recordId']))">
                     <td class="px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
-                      <siaf-checkbox [checked]="marcadas().includes($any(fila['recordId']))" (checkedChange)="marcar($any(fila['recordId']), $event)" />
+                      @if (unica) {
+                        <input class="size-4 accent-brand-primary" type="radio" name="registro-unico" [attr.aria-label]="'Seleccionar registro ' + fila['actividad']" [checked]="marcadas().includes($any(fila['recordId']))" (change)="marcadas.set([$any(fila['recordId'])])" />
+                      } @else {
+                        <siaf-checkbox [checked]="marcadas().includes($any(fila['recordId']))" (checkedChange)="marcar($any(fila['recordId']), $event)" />
+                      }
                     </td>
                     @for (col of columnas; track col.key) {
                       <td class="whitespace-nowrap px-siaf-xs py-siaf-xxs">{{ fila[col.key] }}</td>
@@ -115,7 +119,7 @@ import {
 
       <div sidePanelNav class="flex flex-col gap-siaf-md p-siaf-md">
         @for (campo of camposFiltro; track campo.clave) {
-          <siaf-input type="select-multiple" [label]="campo.etiqueta" [options]="opciones[campo.clave]" [value]="borrador()[campo.clave] ?? []" (valueChange)="cambiarFiltro(campo.clave, $any($event))" />
+          <siaf-input type="select-multiple" [label]="campo.etiqueta" [options]="opciones()[campo.clave]" [value]="borrador()[campo.clave] ?? []" (valueChange)="cambiarFiltro(campo.clave, $any($event))" />
         }
       </div>
     </siaf-side-panel>
@@ -126,7 +130,16 @@ export class SeleccionRegistroPanelComponent {
   readonly columnas = COLUMNAS_MODIFICACION;
   readonly grupos = GRUPOS_MODIFICACION;
   readonly camposFiltro = CAMPOS_FILTRO_MODIFICACION;
-  readonly opciones = opcionesDeFiltro(VER_CLASIFICADOR_FILAS);
+  private readonly filasSig = signal(VER_CLASIFICADOR_FILAS);
+  readonly opciones = computed(() => opcionesDeFiltro(this.filasSig()));
+
+  /** Los registros entre los que se elige; por defecto, todo el clasificador aprobado. */
+  @Input() set filas(valor: typeof VER_CLASIFICADOR_FILAS) {
+    this.filasSig.set(valor);
+  }
+
+  /** Se elige un solo registro, con radios. */
+  @Input() unica = false;
 
   private abierto = false;
 
@@ -153,12 +166,12 @@ export class SeleccionRegistroPanelComponent {
   readonly aplicados = signal<FiltrosModificacion>({});
   readonly borrador = signal<FiltrosModificacion>({});
 
-  readonly filtradas = computed(() => filtrarFilas(VER_CLASIFICADOR_FILAS, this.busqueda(), this.aplicados()));
+  readonly filtradas = computed(() => filtrarFilas(this.filasSig(), this.busqueda(), this.aplicados()));
   readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.filtradas().length / this.filasPorPagina())));
   readonly filasPagina = computed(() => this.filtradas().slice((this.pagina() - 1) * this.filasPorPagina(), this.pagina() * this.filasPorPagina()));
 
   readonly detalle = computed(() => {
-    const fila = VER_CLASIFICADOR_FILAS.find((f) => f['recordId'] === this.detalleId());
+    const fila = this.filasSig().find((f) => f['recordId'] === this.detalleId());
     return fila ? COLUMNAS_MODIFICACION.map((c) => ({ etiqueta: c.label, valor: conPuntoTrasCodigo(etiquetaDe(fila, c.key)) })) : null;
   });
 

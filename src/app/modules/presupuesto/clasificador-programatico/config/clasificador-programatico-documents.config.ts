@@ -167,6 +167,26 @@ export const VER_CLASIFICADOR_COLUMNAS: DocumentsRecordsColumn[] = [
 ];
 export const VER_CLASIFICADOR_FILAS: DocumentsRecordsRow[] = recordRows.map((fila) => ({ ...fila, vigente: 'Sí', vigenciaProgramacion: 'Si', vigenciaGestion: 'Si', vigenciaEvaluacion: 'Si' }));
 
+/** Registros que la DGPP puede modificar para una entidad (datos ficticios, como los del diseño). */
+const registroDgpp = (indice: number, ...[categoria, estructura, funcional, tipos]: [string, [string, string, string], [string, string, string], [TipoProducto, TipoActividad]]): DocumentsRecordsRow => ({
+  ...registroEjemplo(categoria, estructura, funcional, indice, tipos),
+  recordId: `dgpp-${indice + 1}`,
+  vigente: 'Sí',
+  vigenciaProgramacion: 'Si',
+  vigenciaGestion: 'Si',
+  vigenciaEvaluacion: 'Si',
+});
+
+export const FILAS_MODIFICACION_DGPP: DocumentsRecordsRow[] = [
+  { ...registroDgpp(0, 'APNOP', ['-', '3000144', '5000991'], ['24', '052', '0116'], ['-', 'ACTIVIDAD']), vigenciaProgramacion: 'No' },
+  registroDgpp(1, 'PP', ['0062', '3000260', '5002719'], ['02', '002', '0002'], ['PRODUCTO', 'ACTIVIDAD']),
+  registroDgpp(2, 'PP', ['0133', '2732524', '0000420'], ['02', '002', '0002'], ['PROYECTO', 'ACCIÓN INVERSIÓN']),
+  registroDgpp(3, 'PP', ['0133', '2732524', '0000426'], ['02', '002', '0002'], ['PROYECTO', 'ACCIÓN INVERSIÓN']),
+  registroDgpp(4, 'AC', ['-', '-', '5000001'], ['02', '006', '0005'], ['-', 'ACTIVIDAD']),
+  registroDgpp(5, 'AC', ['-', '-', '5000002'], ['02', '006', '0007'], ['-', 'ACTIVIDAD']),
+  registroDgpp(6, 'AC', ['-', '2355382', '0000420'], ['03', '006', '0010'], ['PROYECTO', 'ACCIÓN INVERSIÓN']),
+];
+
 const recordFilterCampoOptions: DocumentsRecordsFilterOption[] = [
   { label: 'Tipo', value: 'categoria' },
   { label: 'Estado del registro', value: 'estado' },

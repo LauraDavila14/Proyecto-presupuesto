@@ -75,17 +75,67 @@
     }
 
     @if (!esCreacion) {
+      @if (modificaDgpp()) {
+        <section class="flex flex-col gap-siaf-md rounded-siaf-md bg-surface p-siaf-lg">
+          <div class="flex items-center justify-between gap-siaf-md">
+            <h2 class="m-0 text-sm font-bold uppercase leading-normal text-text">Identificar entidad</h2>
+            @if (!elaborado()) {
+              <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Seleccionar entidad" [disabled]="!!entidad()" (click)="panelEntidadAbierto.set(true)" />
+            }
+          </div>
+          @if (entidad()) {
+            <siaf-summary-card [fields]="camposDeEntidad()" [bordered]="true" [showClose]="!elaborado()" closeLabel="Quitar entidad" (closed)="quitarEntidad()" />
+          } @else {
+            <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
+              <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ningún tipo. Haga clic en el botón para realizar una selección.</p>
+            </div>
+          }
+        </section>
+      }
+
       <siaf-modificacion-clasificador
-        [registros]="registros()"
+        [registros]="modificaDgpp() ? registroPrincipal() : registros()"
+        [unico]="modificaDgpp()"
+        [bloqueado]="modificaDgpp() && !entidad()"
         [permiteEditar]="!elaborado()"
         [revisar]="puedeRevisar()"
         (observed)="observarMarcados($event)"
         (observationOpened)="abrirObservacion($event)"
         (downloaded)="descargarRegistros($event)"
-        (registrosChange)="registros.set($event)"
+        (registrosChange)="modificaDgpp() ? cambiarPrincipal($event) : registros.set($event)"
         (modified)="avisarCambio()"
         (opened)="abrirDetalleRegistro($event)"
       />
+
+      @if (modificaDgpp() && registroPrincipal().length > 0) {
+        <section class="flex flex-col gap-siaf-md rounded-siaf-md bg-surface p-siaf-lg">
+          <div class="flex flex-wrap items-center gap-siaf-md">
+            <span class="text-sm font-bold text-text">¿Modificar cadena programática a más entidades?</span>
+            <siaf-radio-group name="mas-entidades-modificacion" [inline]="true" [disabled]="elaborado() || !huboCambio()" [options]="opcionesMasEntidades" [value]="masEntidadesModificacion() ? 'si' : 'no'" (valueChange)="elegirMasEntidadesModificacion($event)" />
+          </div>
+          @if (masEntidadesModificacion()) {
+            <div class="flex items-center justify-between gap-siaf-md">
+              <h2 class="m-0 text-sm font-bold uppercase leading-normal text-text">Identificar más entidades</h2>
+              @if (!elaborado()) {
+                <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Seleccionar más entidades" (click)="panelMasEntidadesAbierto.set(true)" />
+              }
+            </div>
+            @if (entidadesModificadas().length > 0) {
+              <siaf-entidades-modificacion
+                [registros]="entidadesModificadas()"
+                [editable]="!elaborado()"
+                (cambiar)="cambiarVigenciaDeEntidad($event)"
+                (borrar)="quitarEntidadesModificadas($event)"
+                (opened)="abrirDetalleRegistro($event)"
+              />
+            } @else {
+              <div class="flex min-h-[49px] items-center rounded-siaf-md bg-[var(--sys-color-bg-surfaces-surface-low)] px-siaf-md py-siaf-sm">
+                <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">No se ha seleccionado ninguna entidad. Haga clic en el botón para realizar una selección.</p>
+              </div>
+            }
+          }
+        </section>
+      }
     } @else {
     <section class="rounded-siaf-md bg-surface p-siaf-lg">
       <header class="flex items-center justify-between gap-siaf-md">

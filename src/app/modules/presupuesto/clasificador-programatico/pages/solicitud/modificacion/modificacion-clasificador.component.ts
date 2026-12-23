@@ -10,6 +10,7 @@ import { IconComponent } from '../../../../../../shared/ui/icon/icon.component';
 import { SideNavComponent } from '../../../../../../shared/ui/side-nav/side-nav.component';
 import { TextFieldComponent } from '../../../../../../shared/ui/text-field/text-field.component';
 import { TooltipDirective } from '../../../../../../shared/ui/tooltip/tooltip.directive';
+import { FILAS_MODIFICACION_DGPP, VER_CLASIFICADOR_FILAS } from '../../../config/clasificador-programatico-documents.config';
 import { ModificacionRegistro, RegistroClasificador } from '../../../models/clasificador-programatico.model';
 import {
   CAMPOS_FILTRO_MODIFICACION,
@@ -59,7 +60,7 @@ const EDITABLES: Partial<Record<string, keyof ModificacionRegistro>> = {
       <header class="flex items-center justify-between gap-siaf-md">
         <h2 class="m-0 text-sm font-bold uppercase leading-normal text-text">Modificación del clasificador</h2>
         @if (editable()) {
-          <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Seleccionar registro" (click)="panelAbierto.set(true)" />
+          <siaf-button variant="filled" icon="search" [iconOnly]="true" ariaLabel="Seleccionar registro" [disabled]="bloqueado || (unico && filas().length > 0)" (click)="panelAbierto.set(true)" />
         }
       </header>
 
@@ -69,7 +70,9 @@ const EDITABLES: Partial<Record<string, keyof ModificacionRegistro>> = {
         </div>
       } @else {
         <div class="mt-siaf-md flex flex-col gap-siaf-md">
-          <siaf-form-table-search [value]="busqueda()" [showFilter]="true" [showMore]="false" [filterActive]="filtrosAbiertos()" (valueChange)="buscar($event)" (filter)="abrirFiltros()" />
+          @if (!unico) {
+            <siaf-form-table-search [value]="busqueda()" [showFilter]="true" [showMore]="false" [filterActive]="filtrosAbiertos()" (valueChange)="buscar($event)" (filter)="abrirFiltros()" />
+          }
 
           <siaf-table-controls
             [checked]="todasMarcadas()"
@@ -157,6 +160,7 @@ const EDITABLES: Partial<Record<string, keyof ModificacionRegistro>> = {
             </table>
           </div>
 
+          @if (!unico) {
           <siaf-pagination
             navigation="Activate"
             position="Bottom"
@@ -170,11 +174,12 @@ const EDITABLES: Partial<Record<string, keyof ModificacionRegistro>> = {
             (next)="pagina.set(pagina() + 1)"
             (rowsPerPageChange)="cambiarFilasPorPagina($event)"
           />
+          }
         </div>
       }
     </section>
 
-    <siaf-seleccion-registro-panel [seleccionados]="ids()" [open]="panelAbierto()" (closed)="panelAbierto.set(false)" (confirmed)="seleccionar($event)" />
+    <siaf-seleccion-registro-panel [filas]="filasElegibles" [unica]="unico" [seleccionados]="ids()" [open]="panelAbierto()" (closed)="panelAbierto.set(false)" (confirmed)="seleccionar($event)" />
 
     <siaf-side-nav [open]="filtrosAbiertos()" title="Filtros" confirmLabel="Aplicar" (confirmed)="aplicarFiltros()" (canceled)="filtrosAbiertos.set(false)" (closed)="filtrosAbiertos.set(false)">
       @if (filtrosAbiertos()) {
@@ -216,6 +221,15 @@ export class ModificacionClasificadorComponent {
     this.editableSig.set(valor);
   }
   readonly editable = this.editableSig.asReadonly();
+
+  /** Modificación de la DGPP: un solo registro, sin buscador ni paginación. */
+  @Input() unico = false;
+  /** Todavía no se puede elegir (falta identificar la entidad). */
+  @Input() bloqueado = false;
+
+  get filasElegibles(): DocumentsRecordsRow[] {
+    return this.unico ? FILAS_MODIFICACION_DGPP : VER_CLASIFICADOR_FILAS;
+  }
 
   @Output() registrosChange = new EventEmitter<RegistroClasificador[]>();
   /** Se cambió el valor de un registro. */

@@ -9,7 +9,7 @@ import { IconDropdownMenuComponent, IconDropdownMenuItem } from '../../shared/ui
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { RecordsSearchToolbarComponent } from '../../shared/components/records-search-toolbar/records-search-toolbar.component';
 import { TableControlsComponent } from '../../shared/components/table-controls/table-controls.component';
-import { ClasificadorSolicitudesService, SolicitudClasificador } from '../../core/state/clasificador-solicitudes.service';
+import { ClasificadorSolicitudesService, SolicitudClasificador, esDelFlujoRree } from '../../core/state/clasificador-solicitudes.service';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { PermissionService } from '../../core/auth/permission.service';
 import { TooltipDirective } from '../../shared/ui/tooltip/tooltip.directive';
@@ -167,15 +167,20 @@ type AppliedCustomFilter = {
                     <th class="w-[140px] px-siaf-md py-siaf-sm">Tipo de acci&oacute;n</th>
                     <th class="w-[120px] px-siaf-md py-siaf-sm">Estado</th>
                     <th class="w-[200px] px-siaf-md py-siaf-sm">Sistema</th>
-                    <th class="w-[120px] px-siaf-md py-siaf-sm">Fecha de re...</th>
-                    <th class="w-[131px] px-siaf-md py-siaf-sm">ID Entidad</th>
-                    <th class="w-[286px] px-siaf-md py-siaf-sm">Entidad</th>
+                    @if (borradoresRree) {
+                      <th class="w-[120px] px-siaf-md py-siaf-sm">Fecha de registro</th>
+                      <th class="w-[280px] px-siaf-md py-siaf-sm">Unidad ejecutora</th>
+                    } @else {
+                      <th class="w-[120px] px-siaf-md py-siaf-sm">Fecha de re...</th>
+                      <th class="w-[131px] px-siaf-md py-siaf-sm">ID Entidad</th>
+                      <th class="w-[286px] px-siaf-md py-siaf-sm">Entidad</th>
+                    }
                     <th class="sticky right-0 w-14 rounded-r-siaf-sm bg-[var(--sys-color-bg-surfaces-surface-high)] px-siaf-sm py-siaf-sm"></th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (row of paginatedRows; track row.document + row.number) {
-                    <tr class="h-[58px] border-b border-[var(--sys-color-divider-default)] bg-surface text-[var(--sys-color-text-neutral-medium)] hover:bg-[var(--sys-color-bg-states-light-hover)]">
+                    <tr class="h-[58px] border-b border-[var(--sys-color-divider-default)] bg-surface text-[var(--sys-color-text-neutral-medium)] hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.uppercase]="borradoresRree">
                       <td class="px-siaf-sm py-siaf-sm"><input class="size-4 accent-[var(--sys-color-icon-states-enabled)]" type="checkbox" /></td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.document }}</td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">
@@ -187,7 +192,9 @@ type AppliedCustomFilter = {
                       </td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.system }}</td>
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.date }}</td>
-                      <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.institutionalScope }}</td>
+                      @if (!borradoresRree) {
+                        <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.institutionalScope }}</td>
+                      }
                       <td class="px-siaf-md py-siaf-sm" [class.font-bold]="$index === 0">{{ row.entity }}</td>
                       <td class="sticky right-0 border-l border-[var(--sys-color-divider-strong)] bg-surface px-siaf-sm py-siaf-xs">
                         <button class="inline-flex size-8 items-center justify-center rounded-siaf-md transition hover:bg-surface-muted active:bg-[var(--sys-color-bg-states-light-pressed)]" type="button" aria-label="Historial">
@@ -353,6 +360,15 @@ export class TrayDocumentsViewComponent implements OnChanges {
     this.selectedActionTypeFilter = '';
     this.searchTerm = '';
     this.page = 1;
+  }
+
+  /**
+   * Borradores del creador de Relaciones Exteriores (Figma 1804:282968): «Unidad ejecutora» en lugar de ID Entidad y
+   * Entidad, y el contenido de las filas en mayúsculas.
+   */
+  get borradoresRree(): boolean {
+    const role = this.permissionService.currentRole();
+    return this.title === 'Borradores' && role === 'creator' && esDelFlujoRree(role, this.currentUser.user().entidadId);
   }
 
   get rowsForCurrentTray(): TrayDocumentRow[] {

@@ -63,4 +63,33 @@ describe('TrayDocumentsViewComponent', () => {
     expect(celdas).toContain('Presupuesto');
     expect(fila.querySelector('siaf-flow-status-tag')!.textContent).toContain('Elaborado');
   });
+
+  it('Borradores del creador de Relaciones Exteriores: con Unidad ejecutora, sin columnas de entidad y en mayúsculas', () => {
+    const solicitudes = TestBed.inject(ClasificadorSolicitudesService);
+    solicitudes.cargarDeMuestra([
+      {
+        id: 'clf-rree',
+        numero: '0001',
+        tipoDocumento: 'Solicitud de clasificador programático',
+        tipoAccion: 'Creación',
+        estado: 'Elaborado',
+        fecha: '24/09/2025',
+        entidadCodigo: '0008',
+        entidad: 'Ministerio de Relaciones Exteriores',
+        flujo: 'rree',
+      },
+    ]);
+    TestBed.inject(PermissionService).setRole('creator');
+    TestBed.inject(CurrentUserService).setUser({ name: 'Creador', office: '', entidadId: 'ent-rree' });
+    fixture.componentRef.setInput('title', 'Borradores');
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+
+    const encabezados = Array.from(el().querySelectorAll('th')).map((th) => th.textContent!.trim()).filter(Boolean);
+    expect(encabezados).toEqual(['Documento', 'Número', 'Tipo de acción', 'Estado', 'Sistema', 'Fecha de registro', 'Unidad ejecutora']);
+    const fila = el().querySelector('tbody tr')!;
+    expect(fila.classList).toContain('uppercase');
+    expect(fila.textContent).toContain('Ministerio de Relaciones Exteriores');
+    expect(fila.textContent).not.toContain('0008');
+  });
 });

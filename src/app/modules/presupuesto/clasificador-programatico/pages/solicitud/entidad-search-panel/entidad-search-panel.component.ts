@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, comput
 import { FormTableSearchComponent } from '../../../../../../shared/components/form-table-search/form-table-search.component';
 import { PaginationComponent } from '../../../../../../shared/components/pagination/pagination.component';
 import { ButtonComponent } from '../../../../../../shared/ui/button/button.component';
+import { CheckboxComponent } from '../../../../../../shared/ui/checkbox/checkbox.component';
 import { SidePanelComponent } from '../../../../../../shared/ui/side-panel/side-panel.component';
 import { TagComponent } from '../../../../../../shared/ui/tag/tag.component';
 import { TextFieldComponent } from '../../../../../../shared/ui/text-field/text-field.component';
@@ -30,20 +31,20 @@ const CAMPOS_FILTRO: { clave: ClaveFiltro; etiqueta: string }[] = [
 
 /**
  * Panel «Seleccionar entidad» del registro de clasificador de la DGPP: un `siaf-side-panel` con buscador, tabla del
- * clasificador institucional y paginación. Se elige una sola entidad; al pulsar una fila se abre a la derecha su
+ * clasificador institucional y paginación. Se elige una entidad (o varias con `multiple`); al pulsar una fila se abre a la derecha su
  * detalle. El ícono de filtros abre el panel «Filtros» y lo aplicado se ve sobre la tabla, junto al filtro fijo
- * «Clasificador institucional». Emite `confirmed` con la entidad elegida.
+ * «Clasificador institucional». Emite `confirmed` con las entidades elegidas.
  */
 @Component({
   selector: 'siaf-entidad-search-panel',
   standalone: true,
-  imports: [TooltipDirective, ButtonComponent, FormTableSearchComponent, PaginationComponent, SidePanelComponent, TagComponent, TextFieldComponent],
+  imports: [TooltipDirective, ButtonComponent, CheckboxComponent, FormTableSearchComponent, PaginationComponent, SidePanelComponent, TagComponent, TextFieldComponent],
   template: `
     <siaf-side-panel
       [open]="open"
       title="Seleccionar entidad"
       [showFooter]="!detalle()"
-      [confirmDisabled]="!elegidaId()"
+      [confirmDisabled]="elegidas().length === 0"
       [showNav]="filtrosAbiertos()"
       navTitle="Filtros"
       navConfirmLabel="Aplicar"
@@ -85,18 +86,22 @@ const CAMPOS_FILTRO: { clave: ClaveFiltro; etiqueta: string }[] = [
                 @for (fila of filasPagina(); track fila.id) {
                   <tr
                     class="cursor-pointer border-b border-[var(--sys-color-divider-default)] text-[var(--sys-color-text-neutral-medium)] hover:bg-surface-muted"
-                    [class.bg-[var(--sys-color-bg-states-light-selected)]]="elegidaId() === fila.id || detalleId() === fila.id"
+                    [class.bg-[var(--sys-color-bg-states-light-selected)]]="elegidas().includes(fila.id) || detalleId() === fila.id"
                     (click)="abrirDetalle(fila.id)"
                   >
                     <td class="px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
-                      <input
-                        class="size-4 accent-brand-primary"
-                        type="radio"
-                        name="entidad-radio"
-                        [attr.aria-label]="'Seleccionar ' + fila.unidad"
-                        [checked]="elegidaId() === fila.id"
-                        (change)="elegidaId.set(fila.id)"
-                      />
+                      @if (multiple) {
+                        <siaf-checkbox [checked]="elegidas().includes(fila.id)" (checkedChange)="marcar(fila.id, $event)" />
+                      } @else {
+                        <input
+                          class="size-4 accent-brand-primary"
+                          type="radio"
+                          name="entidad-radio"
+                          [attr.aria-label]="'Seleccionar ' + fila.unidad"
+                          [checked]="elegidas().includes(fila.id)"
+                          (change)="elegidas.set([fila.id])"
+                        />
+                      }
                     </td>
                     @for (col of columnas; track col.clave) {
                       <td class="px-siaf-xs py-siaf-xs" [class.whitespace-nowrap]="col.clave === 'codigo'"><span class="block max-w-[320px] truncate" siafTooltip>{{ fila[col.clave] }}</span></td>
@@ -171,8 +176,17 @@ export class EntidadSearchPanelComponent {
     return this.abierto;
   }
 
+  /** Se pueden marcar varias entidades («Identificar más entidades»). */
+  @Input() multiple = false;
+
+  private readonly excluidasSig = signal<string[]>([]);
+  /** Ids de entidades que no se ofrecen. */
+  @Input() set excluidas(ids: string[]) {
+    this.excluidasSig.set(ids);
+  }
+
   @Output() closed = new EventEmitter<void>();
-  @Output() confirmed = new EventEmitter<EntidadClasificada>();
+  @Output() confirmed = new EventEmitter<EntidadClasificada[]>();
 
   readonly columnas = COLUMNAS;
   readonly camposFiltro = CAMPOS_FILTRO;
@@ -186,7 +200,7 @@ export class EntidadSearchPanelComponent {
   readonly busqueda = signal('');
   readonly pagina = signal(1);
   readonly filasPorPagina = signal(25);
-  readonly elegidaId = signal<string | null>(null);
+  readonly elegidas = signal<string[]>([]);
   readonly detalleId = signal<string | null>(null);
   readonly filtrosAbiertos = signal(false);
   /** Lo aplicado a la tabla y el borrador que se edita en «Filtros» hasta pulsar Aplicar. */
@@ -204,6 +218,7 @@ export class EntidadSearchPanelComponent {
     const buscado = this.busqueda().trim().toLowerCase();
     return ENTIDADES_CLASIFICADAS.filter(
       (e) =>
+        !this.excluidasSig().includes(e.id) &&
         CAMPOS_FILTRO.every(({ clave }) => !filtros[clave]?.length || filtros[clave]!.includes(e[clave])) &&
         (!buscado || COLUMNAS.some(({ clave }) => e[clave].toLowerCase().includes(buscado))),
     );
@@ -214,6 +229,10 @@ export class EntidadSearchPanelComponent {
     return this.filtradas().slice(desde, desde + this.filasPorPagina());
   });
   readonly detalle = computed(() => ENTIDADES_CLASIFICADAS.find((e) => e.id === this.detalleId()) ?? null);
+
+  marcar(id: string, marcada: boolean): void {
+    this.elegidas.update((actuales) => (marcada ? [...actuales.filter((m) => m !== id), id] : actuales.filter((m) => m !== id)));
+  }
 
   buscar(texto: string): void {
     this.busqueda.set(texto);
@@ -268,14 +287,14 @@ export class EntidadSearchPanelComponent {
   }
 
   aceptar(): void {
-    const elegida = ENTIDADES_CLASIFICADAS.find((e) => e.id === this.elegidaId());
-    if (elegida) this.confirmed.emit(elegida);
+    const elegidas = ENTIDADES_CLASIFICADAS.filter((e) => this.elegidas().includes(e.id));
+    if (elegidas.length > 0) this.confirmed.emit(elegidas);
   }
 
   private reiniciar(): void {
     this.busqueda.set('');
     this.pagina.set(1);
-    this.elegidaId.set(null);
+    this.elegidas.set([]);
     this.detalleId.set(null);
     this.filtrosAbiertos.set(false);
     this.aplicados.set({});

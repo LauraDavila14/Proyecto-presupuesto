@@ -47,7 +47,7 @@ import { SnackbarComponent, SnackbarVariant } from '../../../../../shared/ui/sna
 import { SummaryCardComponent, SummaryCardField } from '../../../../../shared/ui/summary-card/summary-card.component';
 import { TextFieldComponent } from '../../../../../shared/ui/text-field/text-field.component';
 import { PROCESS_ROUTE } from '../../config/clasificador-programatico.rutas';
-import { CADENAS_TODAS, CadenaProgramatica, Concepto, codigoNombre } from '../../models/cadenas-programaticas.mock';
+import { CADENAS_TODAS, CadenaProgramatica, Concepto, codigoNombre, NOMBRE_CATEGORIA } from '../../models/cadenas-programaticas.mock';
 import { CadenaSearchPanelComponent } from './cadena-search-panel/cadena-search-panel.component';
 import { CadenasElegidasComponent } from './cadenas-elegidas/cadenas-elegidas.component';
 import { ColumnaSeleccion, SeleccionSimplePanelComponent } from './seleccion-simple-panel/seleccion-simple-panel.component';
@@ -79,6 +79,7 @@ import {
 } from '../../models/clasificador-programatico.model';
 import type { EntidadClasificada } from '../../models/entidades.mock';
 import { EntidadSearchPanelComponent } from './entidad-search-panel/entidad-search-panel.component';
+import { EntidadesElegidasComponent } from './entidades-elegidas/entidades-elegidas.component';
 
 /** Filtros de la búsqueda de Producto/Proyecto; vacío = sin filtrar. */
 interface FiltrosBusqueda {
@@ -158,6 +159,7 @@ function formatearFechaApertura(fecha: Date): string {
     PaginationComponent,
     CadenaSearchPanelComponent,
     EntidadSearchPanelComponent,
+    EntidadesElegidasComponent,
     SeleccionSimplePanelComponent,
     ModalComponent,
     CadenasElegidasComponent,
@@ -302,9 +304,11 @@ export class ClasificadorProgramaticoRequestComponent {
       funcion: codigoFuncional(r.estructura.funcional['funcion']),
       division: codigoFuncional(r.estructura.funcional['division']),
       grupo: codigoFuncional(r.estructura.funcional['grupo']),
-      vigenciaProgramacion: r.modificacion?.programacion ?? 'Si',
-      vigenciaGestion: r.modificacion?.gestion ?? 'Si',
-      vigenciaEvaluacion: 'Si',
+      ...(r.entidad && { codClasificador: r.entidad.codigo, subgrupo: r.entidad.subgrupo, area: r.entidad.area, pliego: r.entidad.pliego, unidad: r.entidad.unidad }),
+      // En los registros de la DGPP, la vigencia en proceso sigue a lo marcado en «Proceso».
+      vigenciaProgramacion: r.modificacion?.programacion ?? (!r.entidad || r.procesos.includes('P') ? 'Si' : 'No'),
+      vigenciaGestion: r.modificacion?.gestion ?? (!r.entidad || r.procesos.includes('G') ? 'Si' : 'No'),
+      vigenciaEvaluacion: r.entidad ? 'No' : 'Si',
       estado: r.modificacion?.vigente ?? 'Si',
       fechaDesde: r.modificacion ? String(filaDelClasificador(r.id)?.['fechaDesde'] ?? '-') : '-',
       ...(r.nuevo && { nuevo: 'Nuevo' }),
@@ -455,6 +459,9 @@ export class ClasificadorProgramaticoRequestComponent {
     { label: 'Registrar cadena', value: 'registrar' },
     { label: 'Desde cadenas predeterminadas', value: 'predeterminadas' },
   ];
+  /** La DGPP ve «Seleccionar cadena» en singular: con APNOP elige una sola. */
+  readonly opcionesCriterioDgpp: RadioOption[] = this.opcionesCriterio.map((o) => (o.value === 'buscar' ? { ...o, label: 'Seleccionar cadena' } : o));
+  readonly columnasInstitucionales = ['Cod. clasificador', 'Subgrupo', 'Área', 'Entidad / Pliego', 'Unidad ejecutora'];
   readonly criterio = signal('buscar');
   /** APNOP con el criterio «Registrar cadena» (Figma 2579:118816): muestra «Registrar cadena» en lugar de «Seleccionar cadenas». */
   readonly registrandoCadena = computed(() => this.categoria() === 'APNOP' && this.criterio() === 'registrar');
@@ -723,9 +730,52 @@ export class ClasificadorProgramaticoRequestComponent {
       : [];
   });
 
-  elegirEntidad(entidad: EntidadClasificada): void {
-    this.entidad.set(entidad);
+  elegirEntidad(elegidas: EntidadClasificada[]): void {
+    this.entidad.set(elegidas[0]);
     this.panelEntidadAbierto.set(false);
+  }
+
+  // ── Una cadena para varias entidades (DGPP con APNOP y «Seleccionar cadena») ──
+  readonly cadenaUnica = computed(() => this.identificaEntidad() && this.categoria() === 'APNOP' && this.criterio() === 'buscar');
+  readonly opcionesMasEntidades: RadioOption[] = [{ label: 'Sí', value: 'si' }, { label: 'No', value: 'no' }];
+  readonly masEntidades = signal(false);
+  readonly entidadesExtra = signal<EntidadClasificada[]>([]);
+  readonly panelMasEntidadesAbierto = signal(false);
+  readonly detalleCadenaAbierto = signal(false);
+  /** La primera entidad y las ya agregadas no se vuelven a ofrecer. */
+  readonly entidadesExcluidas = computed(() => [this.entidad()?.id ?? '', ...this.entidadesExtra().map((e) => e.id)]);
+
+  camposDeCadena(cadena: CadenaProgramatica): { label: string; value: string }[] {
+    return [
+      { label: 'Actividad', value: cadena.actividad.codigo },
+      { label: 'Función', value: cadena.funcion.codigo },
+      { label: 'División funcional', value: cadena.division.codigo },
+      { label: 'Grupo funcional', value: cadena.grupo.codigo },
+    ];
+  }
+
+  detalleDeCadena(cadena: CadenaProgramatica): { etiqueta: string; valor: string }[] {
+    return [
+      { etiqueta: 'Categoría presupuestaria', valor: `${cadena.categoria} - ${NOMBRE_CATEGORIA[cadena.categoria]}` },
+      { etiqueta: 'Actividad', valor: codigoNombre(cadena.actividad) },
+      { etiqueta: 'Función', valor: codigoNombre(cadena.funcion) },
+      { etiqueta: 'División funcional', valor: codigoNombre(cadena.division) },
+      { etiqueta: 'Grupo funcional', valor: codigoNombre(cadena.grupo) },
+    ];
+  }
+
+  /** La ✕ de la tarjeta la quita; el resto de la tarjeta abre su detalle. */
+  abrirDetalleCadena(evento: Event): void {
+    if (!(evento.target as HTMLElement).closest('button')) this.detalleCadenaAbierto.set(true);
+  }
+
+  agregarEntidades(elegidas: EntidadClasificada[]): void {
+    this.entidadesExtra.update((actuales) => [...actuales, ...elegidas]);
+    this.panelMasEntidadesAbierto.set(false);
+  }
+
+  quitarEntidades(ids: string[]): void {
+    this.entidadesExtra.update((actuales) => actuales.filter((e) => !ids.includes(e.id)));
   }
 
   /** Sin entidad, lo que se completó para ella no vale. */
@@ -741,6 +791,7 @@ export class ClasificadorProgramaticoRequestComponent {
       return !!this.actividadRegistro() && !!this.funcionalRegistro() && (!this.registrarFinalidad() || !!this.finalidadRegistro());
     }
     // PP, AC y APNOP: se activa con al menos una cadena elegida (Figma 1769:174293).
+    if (this.cadenaUnica()) return this.cadenasElegidas().length === 1 && (!this.masEntidades() || this.entidadesExtra().length > 0);
     if (this.usaCadenas()) return this.cadenasElegidas().length > 0 && !this.hayCadenasMarcadas();
     const sel = this.seleccion();
     if (this.esMaestro() && !this.funcionalManual()) return false;
@@ -842,6 +893,8 @@ export class ClasificadorProgramaticoRequestComponent {
 
   abrirPanel(): void {
     this.entidad.set(null);
+    this.masEntidades.set(false);
+    this.entidadesExtra.set([]);
     this.procesosMarcados.set([]);
     this.categoria.set('');
     this.criterio.set('buscar');
@@ -1071,7 +1124,7 @@ export class ClasificadorProgramaticoRequestComponent {
     const anteriores = new Set(this.registros().map((r) => r.id));
     this.agregarRegistros();
     const entidad = this.identificaEntidad() ? this.entidad() : null;
-    if (entidad) this.registros.update((registros) => registros.map((r) => (anteriores.has(r.id) ? r : { ...r, entidad })));
+    if (entidad) this.registros.update((registros) => registros.map((r) => (anteriores.has(r.id) || r.entidad ? r : { ...r, entidad })));
   }
 
   private agregarRegistros(): void {
@@ -1111,15 +1164,22 @@ export class ClasificadorProgramaticoRequestComponent {
 
   /** PP, AC y APNOP: una fila por cada cadena elegida (Figma 1769:176878); las que ya están en la tabla no se repiten. */
   private agregarCadenas(): void {
-    // Una cadena puede repetirse para entidades distintas (DGPP).
-    const entidadId = this.identificaEntidad() ? this.entidad()?.id : undefined;
-    const yaAgregadas = new Set(this.registros().filter((r) => r.entidad?.id === entidadId).map((r) => r.cadenaId));
-    const nuevas = this.cadenasElegidas().filter((c) => !yaAgregadas.has(c.id));
+    // La DGPP puede repetir una cadena en entidades distintas y asignarla a varias a la vez: una fila por entidad.
+    const entidades = this.identificaEntidad()
+      ? [this.entidad()!, ...(this.cadenaUnica() && this.masEntidades() ? this.entidadesExtra() : [])]
+      : [undefined];
+    const clave = (cadenaId: string | undefined, entidadId: string | undefined) => `${cadenaId}|${entidadId ?? ''}`;
+    const yaAgregadas = new Set(this.registros().map((r) => clave(r.cadenaId, r.entidad?.id)));
+    const nuevas = entidades.flatMap((entidad) =>
+      this.cadenasElegidas()
+        .filter((c) => !yaAgregadas.has(clave(c.id, entidad?.id)))
+        .map((c) => ({ c, entidad })),
+    );
     const aItem = (concepto: Concepto, id: string) => ({ id, codigo: concepto.codigo, nombre: concepto.nombre });
 
     this.registros.update((registros) => [
       ...registros,
-      ...nuevas.map((c) => {
+      ...nuevas.map(({ c, entidad }) => {
         this.correlativo += 1;
         return {
           id: `reg-${this.correlativo}`,
@@ -1127,6 +1187,7 @@ export class ClasificadorProgramaticoRequestComponent {
           tipoCadena: c.tipo,
           procesos: this.procesosMarcados(),
           categoriaPresupuestaria: c.categoria,
+          ...(entidad && { entidad }),
           estructura: {
             ...(c.programa && { programa: aItem(c.programa, `${c.id}-programa`) }),
             ...(c.producto && { producto: aItem(c.producto, `${c.id}-producto`) }),

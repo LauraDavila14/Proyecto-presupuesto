@@ -186,7 +186,7 @@ interface FiltrosCadena {
   template: `
     <siaf-side-panel
       [open]="open"
-      title="Seleccionar cadena"
+      [title]="unica ? 'Seleccionar cadena de actividad predeterminada' : 'Seleccionar cadena'"
       [showFooter]="!detalle()"
       [confirmDisabled]="marcadas().length === 0"
       [showNav]="filtrosAbiertos()"
@@ -201,11 +201,13 @@ interface FiltrosCadena {
     >
       <div class="flex min-h-full">
         <div class="flex min-w-0 flex-1 flex-col gap-siaf-md" [class.pr-siaf-md]="!!detalle()">
-          <div class="flex flex-wrap items-center gap-siaf-md" role="group" aria-label="Tipo de cadena">
-            <siaf-radio-group name="cadena-tipo" [inline]="true" [options]="opcionesTipo()" [value]="aplicados().tipo" (valueChange)="cambiarTipo($any($event))" />
-          </div>
+          @if (!unica) {
+            <div class="flex flex-wrap items-center gap-siaf-md" role="group" aria-label="Tipo de cadena">
+              <siaf-radio-group name="cadena-tipo" [inline]="true" [options]="opcionesTipo()" [value]="aplicados().tipo" (valueChange)="cambiarTipo($any($event))" />
+            </div>
 
-          <h3 class="m-0 text-sm font-bold text-text">Detalle de cadena de {{ detalleTipo() }}</h3>
+            <h3 class="m-0 text-sm font-bold text-text">Detalle de cadena de {{ detalleTipo() }}</h3>
+          }
 
           <siaf-form-table-search [value]="busqueda()" [showFilter]="true" [showMore]="false" [filterActive]="filtrosAbiertos()" (valueChange)="buscar($event)" (filter)="abrirFiltros()" />
 
@@ -246,7 +248,11 @@ interface FiltrosCadena {
                     (click)="abrirDetalle(fila.id)"
                   >
                     <td class="px-siaf-sm py-siaf-xxs" (click)="$event.stopPropagation()">
-                      <siaf-checkbox [checked]="marcadas().includes(fila.id)" (checkedChange)="marcar(fila.id, $event)" />
+                      @if (unica) {
+                        <input class="size-4 accent-brand-primary" type="radio" name="cadena-unica" [attr.aria-label]="'Seleccionar actividad ' + fila.actividad.codigo" [checked]="marcadas().includes(fila.id)" (change)="marcadas.set([fila.id])" />
+                      } @else {
+                        <siaf-checkbox [checked]="marcadas().includes(fila.id)" (checkedChange)="marcar(fila.id, $event)" />
+                      }
                     </td>
                     @for (col of columnas(); track col.etiqueta; let ultima = $last) {
                       <td class="px-siaf-xs py-siaf-xxs" [class.w-full]="ultima" [class.max-w-0]="ultima" [class.whitespace-nowrap]="!ultima"><span class="block truncate" siafTooltip>{{ col.valor(fila) }}</span></td>
@@ -320,6 +326,9 @@ export class CadenaSearchPanelComponent {
   @Input() set cadenas(valor: CadenaProgramatica[]) {
     this.cadenasSig.set(valor);
   }
+
+  /** Se elige una sola cadena de actividad predeterminada (DGPP con APNOP). */
+  @Input() unica = false;
 
   private readonly categoriaSig = signal('PP');
 

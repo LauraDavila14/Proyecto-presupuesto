@@ -39,4 +39,15 @@ describe('NotificationsStateService', () => {
     TestBed.inject(PermissionService).setRole('evaluator');
     expect(estado.notifications().map((n) => n.mensaje)).toEqual(['Revisado']);
   });
+
+  it('al creador de Relaciones Exteriores le avisa además las cadenas que incorporó la DGPP', async () => {
+    TestBed.inject(ClasificadorSolicitudesService).cargarDeMuestra([]);
+    TestBed.inject(CurrentUserService).setUser({ name: 'Rosa Quispe Huamán', office: 'RREE', entidadId: 'ent-rree' });
+    TestBed.inject(PermissionService).setRole('creator');
+    const estado = TestBed.inject(NotificationsStateService);
+
+    expect(estado.notifications().map((n) => n.detalle)).toEqual(['Se han incorporado cadenas por DGPP']);
+    await estado.marcarLeida(estado.notifications()[0].id);
+    expect(estado.unreadCount()).toBe(0);
+  });
 });

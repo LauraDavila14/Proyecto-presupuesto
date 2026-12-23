@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
+import { Router } from '@angular/router';
+import { abrirNotificacion } from '../notifications-panel/abrir-notificacion';
 import { NotificacionResponse } from '../../core/api/notificaciones-api.service';
 import { NotificationsStateService, fechaYHora } from '../../core/realtime/notifications-state.service';
 import { ShellNavigationService } from '../shell/shell-navigation.service';
@@ -143,6 +145,9 @@ type FiltroLeidas = 'todas' | 'leidas' | 'no_leidas';
                             {{ fechaYHora(notif.createdAt).fecha }} {{ fechaYHora(notif.createdAt).hora }}
                           </span>
                         </span>
+                        @if (notif.detalle) {
+                          <strong class="text-xs font-bold text-text">{{ notif.detalle }}</strong>
+                        }
                         <strong class="text-xs font-bold text-text">Nº {{ notif.documento?.numero }}</strong>
                         <span class="text-xs leading-normal text-[var(--sys-color-text-neutral-medium)]">{{ notif.mensaje }}</span>
                       </span>
@@ -176,6 +181,7 @@ type FiltroLeidas = 'todas' | 'leidas' | 'no_leidas';
 export class TrayNotificationsViewComponent {
   private readonly state = inject(NotificationsStateService);
   private readonly shell = inject(ShellNavigationService);
+  private readonly router = inject(Router);
 
   readonly all = this.state.notifications;
   readonly filtro = signal<FiltroLeidas>('todas');
@@ -231,7 +237,6 @@ export class TrayNotificationsViewComponent {
   }
 
   onClick(notif: NotificacionResponse): void {
-    if (notif.documento) void this.state.marcarLeidaPorDocumento(notif.documento.id);
-    this.shell.openTray('Recibidos');
+    abrirNotificacion(notif, this.state, this.shell, this.router);
   }
 }

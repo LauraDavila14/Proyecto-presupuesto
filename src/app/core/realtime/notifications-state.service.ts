@@ -3,15 +3,37 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { NotificacionResponse } from '../api/notificaciones-api.service';
 import { CurrentUserService } from '../auth/current-user.service';
 import { PermissionService } from '../auth/permission.service';
-import { ClasificadorSolicitudesService, SolicitudClasificador, historialDeSolicitud } from '../state/clasificador-solicitudes.service';
+import {
+  ClasificadorSolicitudesService,
+  ENTIDAD_FLUJO_RREE,
+  SolicitudClasificador,
+  historialDeSolicitud,
+  idDeDocumentoAprobado,
+} from '../state/clasificador-solicitudes.service';
 
 /** Clave de `localStorage` con lo que cada persona ya leyó. */
 export const CLAVE_NOTIFICACIONES_LEIDAS = 'taller-siaf-rp:notificaciones-leidas';
 
+export const TIPO_CADENA_INCORPORADA = 'CADENA_INCORPORADA';
+
+/** Aviso de ejemplo al creador de Relaciones Exteriores: la DGPP incorporó una cadena al clasificador. */
+const CADENA_INCORPORADA: NotificacionResponse = {
+  id: 'cadena-incorporada-0002',
+  tipo: TIPO_CADENA_INCORPORADA,
+  titulo: 'Solicitud de Clasificador Programático',
+  detalle: 'Se han incorporado cadenas por DGPP',
+  mensaje: 'Aceptado',
+  leida: false,
+  leidaEn: null,
+  createdAt: new Date(2026, 5, 15, 12, 30).toISOString(),
+  documento: { id: idDeDocumentoAprobado('0002'), numero: '0002' },
+};
+
 /**
  * Notificaciones de quien tiene la sesión: una por cada solicitud del clasificador programático que está en sus
  * Recibidos (le llegó para atenderla o le devolvieron la respuesta). Salen de las propias solicitudes, así que se
- * actualizan solas; aquí solo se guarda cuáles se leyeron.
+ * actualizan solas; aquí solo se guarda cuáles se leyeron. El creador de Relaciones Exteriores recibe además el aviso
+ * de ejemplo de las cadenas que incorporó la DGPP.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationsStateService {
@@ -24,9 +46,13 @@ export class NotificationsStateService {
   /** De la más reciente a la más antigua. */
   readonly notifications = computed<NotificacionResponse[]>(() => {
     const leidas = new Set(this.leidas()[this.persona()] ?? []);
+    const rol = this.permisos.currentRole();
+    const entidadId = this.usuario.user().entidadId;
+    const incorporadas = rol === 'creator' && entidadId === ENTIDAD_FLUJO_RREE ? [CADENA_INCORPORADA] : [];
     return this.solicitudes
-      .bandeja(this.permisos.currentRole(), this.usuario.user().entidadId, 'Recibidos')
+      .bandeja(rol, entidadId, 'Recibidos')
       .map((s) => aNotificacion(s))
+      .concat(incorporadas)
       .map((n) => ({ ...n, leida: leidas.has(n.id) }))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || (b.documento?.numero ?? '').localeCompare(a.documento?.numero ?? ''));
   });
@@ -42,6 +68,10 @@ export class NotificationsStateService {
 
   async marcarLeidas(): Promise<void> {
     this.anotar(this.notifications().map((n) => n.id));
+  }
+
+  async marcarLeida(id: string): Promise<void> {
+    this.anotar([id]);
   }
 
   /** Marca como leídas las notificaciones de un documento. */

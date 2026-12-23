@@ -2,16 +2,19 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, comput
 
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { NotificationsStateService, fechaYHora } from '../../core/realtime/notifications-state.service';
+import { Router } from '@angular/router';
 import { NotificacionResponse } from '../../core/api/notificaciones-api.service';
 import { FocoDirective } from '../../shared/ui/foco/foco.directive';
 import { ShellNavigationService } from '../shell/shell-navigation.service';
+import { abrirNotificacion } from './abrir-notificacion';
 
 /**
  * Desplegable de notificaciones que abre la campana del navbar: las tres más recientes, con su número, estado, fecha y
  * hora, y «Ver todas las notificaciones».
  *
  * Lee `NotificationsStateService` — la misma fuente del contador de la campana. Al tocar una notificación la marca como
- * leída y abre Bandeja › Recibidos, que es donde está la solicitud.
+ * leída y abre Bandeja › Recibidos, que es donde está la solicitud (las cadenas incorporadas abren Documentos y
+ * registros › Registros).
  *
  * @usar
  * - Solo como desplegable de la campana de `siaf-navbar`, que lo pinta al abrirse y lo quita al recibir `closed`.
@@ -66,6 +69,9 @@ import { ShellNavigationService } from '../shell/shell-navigation.service';
                 (click)="abrir(notif)"
               >
                 <strong class="text-sm font-bold leading-5">{{ notif.titulo }}</strong>
+                @if (notif.detalle) {
+                  <strong class="text-xs font-bold">{{ notif.detalle }}</strong>
+                }
                 <span class="flex w-full items-end justify-between gap-siaf-md">
                   <span class="flex flex-col gap-1">
                     <strong class="text-xs font-bold">Nº {{ notif.documento?.numero }}</strong>
@@ -97,6 +103,7 @@ import { ShellNavigationService } from '../shell/shell-navigation.service';
 export class NotificationsPanelComponent {
   protected readonly state = inject(NotificationsStateService);
   private readonly shell = inject(ShellNavigationService);
+  private readonly router = inject(Router);
 
   @Input() open = false;
   @Output() closed = new EventEmitter<void>();
@@ -106,8 +113,7 @@ export class NotificationsPanelComponent {
 
   abrir(notif: NotificacionResponse): void {
     this.closed.emit();
-    if (notif.documento) void this.state.marcarLeidaPorDocumento(notif.documento.id);
-    this.shell.openTray('Recibidos');
+    abrirNotificacion(notif, this.state, this.shell, this.router);
   }
 
   verTodas(): void {

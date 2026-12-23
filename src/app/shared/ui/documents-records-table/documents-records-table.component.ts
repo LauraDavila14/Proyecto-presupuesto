@@ -21,6 +21,8 @@ export type DocumentsRecordsSelectionChange = {
  * Es la tabla interna de `siaf-documents-records-page`; para una grilla nueva compón la grilla
  * estándar (`siaf-table-controls` arriba + `siaf-pagination Bottom` abajo) alrededor de ella.
  *
+ * Una fila con `aviso` muestra, junto a su casilla, un ícono de información con ese texto como tooltip.
+ *
  * @usar
  * - En las pestañas Documentos / Registros de `siaf-documents-records-page` (plan de cuentas, asiento de ajuste,
  *   catálogo de ajuste, catálogos de eventos, apertura contable y contabilización).
@@ -71,7 +73,7 @@ export type DocumentsRecordsSelectionChange = {
           @if (grupos.length > 0) {
             <tr class="bg-surface-high text-[10px] font-bold uppercase text-text">
               @if (conCasillas) {
-                <th class="w-10 rounded-tl-siaf-sm px-siaf-sm py-siaf-sm" rowspan="2"></th>
+                <th class="rounded-tl-siaf-sm px-siaf-sm py-siaf-sm" [class.w-10]="!conAvisos" [class.w-20]="conAvisos" rowspan="2"></th>
               }
               @for (grupo of grupos; track $index; let primero = $first) {
                 <th class="border-b border-[var(--sys-color-divider-strong)] py-siaf-sm text-center" [class.px-siaf-md]="!compacta" [class.px-siaf-xs]="compacta" [class.border-l]="!primero" [attr.colspan]="grupo.columnas" [attr.rowspan]="grupo.doble ? 2 : null">{{ grupo.etiqueta }}</th>
@@ -83,7 +85,7 @@ export type DocumentsRecordsSelectionChange = {
           }
           <tr class="bg-surface-high text-[10px] font-bold uppercase text-text">
             @if (conCasillas && grupos.length === 0) {
-              <th class="w-10 rounded-l-siaf-sm px-siaf-sm py-siaf-sm"></th>
+              <th class="rounded-l-siaf-sm px-siaf-sm py-siaf-sm" [class.w-10]="!conAvisos" [class.w-20]="conAvisos"></th>
             }
             @for (column of columns; track column.key; let i = $index) {
               @if (!column.encabezadoDoble) {
@@ -123,13 +125,20 @@ export type DocumentsRecordsSelectionChange = {
             <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.h-12]="activeTab === 'records' && !compacta" [class.h-10]="compacta && activeTab !== 'records'" [class.h-8]="filasBajas" [class.cursor-pointer]="seAbre(row)" (click)="abrirDesdeFila($event, row)" [attr.tabindex]="seAbre(row) ? 0 : null" (keydown.enter)="abrirDesdeFila($event, row)">
               @if (conCasillas) {
                 <td class="px-siaf-sm" [class.py-siaf-xs]="!filasBajas" [class.py-0.5]="filasBajas" [class.h-[58px]]="activeTab === 'documents' && !compacta" [class.h-10]="compacta && activeTab !== 'records'">
-                  <input
-                    class="size-4 disabled:cursor-not-allowed"
-                    type="checkbox"
-                    [checked]="row.selected"
-                    [disabled]="selectionDisabled(row)"
-                    (change)="onSelectionChange(row, $event)"
-                  />
+                  <span class="flex items-center gap-siaf-sm">
+                    <input
+                      class="size-4 disabled:cursor-not-allowed"
+                      type="checkbox"
+                      [checked]="row.selected"
+                      [disabled]="selectionDisabled(row)"
+                      (change)="onSelectionChange(row, $event)"
+                    />
+                    @if (row['aviso']; as aviso) {
+                      <button class="inline-flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[var(--sys-color-border-states-focus)]" type="button" [attr.aria-label]="aviso" [siafTooltip]="$any(aviso)" tooltipMode="always" data-aviso>
+                        <siaf-icon name="info" [size]="20" />
+                      </button>
+                    }
+                  </span>
                 </td>
               }
               @for (column of columns; track column.key; let i = $index) {
@@ -212,6 +221,11 @@ export class DocumentsRecordsTableComponent {
   abrirDesdeFila(event: Event, row: DocumentsRecordsRow): void {
     if (!this.seAbre(row) || (event.target as HTMLElement).closest('button, a, input, label, [data-solo-informativo]')) return;
     this.rowOpened.emit(row);
+  }
+
+  /** Alguna fila trae `aviso`: la columna de la casilla se ensancha para su ícono de información. */
+  get conAvisos(): boolean {
+    return this.rows.some((row) => !!row['aviso']);
   }
 
   get conCasillas(): boolean {

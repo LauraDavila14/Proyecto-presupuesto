@@ -854,6 +854,12 @@ export class DocumentsRecordsPageComponent implements OnChanges {
     else this.recordsQueryChange.emit(query);
   }
 
+  /** Para quien llega a la pantalla desde fuera (una notificación): abre esa pestaña. */
+  abrirPestana(tab: DocumentsRecordsTab): void {
+    this.selectTab(tab);
+    this.cdr.markForCheck();
+  }
+
   selectTab(tab: DocumentsRecordsTab): void {
     this.activeTab = tab;
     this.page = 1;

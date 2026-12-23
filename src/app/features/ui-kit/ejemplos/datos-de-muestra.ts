@@ -220,6 +220,9 @@ export class EstadoNotificacionesDeMuestra {
     this._notifications.update((lista) => lista.map((n) => ({ ...n, leida: true, leidaEn })));
   }
   async marcarLeidaPorDocumento(): Promise<void> {}
+  async marcarLeida(id: string): Promise<void> {
+    this._notifications.update((lista) => lista.map((n) => (n.id === id ? { ...n, leida: true } : n)));
+  }
 }
 
 const nada = <T>(valor: T): Observable<T> => of(valor);

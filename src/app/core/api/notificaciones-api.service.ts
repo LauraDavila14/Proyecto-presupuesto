@@ -14,6 +14,8 @@ export interface NotificacionResponse {
   tipo: string;
   titulo: string;
   mensaje: string;
+  /** Línea que explica el aviso, bajo el título. */
+  detalle?: string;
   leida: boolean;
   leidaEn: string | null;
   emailEnviado?: boolean;

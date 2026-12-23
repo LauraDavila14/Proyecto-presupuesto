@@ -4979,7 +4979,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "capa": "ui",
     "importacion": "@siaf/ui/documents-records-table/documents-records-table.component",
     "archivo": "src/app/shared/ui/documents-records-table/documents-records-table.component.ts",
-    "descripcion": "Tabla de las pestañas Documentos / Registros: columnas configurables, celdas por tipo\n(enlace al documento, tag de flujo, tag de registro), checkbox de selección y botón de historial.\n\nEs la tabla interna de `siaf-documents-records-page`; para una grilla nueva compón la grilla\nestándar (`siaf-table-controls` arriba + `siaf-pagination Bottom` abajo) alrededor de ella.",
+    "descripcion": "Tabla de las pestañas Documentos / Registros: columnas configurables, celdas por tipo\n(enlace al documento, tag de flujo, tag de registro), checkbox de selección y botón de historial.\n\nEs la tabla interna de `siaf-documents-records-page`; para una grilla nueva compón la grilla\nestándar (`siaf-table-controls` arriba + `siaf-pagination Bottom` abajo) alrededor de ella.\n\nUna fila con `aviso` muestra, junto a su casilla, un ícono de información con ese texto como tooltip.",
     "usaSesion": false,
     "proyectaContenido": false,
     "entradas": [
@@ -5139,6 +5139,12 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         ]
       },
       {
+        "token": "--sys-color-border-states-focus",
+        "via": [
+          "var()"
+        ]
+      },
+      {
         "token": "--sys-color-divider-default",
         "via": [
           "var()"
@@ -5165,6 +5171,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
       {
         "token": "--sys-gap-base-sm",
         "via": [
+          "gap-siaf-sm",
           "px-siaf-sm",
           "py-siaf-sm"
         ]
@@ -8138,7 +8145,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "capa": "layout",
     "importacion": "@siaf/layout/notifications-panel/notifications-panel.component",
     "archivo": "src/app/layout/notifications-panel/notifications-panel.component.ts",
-    "descripcion": "Desplegable de notificaciones que abre la campana del navbar: las tres más recientes, con su número, estado, fecha y\nhora, y «Ver todas las notificaciones».\n\nLee `NotificationsStateService` — la misma fuente del contador de la campana. Al tocar una notificación la marca como\nleída y abre Bandeja › Recibidos, que es donde está la solicitud.",
+    "descripcion": "Desplegable de notificaciones que abre la campana del navbar: las tres más recientes, con su número, estado, fecha y\nhora, y «Ver todas las notificaciones».\n\nLee `NotificationsStateService` — la misma fuente del contador de la campana. Al tocar una notificación la marca como\nleída y abre Bandeja › Recibidos, que es donde está la solicitud (las cadenas incorporadas abren Documentos y\nregistros › Registros).",
     "usaSesion": true,
     "proyectaContenido": false,
     "entradas": [

@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
+import { CurrentUserService } from '../../../../../core/auth/current-user.service';
 import { PermissionService } from '../../../../../core/auth/permission.service';
 import { ClasificadorProgramaticoDocumentsComponent } from './clasificador-programatico-documents.component';
 import { registroDesdeFila } from './registro-desde-fila';
@@ -33,6 +34,17 @@ describe('ClasificadorProgramaticoDocumentsComponent', () => {
       fixture.detectChanges();
       expect(botonCrear()).withContext(rol).toBe(visible);
     }
+  });
+
+  it('solo el creador de Relaciones Exteriores ve la cadena que incorporó la DGPP', () => {
+    const permisos = TestBed.inject(PermissionService);
+    TestBed.inject(CurrentUserService).setUser({ name: 'Rosa Quispe Huamán', office: 'RREE', entidadId: 'ent-rree' });
+    const pantalla = TestBed.createComponent(ClasificadorProgramaticoDocumentsComponent).componentInstance;
+
+    permisos.setRole('creator');
+    expect(pantalla.configDeLaLista().recordRows.map((f) => f['aviso']).filter(Boolean)).toEqual(['La cadena ha sido incorporada por DGPP']);
+    permisos.setRole('reviewer');
+    expect(pantalla.configDeLaLista().recordRows.some((f) => f['aviso'])).toBeFalse();
   });
 
   it('pulsar un registro muestra su detalle y «Regresar» vuelve a la lista', () => {

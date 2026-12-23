@@ -1,16 +1,23 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, ViewChild, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 
+import { CurrentUserService } from '../../../../../core/auth/current-user.service';
 import { PermissionService } from '../../../../../core/auth/permission.service';
+import { ENTIDAD_FLUJO_RREE } from '../../../../../core/state/clasificador-solicitudes.service';
 import { DocumentsRecordsPageComponent } from '../../../../../shared/components/documents-records-page/documents-records-page.component';
 import type { DocumentsRecordsRow } from '../../../../../shared/types/documents-records.types';
 import { CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG } from '../../config/clasificador-programatico-documents.config';
 import { RegistroDetalleComponent } from '../solicitud/registro-detalle/registro-detalle.component';
 import { registroDesdeFila } from './registro-desde-fila';
 
+const AVISO_INCORPORADA = 'La cadena ha sido incorporada por DGPP';
+
 /**
  * «Documentos y registros» del clasificador programático (nodo de Figma 406:10759): pantalla de ejemplo
  * del taller, sin proceso real detrás. La pantalla entera la arma `siaf-documents-records-page`; acá se
- * le pasa la configuración fija con las filas del diseño y, al pulsar un registro, se muestra su detalle.
+ * le pasa la configuración fija con las filas del diseño y, al pulsar un registro, se muestra su detalle. Al creador de
+ * Relaciones Exteriores le marca la cadena que incorporó la DGPP. Con `?pestana=registros` abre esa pestaña.
  */
 @Component({
   selector: 'siaf-clasificador-programatico-documents',
@@ -25,17 +32,37 @@ import { registroDesdeFila } from './registro-desde-fila';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ClasificadorProgramaticoDocumentsComponent {
+export class ClasificadorProgramaticoDocumentsComponent implements AfterViewInit {
+  @ViewChild(DocumentsRecordsPageComponent) private pagina?: DocumentsRecordsPageComponent;
+  private readonly usuario = inject(CurrentUserService);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   readonly config = CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG;
   private readonly permisos = inject(PermissionService);
   /** Revisor, Evaluador y Aprobador solo atienden solicitudes: sin opciones de creación no hay «Crear documento». */
-  readonly configDeLaLista = computed(() =>
-    ['reviewer', 'evaluator', 'approver'].includes(this.permisos.currentRole()) ? { ...this.config, createDocumentOptions: [] } : this.config,
-  );
+  readonly configDeLaLista = computed(() => {
+    const rol = this.permisos.currentRole();
+    if (['reviewer', 'evaluator', 'approver'].includes(rol)) return { ...this.config, createDocumentOptions: [] };
+    if (rol !== 'creator' || this.usuario.user().entidadId !== ENTIDAD_FLUJO_RREE) return this.config;
+    return { ...this.config, recordRows: this.config.recordRows.map((fila, i) => (i === 0 ? { ...fila, aviso: AVISO_INCORPORADA } : fila)) };
+  });
   readonly fila = signal<DocumentsRecordsRow | null>(null);
   readonly registro = computed(() => {
     const fila = this.fila();
     return fila ? registroDesdeFila(fila) : null;
   });
   readonly fechaDesde = computed(() => String(this.fila()?.['fechaDesde'] ?? ''));
+
+  ngAfterViewInit(): void {
+    this.ruta.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((parametros) => {
+      if (parametros.get('pestana') !== 'registros') return;
+      // Fuera del ciclo de detección en curso; después se limpia la URL para que otro aviso vuelva a surtir efecto.
+      queueMicrotask(() => {
+        this.fila.set(null);
+        this.pagina?.abrirPestana('records');
+        void this.router.navigate([], { relativeTo: this.ruta, queryParams: {}, replaceUrl: true });
+      });
+    });
+  }
 }

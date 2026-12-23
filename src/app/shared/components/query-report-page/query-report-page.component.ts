@@ -25,6 +25,7 @@ import { ReportSummaryCardComponent } from '../../ui/report-summary-card/report-
 import { ReportTableColumn, ReportTableComponent } from '../../ui/report-table/report-table.component';
 import { TableSkeletonComponent } from '../../ui/table-skeleton/table-skeleton.component';
 import { TabsComponent } from '../../ui/tabs/tabs.component';
+import { TagComponent } from '../../ui/tag/tag.component';
 import { FilterPillComponent } from '../filter-pill/filter-pill.component';
 import { FormTableSearchComponent } from '../form-table-search/form-table-search.component';
 import { PageHeaderComponent } from '../page-header/page-header.component';
@@ -131,7 +132,8 @@ let siguienteId = 0;
  *   y los gráficos pasan a una columna y la tabla se desplaza dentro de su zona, sin desplazar la página.
  *
  * Opciones de la configuración: `excelLayouts` (submenú «Natural» y «Lineal» en Excel), `compact` (filas bajas) y, en los
- * campos de fecha, `rangeTo` (desde y hasta en una sola tarjeta de «Parámetros aplicados»).
+ * campos de fecha, `rangeTo` (desde y hasta en una sola tarjeta de «Parámetros aplicados»). Con favoritos, la pantalla pasa
+ * `hasFavorites` y `activeFavorite` (etiqueta sobre la tabla; su × emite `favoriteRemoved`).
  */
 @Component({
   selector: 'siaf-query-report-page',
@@ -159,12 +161,13 @@ let siguienteId = 0;
     ReportTableComponent,
     TableSkeletonComponent,
     TabsComponent,
+    TagComponent,
   ],
   template: `
     <siaf-page-shell [breadcrumbs]="configuracion().breadcrumbs">
       <siaf-page-header pageHeader [title]="configuracion().title">
         <div actions class="flex flex-wrap items-center justify-end gap-siaf-sm">
-          <siaf-button variant="outline" icon="bookmark_border" [disabled]="!parametros()" (click)="favoritesRequested.emit()">Favoritos</siaf-button>
+          <siaf-button variant="outline" icon="bookmark_border" [disabled]="!parametros() && !hasFavorites" (click)="favoritesRequested.emit()">Favoritos</siaf-button>
           <siaf-button variant="filled" icon="manage_search" (click)="panelAbierto.set(true)">Parámetros</siaf-button>
         </div>
       </siaf-page-header>
@@ -334,6 +337,12 @@ let siguienteId = 0;
                   (columns)="columnsRequested.emit()"
                 />
 
+                @if (activeFavorite) {
+                  <div class="flex" data-favorito-activo>
+                    <siaf-tag variant="input" icon="star" [selected]="true" [removable]="true" [removeLabel]="'Quitar favorito ' + activeFavorite" (removed)="favoriteRemoved.emit()">{{ activeFavorite }}</siaf-tag>
+                  </div>
+                }
+
                 @if (configuracion().presetFilters?.length) {
                   <div class="flex flex-wrap items-center gap-siaf-sm" data-filtros-predeterminados>
                     @for (filtro of configuracion().presetFilters ?? []; track filtro.key) {
@@ -401,6 +410,12 @@ export class QueryReportPageComponent {
   }
   /** Mientras la pantalla consulta: la tabla o las gráficas pasan a esqueleto y «Exportar» se deshabilita. */
   @Input() loading = false;
+  /** Hay favoritos guardados: «Favoritos» se habilita también antes de consultar. */
+  @Input() hasFavorites = false;
+  /** Nombre del favorito aplicado: se muestra como etiqueta sobre la tabla. */
+  @Input() activeFavorite: string | null = null;
+  /** La × de la etiqueta del favorito. */
+  @Output() favoriteRemoved = new EventEmitter<void>();
   /** Pestaña activa al empezar; por defecto, la primera. */
   @Input() set activeTab(valor: string) {
     if (valor) this.pestana.set(valor);

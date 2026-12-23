@@ -2,10 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { COLUMNAS_CONSULTA, configDeConsulta } from '../../config/clasificador-programatico-consultas.config';
+import { CLAVE_FAVORITOS } from '../../utils/favoritos-consulta.util';
 import { consultarClasificador, gruposDeCabecera, tablaLineal } from '../../utils/consulta-clasificador.util';
 import { ClasificadorProgramaticoConsultasComponent } from './clasificador-programatico-consultas.component';
 
 describe('Consultas del clasificador programático', () => {
+  beforeEach(() => localStorage.removeItem(CLAVE_FAVORITOS));
+  afterAll(() => localStorage.removeItem(CLAVE_FAVORITOS));
+
   const ejemplo = { categoria: ['PP', 'AC', 'APNOP'], fechaDesde: '2026-06-15', fechaHasta: '2026-06-18' };
 
   it('tiene los 14 parámetros del diseño', () => {
@@ -44,5 +48,31 @@ describe('Consultas del clasificador programático', () => {
     fixture.componentInstance.aplicarColumnas(['finalidad']);
     fixture.detectChanges();
     expect(el.querySelectorAll('tbody tr:first-child td').length).toBe(COLUMNAS_CONSULTA.length - 1);
+  });
+
+  it('guarda un favorito, lo marca y aplica el predeterminado al volver a entrar', async () => {
+    TestBed.configureTestingModule({ imports: [ClasificadorProgramaticoConsultasComponent], providers: [provideRouter([])] });
+    const primera = TestBed.createComponent(ClasificadorProgramaticoConsultasComponent);
+    primera.detectChanges();
+    primera.debugElement.children[0].componentInstance.aplicar(ejemplo);
+    primera.componentInstance.abrirFavoritos();
+    expect(primera.componentInstance.resumen()?.campos).toBe(3);
+    expect(primera.componentInstance.resumen()?.parametros.map((p) => p.label)).toEqual(['Categoría presupuestaria', 'Fecha']);
+    primera.componentInstance.guardarFavorito({ descripcion: 'Consulta', predeterminado: true });
+    primera.detectChanges();
+    expect((primera.nativeElement as HTMLElement).querySelector('[data-favorito-activo]')?.textContent).toContain('Consulta');
+    primera.destroy();
+
+    const segunda = TestBed.createComponent(ClasificadorProgramaticoConsultasComponent);
+    segunda.detectChanges();
+    await segunda.whenStable();
+    segunda.detectChanges();
+    const el = segunda.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('tbody tr').length).toBe(10);
+    expect(el.querySelector('[data-favorito-activo]')).not.toBeNull();
+
+    segunda.componentInstance.eliminarFavorito(segunda.componentInstance.favoritos()[0].id);
+    segunda.detectChanges();
+    expect(el.querySelector('[data-favorito-activo]')).toBeNull();
   });
 });

@@ -16,6 +16,10 @@ export interface QueryReportParameterField {
   required?: boolean;
   /** Ícono de Material Icons de su tarjeta en «Parámetros aplicados». */
   icon: string;
+  /** Texto de su tarjeta en «Parámetros aplicados», si no es `label`. */
+  appliedLabel?: string;
+  /** Clave del campo de fecha que cierra el rango: ambos se muestran en una sola tarjeta («desde - hasta»). */
+  rangeTo?: string;
 }
 
 /** Valores aplicados: la fecha (aaaa-mm-dd, como la entrega `siaf-date-time-picker`), el valor elegido o la lista. */
@@ -106,6 +110,9 @@ export interface QueryReportChartsConfig {
 
 export type QueryReportExportFormat = 'excel' | 'csv' | 'pdf';
 
+/** Diseño del Excel cuando la consulta ofrece los dos: `natural` replica la tabla y `lineal` la aplana. */
+export type QueryReportExcelLayout = 'natural' | 'lineal';
+
 /**
  * Configuración de una pantalla «Consultas y reportes» armada con `siaf-query-report-page`: la pantalla solo pasa sus
  * textos, sus parámetros, sus columnas y el resultado de cada consulta.
@@ -117,6 +124,10 @@ export interface QueryReportConfig {
   columns: QueryReportColumn[];
   /** Clave que identifica cada fila del resultado. */
   rowKey: string;
+  /** «Excel» abre un submenú con «Natural» y «Lineal»; el elegido llega en `layout`. */
+  excelLayouts?: boolean;
+  /** Filas de la tabla más bajas. */
+  compact?: boolean;
   /** Título de la tarjeta del resultado; por defecto «Resultado de reporte». */
   resultTitle?: string;
   /** Pestañas sobre el resultado; la pantalla recibe `tabChanged` y entrega el resultado de la pestaña. */

@@ -51,25 +51,21 @@ export const DEFAULT_PROCESS_TREE: ProcessMenuNode[] = [
   {
     id: 'procesos-presupuesto',
     label: 'Procesos presupuesto',
-    expanded: true,
     comingSoon: true,
     children: [
       {
         id: 'clasificadores-catalogos',
         label: 'Clasificadores y catálogos',
-        expanded: true,
         comingSoon: true,
         children: [
           {
             id: 'clasificadores',
             label: 'Clasificadores',
-            expanded: true,
             comingSoon: true,
             children: [
               {
                 id: 'clasificador-programatico',
                 label: 'Clasificador programático',
-                expanded: true,
                 comingSoon: true,
                 children: [
                   {
@@ -88,7 +84,11 @@ export const DEFAULT_PROCESS_TREE: ProcessMenuNode[] = [
                     ],
                     actionTypeOptions: ['Creación', 'Modificación'],
                   },
-                  { id: 'clasificador-programatico-consultas', label: 'Consultas y reportes del clasificador programático', comingSoon: true },
+                  {
+                    id: 'clasificador-programatico-consultas',
+                    label: 'Consultas y reportes del clasificador programático',
+                    moduleRoute: '/procesos/clasificador-programatico/consultas',
+                  },
                 ],
               },
             ],

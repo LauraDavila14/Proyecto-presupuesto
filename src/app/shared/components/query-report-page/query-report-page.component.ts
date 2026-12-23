@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, comput
 
 import type {
   QueryReportChartType,
+  QueryReportExcelLayout,
   QueryReportConfig,
   QueryReportExportFormat,
   QueryReportParameters,
@@ -36,6 +37,8 @@ import { GraficoCalculado, calcularGrafico, calcularKpis } from './query-report-
 /** Lo que recibe la pantalla al elegir un formato en «Exportar»: los parámetros y las filas que quedaron tras buscar y filtrar. */
 export interface QueryReportExportEvent {
   format: QueryReportExportFormat;
+  /** Solo en Excel, con `excelLayouts` en la configuración. */
+  layout?: QueryReportExcelLayout;
   parameters: QueryReportParameters;
   rows: QueryReportRow[];
 }
@@ -126,6 +129,9 @@ let siguienteId = 0;
  *   búsqueda o un filtro activos, una nota avisa con cuántas filas se calcularon.
  * - **1.4.10 Reajuste del contenido (AA)**: en pantallas angostas las acciones del encabezado bajan, las tarjetas KPI
  *   y los gráficos pasan a una columna y la tabla se desplaza dentro de su zona, sin desplazar la página.
+ *
+ * Opciones de la configuración: `excelLayouts` (submenú «Natural» y «Lineal» en Excel), `compact` (filas bajas) y, en los
+ * campos de fecha, `rangeTo` (desde y hasta en una sola tarjeta de «Parámetros aplicados»).
  */
 @Component({
   selector: 'siaf-query-report-page',
@@ -198,7 +204,7 @@ let siguienteId = 0;
                   label="Exportar"
                   icon="open_in_new"
                   density="standard"
-                  [items]="opcionesExportacion"
+                  [items]="menuExportacion()"
                   [menuWidth]="200"
                   [disabled]="loading || !filasFiltradas().length"
                   (selected)="exportar($event)"
@@ -345,6 +351,7 @@ let siguienteId = 0;
                   [columns]="configuracion().columns"
                   [rows]="filasPagina()"
                   [rowKey]="configuracion().rowKey"
+                  [compact]="!!configuracion().compact"
                   [ariaLabel]="configuracion().tableLabel ?? configuracion().title"
                   (linkClicked)="linkClicked.emit($event)"
                 />
@@ -440,13 +447,27 @@ export class QueryReportPageComponent {
     { label: 'PDF', value: 'pdf', icon: 'picture_as_pdf' },
   ];
 
+  /** Con `excelLayouts`, «Excel» despliega sus dos diseños. */
+  readonly menuExportacion = computed<IconDropdownMenuItem[]>(() =>
+    this.configuracion().excelLayouts
+      ? this.opcionesExportacion.map((o) =>
+          o.value === 'excel' ? { ...o, children: [{ label: 'Natural', value: 'excel-natural' }, { label: 'Lineal', value: 'excel-lineal' }] } : o,
+        )
+      : this.opcionesExportacion,
+  );
+
   /** Sin `charts` en la configuración no hay selector y siempre se ve la tabla. */
   readonly vistaActiva = computed<QueryReportView>(() => (this.configuracion().charts ? this.vista() : 'datos'));
 
   readonly parametrosAplicados = computed<ParametroAplicado[]>(() => {
     const valores = this.parametros() ?? {};
     return this.configuracion()
-      .parameterFields.filter((campo) => tieneValor(valores[campo.key]))
+      .parameterFields.filter((campo, _, campos) => {
+        // El cierre de un rango se muestra junto a su inicio; solo va aparte si el inicio está vacío.
+        const inicio = campos.find((c) => c.rangeTo === campo.key);
+        if (inicio && tieneValor(valores[inicio.key])) return false;
+        return tieneValor(valores[campo.key]);
+      })
       .map((campo) => {
         const valor = valores[campo.key];
         const etiqueta = (v: string): string => campo.options?.find((o) => o.value === v)?.label ?? v;
@@ -455,7 +476,9 @@ export class QueryReportPageComponent {
           : campo.type === 'date'
             ? fechaVisible(valor)
             : etiqueta(valor);
-        return { label: campo.label, value: texto, icon: campo.icon };
+        const hasta = campo.rangeTo ? valores[campo.rangeTo] : undefined;
+        const rango = typeof hasta === 'string' && hasta ? `${texto} - ${fechaVisible(hasta)}` : texto;
+        return { label: campo.appliedLabel ?? campo.label, value: rango, icon: campo.icon };
       });
   });
 
@@ -558,8 +581,10 @@ export class QueryReportPageComponent {
   }
 
   exportar(formato: string): void {
-    const format = FORMATOS_EXPORTACION.find((f) => f === formato);
+    const [base, variante] = formato.split('-');
+    const format = FORMATOS_EXPORTACION.find((f) => f === base);
     if (!format) return;
-    this.exported.emit({ format, parameters: this.parametros() ?? {}, rows: this.filasFiltradas() });
+    const layout = variante === 'natural' || variante === 'lineal' ? variante : undefined;
+    this.exported.emit({ format, ...(layout && { layout }), parameters: this.parametros() ?? {}, rows: this.filasFiltradas() });
   }
 }

@@ -10,6 +10,13 @@ export const PRESUPUESTO_ROUTES: Routes = [
       ),
   },
   {
+    path: 'procesos/clasificador-programatico/consultas',
+    loadComponent: () =>
+      import('./clasificador-programatico/pages/consultas/clasificador-programatico-consultas.component').then(
+        (m) => m.ClasificadorProgramaticoConsultasComponent,
+      ),
+  },
+  {
     path: 'procesos/clasificador-programatico/solicitud',
     loadComponent: () =>
       import('./clasificador-programatico/pages/solicitud/clasificador-programatico-request.component').then(

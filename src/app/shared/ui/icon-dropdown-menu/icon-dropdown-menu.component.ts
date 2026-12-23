@@ -5,6 +5,8 @@ import { MenuComponent, MenuDensity } from '../menu/menu.component';
 import { FocoDirective } from '../foco/foco.directive';
 
 export interface IconDropdownMenuItem {
+  /** Opciones del submenú, que se abre al costado. */
+  children?: IconDropdownMenuItem[];
   /** Texto visible. */
   label: string;
   /** Valor que se emite al seleccionar (default = label). */
@@ -85,6 +87,8 @@ export type IconDropdownMenuVariant = 'ghost' | 'accent';
  *   (`text-brand-white` sobre `bg-brand-accent`) 4.89:1 / 5.65:1; en `ghost` el ícono hereda el color del texto del
  *   padre.
  * - **2.5.8 Tamaño del objetivo (AA)**: botón de 40 px de alto y opciones de 32 px (`compact`) o 48 px (`standard`).
+ *
+ * Una opción con `children` abre un submenú; `selected` emite el valor de la opción elegida en él.
  */
 @Component({
   selector: 'siaf-icon-dropdown-menu',
@@ -133,6 +137,7 @@ export type IconDropdownMenuVariant = 'ghost' | 'accent';
             [items]="items"
             [leading]="tieneIconos ? 'icon' : 'none'"
             [width]="menuWidth"
+            [submenuLeading]="'none'"
             [ariaLabel]="label || ariaLabel"
             (selected)="alElegir($event)"
             (closed)="close()"
@@ -202,7 +207,7 @@ export class IconDropdownMenuComponent {
 
   /** `siaf-menu` emite el valor; se busca la opción para respetar `disabled` y `closeOnSelect`. */
   alElegir(valor: string): void {
-    const item = this.items.find((i) => (i.value ?? i.label) === valor);
+    const item = this.items.flatMap((i) => [i, ...(i.children ?? [])]).find((i) => (i.value ?? i.label) === valor);
     if (item) this.select(item);
   }
 

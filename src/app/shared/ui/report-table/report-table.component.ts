@@ -63,6 +63,8 @@ interface CeldaCabecera {
  * - **1.4.3 Contraste mínimo (AA)**: cabecera `text-neutral-high` sobre `surface-high` (12.84:1 claro / 14.62:1
  *   oscuro), celdas `text-neutral-medium` (14.53:1 / 12.87:1) y enlaces `text-brand-primary` (8.79:1 / 10.15:1) sobre
  *   la superficie.
+ *
+ * Con `compact`, las filas miden 32 px.
  */
 @Component({
   selector: 'siaf-report-table',
@@ -118,7 +120,11 @@ interface CeldaCabecera {
             <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface">
               @for (columna of columns; track columna.key) {
                 <td
-                  class="h-12 px-siaf-md py-siaf-sm align-middle text-sm leading-normal tracking-[0.0249px] text-[var(--sys-color-text-neutral-medium)]"
+                  class="px-siaf-md align-middle text-sm leading-normal tracking-[0.0249px] text-[var(--sys-color-text-neutral-medium)]"
+                  [class.h-12]="!compact"
+                  [class.py-siaf-sm]="!compact"
+                  [class.h-8]="compact"
+                  [class.py-0.5]="compact"
                   [class.text-right]="columna.align === 'right'"
                   [class.whitespace-nowrap]="columna.align === 'right'"
                   [class]="columna.fixed ? claseFija + ' z-[1] bg-surface' : ''"
@@ -158,6 +164,8 @@ export class ReportTableComponent {
   @Input() rows: readonly ReportTableRow[] = [];
   /** Clave que identifica cada fila; sin ella se usa la posición. */
   @Input() rowKey = '';
+  /** Filas de 32 px en lugar de 48 px. */
+  @Input() compact = false;
   /** Nombre de la tabla y de su zona desplazable. */
   @Input() ariaLabel = 'Resultado del reporte';
   @Input() emptyMessage = 'No se encontraron resultados con los filtros aplicados.';

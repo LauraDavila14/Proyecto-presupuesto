@@ -4,6 +4,8 @@
  * guardan en el navegador (`core/state/clasificador-solicitudes.service.ts`).
  */
 
+import type { EntidadClasificada } from './entidades.mock';
+
 export interface OpcionCatalogo {
   value: string;
   label: string;
@@ -260,6 +262,8 @@ export interface RegistroClasificador {
   finalidad?: ItemEstructura;
   /** En una solicitud de modificación, los valores que quedan. */
   modificacion?: ModificacionRegistro;
+  /** En una solicitud de creación de la DGPP, la entidad para la que se registra. */
+  entidad?: EntidadClasificada;
   /** Creado con «Registrar cadena» (APNOP): la grilla lo marca como «Nuevo». */
   nuevo?: boolean;
   /** Observación del Revisor sobre este registro. */

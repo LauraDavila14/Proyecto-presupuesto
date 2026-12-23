@@ -77,6 +77,8 @@ import {
   tipoDeActividad,
   tipoDeProducto,
 } from '../../models/clasificador-programatico.model';
+import type { EntidadClasificada } from '../../models/entidades.mock';
+import { EntidadSearchPanelComponent } from './entidad-search-panel/entidad-search-panel.component';
 
 /** Filtros de la búsqueda de Producto/Proyecto; vacío = sin filtrar. */
 interface FiltrosBusqueda {
@@ -155,6 +157,7 @@ function formatearFechaApertura(fecha: Date): string {
     FormTableSearchComponent,
     PaginationComponent,
     CadenaSearchPanelComponent,
+    EntidadSearchPanelComponent,
     SeleccionSimplePanelComponent,
     ModalComponent,
     CadenasElegidasComponent,
@@ -706,8 +709,32 @@ export class ClasificadorProgramaticoRequestComponent {
    * PP pide al menos una cadena elegida. AC y APNOP aceptan una actividad predeterminada sola (sin proyecto, Figma
    * 1315:115224 y captura de la solicitud con la actividad elegida) o un proyecto con su acción de inversión u obra.
    */
+  // ── «Identificar entidad» (DGPP): antes de asignar la cadena se elige para qué entidad es el registro ──
+  readonly identificaEntidad = computed(() => this.esCreacion && this.flujo() === 'dgpp');
+  readonly entidad = signal<EntidadClasificada | null>(null);
+  readonly panelEntidadAbierto = signal(false);
+  readonly camposDeEntidad = computed(() => {
+    const entidad = this.entidad();
+    return entidad
+      ? [
+          { label: 'Entidad / Pliego', value: `${entidad.pliegoCodigo}. ${entidad.pliego}` },
+          { label: 'Unidad ejecutora', value: `${entidad.codigo}. ${entidad.unidad}` },
+        ]
+      : [];
+  });
+
+  elegirEntidad(entidad: EntidadClasificada): void {
+    this.entidad.set(entidad);
+    this.panelEntidadAbierto.set(false);
+  }
+
+  /** Sin entidad, lo que se completó para ella no vale. */
+  quitarEntidad(): void {
+    this.abrirPanel();
+  }
+
   readonly puedeAceptar = computed(() => {
-    if (!this.mostrarEstructura()) return false;
+    if (!this.mostrarEstructura() || (this.identificaEntidad() && !this.entidad())) return false;
     // «Registrar cadena» (APNOP, Figma 2579:119182): pide actividad y clasificador funcional, y la finalidad si el interruptor está encendido.
     if (this.predeterminando()) return !!this.actividadRegistro() && !!this.finalidadRegistro() && !!this.funcionalRegistro();
     if (this.registrandoCadena()) {
@@ -814,6 +841,7 @@ export class ClasificadorProgramaticoRequestComponent {
   }
 
   abrirPanel(): void {
+    this.entidad.set(null);
     this.procesosMarcados.set([]);
     this.categoria.set('');
     this.criterio.set('buscar');
@@ -1040,6 +1068,13 @@ export class ClasificadorProgramaticoRequestComponent {
 
   confirmarRegistro(): void {
     if (!this.puedeAceptar()) return;
+    const anteriores = new Set(this.registros().map((r) => r.id));
+    this.agregarRegistros();
+    const entidad = this.identificaEntidad() ? this.entidad() : null;
+    if (entidad) this.registros.update((registros) => registros.map((r) => (anteriores.has(r.id) ? r : { ...r, entidad })));
+  }
+
+  private agregarRegistros(): void {
     if (this.registrandoCadena() || this.predeterminando()) {
       this.agregarRegistroCadena();
       return;
@@ -1076,7 +1111,9 @@ export class ClasificadorProgramaticoRequestComponent {
 
   /** PP, AC y APNOP: una fila por cada cadena elegida (Figma 1769:176878); las que ya están en la tabla no se repiten. */
   private agregarCadenas(): void {
-    const yaAgregadas = new Set(this.registros().map((r) => r.cadenaId));
+    // Una cadena puede repetirse para entidades distintas (DGPP).
+    const entidadId = this.identificaEntidad() ? this.entidad()?.id : undefined;
+    const yaAgregadas = new Set(this.registros().filter((r) => r.entidad?.id === entidadId).map((r) => r.cadenaId));
     const nuevas = this.cadenasElegidas().filter((c) => !yaAgregadas.has(c.id));
     const aItem = (concepto: Concepto, id: string) => ({ id, codigo: concepto.codigo, nombre: concepto.nombre });
 

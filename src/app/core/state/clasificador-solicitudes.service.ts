@@ -403,6 +403,16 @@ export class ClasificadorSolicitudesService {
     );
   }
 
+  /** Vuelve a las solicitudes de ejemplo y olvida lo grabado. */
+  reiniciar(): void {
+    try {
+      localStorage.removeItem(CLAVE_SOLICITUDES_CLASIFICADOR);
+    } catch {
+      // Sin almacenamiento disponible: basta con reponer lo que hay en memoria.
+    }
+    this.lista.set(conBandejasAtendidas(leer()));
+  }
+
   /** Carga solicitudes solo en memoria, sin tocar el navegador (ejemplos del catálogo y pruebas). */
   cargarDeMuestra(solicitudes: SolicitudClasificador[]): void {
     this.lista.set(solicitudes);

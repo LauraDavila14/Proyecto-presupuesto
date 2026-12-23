@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 
-import { CREATE_DOCUMENT_OPTIONS, REQUEST_ROUTE } from '../../modules/tesoreria/cuentas-bancarias/config/cuentas-bancarias.rutas';
+import { CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG } from '../../modules/presupuesto/clasificador-programatico/config/clasificador-programatico-documents.config';
 import { CreateDocumentAccepted, CreateDocumentComponent, CreateDocumentProcessOption } from '../../shared/components/create-document/create-document.component';
-import { CatalogosApiService, TipoDocumentoResponse } from '../../core/api/catalogos-api.service';
 import { MobileNavigationMenuComponent } from '../mobile-navigation-menu/mobile-navigation-menu.component';
 import { ProcessMenuNode, ProcessMenuTreeComponent } from '../process-menu-tree/process-menu-tree.component';
 import { TrayDocumentsViewComponent } from '../tray-documents-view/tray-documents-view.component';
@@ -121,13 +120,12 @@ import { veSeccionDeBandeja } from '../../core/state/clasificador-solicitudes.se
   `,
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class AppShellComponent implements OnInit {
+export class AppShellComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly cambios = inject(ChangeDetectorRef);
   private readonly shellNavigation = inject(ShellNavigationService);
   private readonly permissionService = inject(PermissionService);
-  private readonly catalogosApi = inject(CatalogosApiService);
   readonly currentUser = inject(CurrentUserService);
 
   /** Iniciales del avatar: las del rol activo («CR», «AP»), así cambian al cambiar de perfil. */
@@ -159,80 +157,8 @@ export class AppShellComponent implements OnInit {
   adminMenuOpen = false;
 
   // Fallback en caso de que el API tarde o falle — la maqueta sigue funcional
-  private readonly fallbackOptions: CreateDocumentProcessOption[] = [...CREATE_DOCUMENT_OPTIONS];
-
-  readonly createDocumentOptions = signal<CreateDocumentProcessOption[]>(this.fallbackOptions);
-
-  ngOnInit(): void {
-    this.catalogosApi.listarTiposDocumento().subscribe({
-      next: tipos => {
-        const opciones = this.mapTiposToProcessOptions(tipos);
-        if (opciones.length > 0) this.createDocumentOptions.set(opciones);
-      },
-      error: () => {
-        // Mantener fallback si el API falla
-      },
-    });
-  }
-
-  private mapTiposToProcessOptions(tipos: TipoDocumentoResponse[]): CreateDocumentProcessOption[] {
-    // Agrupar por proceso (procesoId / proceso.codigo)
-    const grupos = new Map<string, { label: string; tipos: TipoDocumentoResponse[] }>();
-    for (const t of tipos) {
-      const procesoCodigo = t.proceso?.codigo ?? t.modulo ?? 'otros';
-      const procesoLabel = t.proceso?.nombre ?? t.modulo ?? 'Otros';
-      if (!grupos.has(procesoCodigo)) {
-        grupos.set(procesoCodigo, { label: procesoLabel, tipos: [] });
-      }
-      grupos.get(procesoCodigo)!.tipos.push(t);
-    }
-
-    const ROUTE_BY_PROCESO: Record<string, { processRoute: string; tipoRoutes: Record<string, string> }> = {
-      'registro-cuentas-bancarias': {
-        processRoute: REQUEST_ROUTE,
-        tipoRoutes: { SRCB: REQUEST_ROUTE },
-      },
-    };
-
-    const result: CreateDocumentProcessOption[] = [];
-    for (const [procesoCodigo, grupo] of grupos) {
-      const routeConfig = ROUTE_BY_PROCESO[procesoCodigo];
-      if (!routeConfig) continue; // Procesos no implementados todavía se ignoran
-
-      const documentOptions = grupo.tipos.map(t => ({
-        label: t.nombre,
-        route: routeConfig.tipoRoutes[t.codigo] ?? routeConfig.processRoute,
-        actionTypes: (t.accionesPermitidas ?? []).map(a => this.formatAccion(a.tipoAccion)),
-      }));
-
-      const documents = documentOptions.map(d => d.label);
-      const allActionTypes = Array.from(new Set(documentOptions.flatMap(d => d.actionTypes)));
-
-      result.push({
-        id: procesoCodigo,
-        label: grupo.label,
-        route: routeConfig.processRoute,
-        documents,
-        documentOptions,
-        actionTypes: allActionTypes,
-      });
-    }
-
-    return result;
-  }
-
-  private formatAccion(accion: string): string {
-    // Backend devuelve en minúscula sin tildes: 'creacion', 'modificacion'. UI usa formato con acentos.
-    const map: Record<string, string> = {
-      creacion: 'Creación',
-      modificacion: 'Modificación',
-      reversion: 'Reversión',
-      anulacion: 'Anulación',
-      aprobacion: 'Aprobación',
-      verificacion: 'Verificación',
-    };
-    return map[accion.toLowerCase()] ?? (accion.charAt(0).toUpperCase() + accion.slice(1));
-  }
+  /** Lo que ofrece «Crear documento» del menú lateral. */
+  readonly createDocumentOptions = signal<CreateDocumentProcessOption[]>(CLASIFICADOR_PROGRAMATICO_DOCUMENTS_CONFIG.createDocumentOptions);
 
   constructor() {
     this.syncNavigationWithUrl(this.router.url);

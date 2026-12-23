@@ -1,7 +1,7 @@
 /**
  * Modelo del clasificador programático (nodo de Figma 1096:123152, «Solicitud de clasificador programático»,
- * tipo de acción «Creación»). Pantalla de ejemplo del taller: los registros que agrega el usuario viven en
- * memoria del componente, no hay API ni backend simulado detrás (a diferencia de «Registro de cuentas bancarias»).
+ * tipo de acción «Creación»). Pantalla de ejemplo del taller: no tiene API ni backend simulado; las solicitudes se
+ * guardan en el navegador (`core/state/clasificador-solicitudes.service.ts`).
  */
 
 export interface OpcionCatalogo {

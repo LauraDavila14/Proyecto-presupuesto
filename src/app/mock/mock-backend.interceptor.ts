@@ -3,31 +3,15 @@ import { Observable, of, throwError, timer } from 'rxjs';
 import { delay, mergeMap } from 'rxjs/operators';
 
 import type { CambiarPerfilResponse, LoginResponse, PerfilItem } from '../core/api/auth-api.service';
-import type { SolicitudResponse } from '../core/api/solicitudes-api.service';
 import { APP_CONFIG } from '../core/config/app.config';
-import type { EstadoDocumento } from '../core/models/documento.model';
-import type { CuentaBancariaDatos } from '../modules/tesoreria/cuentas-bancarias/models/cuenta-bancaria.model';
-import {
-  DatosTaller,
-  ENTIDAD_CREADORA,
-  NotificacionMock,
-  TIPO_DOCUMENTO,
-  UNIDAD_CREADORA,
-  filaHistorial,
-  guardarDatos,
-  leerDatos,
-  nuevoId,
-  numeroDocumento,
-} from './mock-db';
 import { CONTRASENA_DEMO, USUARIOS_DEMO, UsuarioDemo, buscarUsuarioPorPerfil } from './usuarios-demo';
 
 /**
- * Backend simulado del taller.
+ * Backend simulado del taller: el inicio de sesión y los perfiles.
  *
- * Responde las llamadas a `APP_CONFIG.api.baseUrl` como lo haría el backend de SIAF-RP, con los datos de `mock-db.ts`,
- * y deja pasar todo lo demás (assets). Respeta las reglas del flujo de una solicitud: quién puede hacer cada
- * transición, comentario obligatorio al observar o rechazar, sustento obligatorio para elaborar, número al elaborar y
- * registro al aprobar. Para sumar un endpoint: una entrada en `RUTAS` con su manejador.
+ * Responde las llamadas a `APP_CONFIG.api.baseUrl` como lo haría el backend de SIAF-RP y deja pasar todo lo demás
+ * (assets). El clasificador programático no pasa por aquí: guarda sus solicitudes en el navegador
+ * (`core/state/clasificador-solicitudes.service.ts`). Para sumar un endpoint: una entrada en `RUTAS` con su manejador.
  */
 
 interface Sesion {
@@ -37,10 +21,7 @@ interface Sesion {
 
 interface Contexto {
   req: HttpRequest<unknown>;
-  params: string[];
-  query: URLSearchParams;
   sesion: Sesion | null;
-  datos: DatosTaller;
 }
 
 interface Respuesta {
@@ -79,14 +60,6 @@ function sesionDelToken(token: string | null | undefined): Sesion | null {
 
 const ok = (body: unknown = null, status = 200): Respuesta => ({ status, body });
 const error = (status: number, message: string): Respuesta => ({ status, body: { message } });
-
-function nombreCompleto(u: { nombres: string; apellidoPaterno: string; apellidoMaterno: string }): string {
-  return `${u.nombres} ${u.apellidoPaterno} ${u.apellidoMaterno}`;
-}
-
-function rolDe(perfil: PerfilItem): { codigo: string; nombre: string } {
-  return { codigo: perfil.rolCodigo, nombre: perfil.rol };
-}
 
 // ─── Autenticación ─────────────────────────────────────────────────
 
@@ -130,271 +103,10 @@ const verificarOtp: Manejador = ({ req }) => {
   return ok(respuestaLogin(usuario));
 };
 
-// ─── Catálogos ─────────────────────────────────────────────────────
+// ─── Bandejas ──────────────────────────────────────────────────────
 
-const tiposDocumento: Manejador = () => ok([
-  {
-    ...TIPO_DOCUMENTO,
-    modulo: 'tesoreria',
-    esActivo: true,
-    accionesPermitidas: [{ tipoAccion: 'creacion' }],
-    proceso: { codigo: 'registro-cuentas-bancarias', nombre: 'Registro de cuentas bancarias', modulo: 'tesoreria' },
-  },
-]);
-
-// ─── Notificaciones ────────────────────────────────────────────────
-
-function visibles(datos: DatosTaller, sesion: Sesion): NotificacionMock[] {
-  return datos.notificaciones
-    .filter((n) => (n.paraUsuarioId ? n.paraUsuarioId === sesion.usuario.id : n.paraRolCodigo === sesion.perfil.rolCodigo))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
-
-const notificaciones: Manejador = ({ datos, sesion }) => ok(sesion ? visibles(datos, sesion).slice(0, 20) : []);
-const historialNotificaciones: Manejador = ({ datos, sesion }) => ok(sesion ? visibles(datos, sesion) : []);
-const contadorNotificaciones: Manejador = ({ datos, sesion }) => ok({ total: sesion ? visibles(datos, sesion).filter((n) => !n.leida).length : 0 });
-
-const marcarLeidas: Manejador = ({ datos, sesion }) => {
-  if (sesion) {
-    const ahora = new Date().toISOString();
-    visibles(datos, sesion).forEach((n) => { n.leida = true; n.leidaEn = n.leidaEn ?? ahora; });
-    guardarDatos(datos);
-  }
-  return ok(null, 204);
-};
-
-const marcarLeidaDocumento: Manejador = ({ datos, sesion, params }) => {
-  if (sesion) {
-    const ahora = new Date().toISOString();
-    visibles(datos, sesion).filter((n) => n.documento?.id === params[0]).forEach((n) => { n.leida = true; n.leidaEn = n.leidaEn ?? ahora; });
-    guardarDatos(datos);
-  }
-  return ok(null, 204);
-};
-
-function notificar(datos: DatosTaller, s: SolicitudResponse, estado: EstadoDocumento, comentario: string | null): void {
-  const textos: Partial<Record<EstadoDocumento, { titulo: string; mensaje: string }>> = {
-    VERIFICADO: { titulo: 'Solicitud por aprobar', mensaje: `La solicitud ${s.numero} fue verificada y espera su aprobación.` },
-    APROBADO: { titulo: 'Solicitud aprobada', mensaje: `La solicitud ${s.numero} fue aprobada.` },
-    OBSERVADO: { titulo: 'Solicitud observada', mensaje: `La solicitud ${s.numero} fue observada: ${comentario ?? 'revise el comentario'}.` },
-    RECHAZADO: { titulo: 'Solicitud rechazada', mensaje: `La solicitud ${s.numero} fue rechazada.` },
-  };
-  const texto = textos[estado];
-  if (!texto) return;
-  const destino = estado === 'VERIFICADO' ? { paraRolCodigo: 'APROBADOR' as const } : { paraUsuarioId: s.creador?.id };
-  datos.notificaciones.push({
-    id: nuevoId(datos, 'not'),
-    tipo: `DOCUMENTO_${estado}`,
-    ...texto,
-    leida: false,
-    leidaEn: null,
-    createdAt: new Date().toISOString(),
-    documento: { id: s.id, numero: s.numero, catDocumento: TIPO_DOCUMENTO },
-    ...destino,
-  });
-}
-
-// ─── Solicitudes ───────────────────────────────────────────────────
-
-function buscarSolicitud(datos: DatosTaller, id: string): SolicitudResponse | undefined {
-  return datos.solicitudes.find((s) => s.id === id);
-}
-
-function bandeja(ctx: Contexto, estados?: EstadoDocumento[]): Respuesta {
-  const { datos, sesion, query } = ctx;
-  if (!sesion) return error(401, 'Sesión expirada.');
-  const tipos = (query.get('tipos') ?? '').split(',').filter(Boolean);
-  const busqueda = (query.get('search') ?? '').trim().toLowerCase();
-
-  let lista = datos.solicitudes.filter((s) => s.entidadCreadora?.id === sesion.perfil.entidadId && s.estado !== 'NUEVO');
-  if (estados) lista = lista.filter((s) => estados.includes(s.estado));
-  if (tipos.length) lista = lista.filter((s) => tipos.includes(s.catDocumento?.codigo ?? ''));
-  if (busqueda) {
-    lista = lista.filter((s) =>
-      [s.numero, s.asuntoMotivo, s.catDocumento?.nombre, s.creador ? nombreCompleto(s.creador) : '']
-        .some((valor) => (valor ?? '').toLowerCase().includes(busqueda)),
-    );
-  }
-  lista = [...lista].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-
-  const pagina = Number(query.get('page'));
-  const limite = Number(query.get('limit'));
-  if (pagina && limite) {
-    return ok({ data: lista.slice((pagina - 1) * limite, pagina * limite), total: lista.length, page: pagina, limit: limite });
-  }
-  return ok(lista);
-}
-
-const bandejaCreador: Manejador = (ctx) => bandeja(ctx);
-const bandejaAprobador: Manejador = (ctx) => bandeja(ctx, ['VERIFICADO', 'OBSERVADO', 'APROBADO', 'RECHAZADO']);
-
-const detalleSolicitud: Manejador = ({ datos, params }) => {
-  const s = buscarSolicitud(datos, params[0]);
-  return s ? ok(s) : error(404, 'La solicitud no existe.');
-};
-
-const crearSolicitud: Manejador = ({ req, datos, sesion }) => {
-  if (!sesion) return error(401, 'Sesión expirada.');
-  if (sesion.perfil.rolCodigo !== 'CREADOR') return error(403, 'Solo un creador puede registrar solicitudes.');
-  const dto = (req.body ?? {}) as { tipoAccion?: string; organoLinea?: string; justificacion?: string };
-  const ahora = new Date().toISOString();
-  const id = nuevoId(datos, 'sol');
-  const s: SolicitudResponse = {
-    id,
-    numero: null,
-    catDocumento: TIPO_DOCUMENTO,
-    tipoAccion: dto.tipoAccion ?? 'creacion',
-    estado: 'NUEVO',
-    asuntoMotivo: `[${dto.organoLinea ?? ''}] ${dto.justificacion ?? ''}`,
-    entidadCreadora: ENTIDAD_CREADORA,
-    unidadCreadora: UNIDAD_CREADORA,
-    creador: { id: sesion.usuario.id, nombres: sesion.usuario.nombres, apellidoPaterno: sesion.usuario.apellidoPaterno, apellidoMaterno: sesion.usuario.apellidoMaterno },
-    fechaRegistro: ahora,
-    createdAt: ahora,
-    updatedAt: ahora,
-    itemsCuenta: [],
-    detalleCuentaBancaria: null,
-    sustentos: [],
-    historialEstados: [filaHistorial(datos, null, 'NUEVO', ahora, sesion.usuario, rolDe(sesion.perfil))],
-  };
-  datos.solicitudes.push(s);
-  guardarDatos(datos);
-  return ok(s, 201);
-};
-
-const actualizarSolicitud: Manejador = ({ req, datos, params, sesion }) => {
-  const s = buscarSolicitud(datos, params[0]);
-  if (!s) return error(404, 'La solicitud no existe.');
-  if (sesion?.perfil.rolCodigo !== 'CREADOR') return error(403, 'Solo el creador puede editar la solicitud.');
-  if (!['ELABORADO', 'OBSERVADO'].includes(s.estado)) return error(409, 'Solo se edita una solicitud elaborada u observada.');
-  const dto = (req.body ?? {}) as { justificacion?: string; organoLinea?: string };
-  s.asuntoMotivo = `[${dto.organoLinea ?? ''}] ${dto.justificacion ?? ''}`;
-  s.updatedAt = new Date().toISOString();
-  guardarDatos(datos);
-  return ok(s);
-};
-
-const guardarCuentaBancaria: Manejador = ({ req, datos, params }) => {
-  const s = buscarSolicitud(datos, params[0]);
-  if (!s) return error(404, 'La solicitud no existe.');
-  if (!['NUEVO', 'ELABORADO', 'OBSERVADO'].includes(s.estado)) return error(409, 'La solicitud ya no admite cambios.');
-  const cuenta = req.body as CuentaBancariaDatos;
-  if (!/^\d{10,20}$/.test(cuenta?.numeroCuenta ?? '')) return error(400, 'El número de cuenta debe tener entre 10 y 20 dígitos.');
-  s.detalleCuentaBancaria = { documentoId: s.id, ...cuenta };
-  s.updatedAt = new Date().toISOString();
-  guardarDatos(datos);
-  return ok({ message: 'Cuenta guardada' });
-};
-
-const subirSustento: Manejador = ({ req, datos, params }) => {
-  const s = buscarSolicitud(datos, params[0]);
-  if (!s) return error(404, 'La solicitud no existe.');
-  const formulario = req.body instanceof FormData ? req.body : null;
-  const archivo = formulario?.get('archivo');
-  if (!(archivo instanceof File)) return error(400, 'Adjunte un archivo.');
-  const sustento = {
-    id: nuevoId(datos, 'sus'),
-    tipoSustento: String(formulario?.get('tipoSustento') ?? 'sustento'),
-    createdAt: new Date().toISOString(),
-    archivo: {
-      id: nuevoId(datos, 'arc'),
-      nombreOriginal: archivo.name,
-      extension: archivo.name.split('.').pop() ?? '',
-      mimeType: archivo.type,
-      sizeBytes: String(archivo.size),
-      storagePath: 'taller',
-    },
-  };
-  // El taller guarda solo el nombre del archivo (no su contenido) y un único sustento por solicitud.
-  s.sustentos = [sustento];
-  guardarDatos(datos);
-  return ok(sustento, 201);
-};
-
-const listarSustentos: Manejador = ({ datos, params }) => ok(buscarSolicitud(datos, params[0])?.sustentos ?? []);
-
-const eliminarSustento: Manejador = ({ datos, params }) => {
-  const s = buscarSolicitud(datos, params[0]);
-  if (s) {
-    s.sustentos = (s.sustentos ?? []).filter((x) => x.id !== params[1]);
-    guardarDatos(datos);
-  }
-  return ok(null, 204);
-};
-
-const TRANSICIONES: Record<'CREADOR' | 'APROBADOR', Partial<Record<EstadoDocumento, EstadoDocumento[]>>> = {
-  CREADOR: {
-    NUEVO: ['ELABORADO'],
-    ELABORADO: ['ELABORADO', 'VERIFICADO', 'ELIMINADO'],
-    OBSERVADO: ['ELABORADO', 'VERIFICADO'],
-  },
-  APROBADOR: {
-    VERIFICADO: ['APROBADO', 'OBSERVADO', 'RECHAZADO'],
-  },
-};
-
-const cambiarEstado: Manejador = ({ req, datos, params, sesion }) => {
-  if (!sesion) return error(401, 'Sesión expirada.');
-  const s = buscarSolicitud(datos, params[0]);
-  if (!s) return error(404, 'La solicitud no existe.');
-  const dto = (req.body ?? {}) as { estadoNuevo?: EstadoDocumento; comentario?: string; motivo?: string };
-  const nuevo = dto.estadoNuevo;
-  const rol = sesion.perfil.rolCodigo as 'CREADOR' | 'APROBADOR';
-  const permitidos = TRANSICIONES[rol]?.[s.estado] ?? [];
-  if (!nuevo || !permitidos.includes(nuevo)) {
-    return error(409, `No se puede pasar de ${s.estado} a ${nuevo ?? '—'} con el perfil ${sesion.perfil.rol}.`);
-  }
-  const comentario = dto.comentario?.trim() ?? '';
-  if ((nuevo === 'OBSERVADO' || nuevo === 'RECHAZADO') && !comentario) return error(400, 'Escriba el comentario.');
-  if (nuevo === 'ELIMINADO' && (s.historialEstados ?? []).some((h) => h.estadoNuevo === 'OBSERVADO')) {
-    return error(409, 'No se puede eliminar una solicitud que fue observada.');
-  }
-  if (nuevo === 'ELABORADO') {
-    if (!s.detalleCuentaBancaria) return error(400, 'Registre los datos de la cuenta bancaria.');
-    if (!(s.sustentos ?? []).length) return error(400, 'Adjunte el documento de sustento.');
-  }
-
-  const ahora = new Date().toISOString();
-  const anterior = s.estado;
-  if (nuevo === 'ELABORADO' && !s.numero) {
-    datos.correlativoDocumento += 1;
-    s.numero = numeroDocumento(datos.correlativoDocumento, new Date());
-  }
-  // Volver a grabar un ELABORADO no deja fila en el historial.
-  if (!(anterior === 'ELABORADO' && nuevo === 'ELABORADO')) {
-    const texto = nuevo === 'RECHAZADO' && dto.motivo ? `[${dto.motivo}] ${comentario}` : comentario || null;
-    s.historialEstados = [...(s.historialEstados ?? []), filaHistorial(datos, anterior, nuevo, ahora, sesion.usuario, rolDe(sesion.perfil), texto)];
-  }
-  s.estado = nuevo;
-  s.updatedAt = ahora;
-  if (nuevo === 'VERIFICADO') s.fechaEvaluacion = ahora;
-  if (nuevo === 'APROBADO') s.fechaAprobacion = ahora;
-
-  // Al aprobar, la cuenta pasa a los registros.
-  if (nuevo === 'APROBADO' && s.detalleCuentaBancaria && !datos.registros.some((r) => r.documentoId === s.id)) {
-    const { documentoId: _documento, ...cuenta } = s.detalleCuentaBancaria;
-    datos.correlativoRegistro += 1;
-    datos.registros.push({
-      id: nuevoId(datos, 'cb'),
-      codigo: `CB-${String(datos.correlativoRegistro).padStart(4, '0')}`,
-      estado: 'Activo',
-      entidadSiglas: s.entidadCreadora?.siglas ?? '',
-      documentoId: s.id,
-      numeroDocumento: s.numero ?? '',
-      fechaRegistro: ahora,
-      ...cuenta,
-    });
-  }
-
-  notificar(datos, s, nuevo, comentario || null);
-  guardarDatos(datos);
-  return ok({ message: 'Estado actualizado', numero: s.numero });
-};
-
-// ─── Proceso de ejemplo ────────────────────────────────────────────
-
-const registrosCuentas: Manejador = ({ datos, sesion }) =>
-  ok(datos.registros.filter((r) => !sesion || r.entidadSiglas === sesion.perfil.entidadSiglas));
+/** Las piden el panel y la bandeja; las solicitudes del clasificador salen del navegador, así que van vacías. */
+const bandejaVacia: Manejador = () => ok([]);
 
 // ─── Enrutador ─────────────────────────────────────────────────────
 
@@ -407,23 +119,8 @@ const RUTAS: [string, RegExp, Manejador][] = [
   ['POST', /^\/auth\/solicitar-otp$/, solicitarOtp],
   ['POST', /^\/auth\/verificar-otp$/, verificarOtp],
   ['POST', /^\/auth\/reenviar-otp-whatsapp$/, () => ok(null, 204)],
-  ['GET', /^\/tipos-documento$/, tiposDocumento],
-  ['GET', /^\/notificaciones$/, notificaciones],
-  ['GET', /^\/notificaciones\/historial$/, historialNotificaciones],
-  ['GET', /^\/notificaciones\/contador$/, contadorNotificaciones],
-  ['PATCH', /^\/notificaciones\/marcar-leidas$/, marcarLeidas],
-  ['PATCH', /^\/notificaciones\/marcar-leida-documento\/([^/]+)$/, marcarLeidaDocumento],
-  ['GET', /^\/solicitudes\/bandeja-creador$/, bandejaCreador],
-  ['GET', /^\/solicitudes\/bandeja-aprobador$/, bandejaAprobador],
-  ['POST', /^\/solicitudes$/, crearSolicitud],
-  ['PATCH', /^\/solicitudes\/([^/]+)\/estado$/, cambiarEstado],
-  ['POST', /^\/solicitudes\/([^/]+)\/cuenta-bancaria$/, guardarCuentaBancaria],
-  ['POST', /^\/solicitudes\/([^/]+)\/sustentos$/, subirSustento],
-  ['GET', /^\/solicitudes\/([^/]+)\/sustentos$/, listarSustentos],
-  ['DELETE', /^\/solicitudes\/([^/]+)\/sustentos\/([^/]+)$/, eliminarSustento],
-  ['GET', /^\/solicitudes\/([^/]+)$/, detalleSolicitud],
-  ['PATCH', /^\/solicitudes\/([^/]+)$/, actualizarSolicitud],
-  ['GET', /^\/cuentas-bancarias$/, registrosCuentas],
+  ['GET', /^\/solicitudes\/bandeja-creador$/, bandejaVacia],
+  ['GET', /^\/solicitudes\/bandeja-aprobador$/, bandejaVacia],
 ];
 
 export const mockBackendInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEvent<unknown>> => {
@@ -432,15 +129,12 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next): Observable
   if (!url.pathname.startsWith(base)) return next(req);
 
   const ruta = url.pathname.slice(base.length) || '/';
-  // Los parámetros pueden venir en la URL o en HttpParams.
-  const query = new URLSearchParams(url.search);
-  req.params.keys().forEach((clave) => query.set(clave, req.params.get(clave) ?? ''));
 
   for (const [metodo, patron, manejador] of RUTAS) {
     const coincidencia = req.method === metodo ? patron.exec(ruta) : null;
     if (!coincidencia) continue;
     const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
-    const respuesta = manejador({ req, params: coincidencia.slice(1), query, sesion: sesionDelToken(token), datos: leerDatos() });
+    const respuesta = manejador({ req, sesion: sesionDelToken(token) });
     return responder(req, respuesta);
   }
 

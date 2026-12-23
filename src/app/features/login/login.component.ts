@@ -10,7 +10,8 @@ import { TextFieldComponent } from '../../shared/ui/text-field/text-field.compon
 import { AuthService } from '../../core/auth/auth.service';
 import { mapRolCodigo } from '../../core/auth/role.model';
 import { esDelFlujoRree } from '../../core/state/clasificador-solicitudes.service';
-import { reiniciarDatosDemo } from '../../mock/mock-db';
+import { NotificationsStateService } from '../../core/realtime/notifications-state.service';
+import { ClasificadorSolicitudesService } from '../../core/state/clasificador-solicitudes.service';
 import { CONTRASENA_DEMO, USUARIOS_DEMO, UsuarioDemo } from '../../mock/usuarios-demo';
 
 type LoginTab = 'entidades' | 'proveedores';
@@ -264,9 +265,13 @@ export class LoginComponent {
     this.contrasena.set(CONTRASENA_DEMO);
   }
 
+  private readonly solicitudes = inject(ClasificadorSolicitudesService);
+  private readonly notificaciones = inject(NotificationsStateService);
+
   /** Vuelve a los datos iniciales de la demo (lo que grabaron los usuarios se pierde). */
   reiniciarDatos(): void {
-    reiniciarDatosDemo();
+    this.solicitudes.reiniciar();
+    this.notificaciones.reiniciar();
     this.datosReiniciados.set(true);
   }
 

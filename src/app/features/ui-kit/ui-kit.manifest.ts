@@ -370,7 +370,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
       }
     ],
     "usa": [],
-    "sinUso": false
+    "sinUso": true
   },
   {
     "selector": "siaf-accordion",
@@ -12065,7 +12065,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "usa": [
       "siaf-icon"
     ],
-    "sinUso": false
+    "sinUso": true
   },
   {
     "selector": "siaf-solicitude-header",

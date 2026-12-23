@@ -21,13 +21,13 @@ usuarios de demostración, el recorrido de la clase y cómo sumar un proceso.
 
 ## Mapa
 
-- `src/app/mock/`: **backend simulado**. `mock-backend.interceptor.ts` responde `/api/v1` (tabla `RUTAS`: método,
-  patrón y manejador) con las reglas del flujo de la solicitud; `mock-db.ts` guarda los datos en `localStorage`
-  (clave `taller-siaf-rp:datos`, con `VERSION`: al cambiar la forma de los datos, subirla); `usuarios-demo.ts`, los
-  usuarios (contraseña común `Taller2026*`). Su spec documenta las reglas: si se cambia una, actualizarlo.
-- `src/app/modules/tesoreria/cuentas-bancarias/`: **proceso de ejemplo** «Registro de cuentas bancarias» (documento
-  SRCB). Es el modelo para un proceso nuevo: `api/`, `config/`, `models/`, `pages/{documents,solicitud,consultas}` y
-  `utils/`.
+- `src/app/mock/`: **backend simulado** del acceso. `mock-backend.interceptor.ts` responde `/api/v1` (tabla `RUTAS`:
+  método, patrón y manejador): inicio de sesión, perfiles y bandejas vacías; `usuarios-demo.ts`, los usuarios
+  (contraseña común `Taller2026*`).
+- `src/app/modules/presupuesto/clasificador-programatico/`: **único proceso** (documento «Solicitud de clasificador
+  programático»). Es el modelo para un proceso nuevo: `config/`, `models/`, `pages/{documents,solicitud,consultas}` y
+  `utils/`. No tiene API: `core/state/clasificador-solicitudes.service.ts` guarda las solicitudes en `localStorage` con
+  las reglas de las bandejas (su spec las documenta: si se cambia una, actualizarlo).
 - `src/app/core/`: API (`core/api`, mismo contrato que el backend real), sesión, permisos por rol
   (`ROLE_PERMISSIONS`: creador y aprobador), interceptores, estado de solicitudes y notificaciones. El socket de
   notificaciones está apagado (`notifications-socket.service.ts` no hace nada).
@@ -39,14 +39,13 @@ usuarios de demostración, el recorrido de la clase y cómo sumar un proceso.
 
 ### Un proceso nuevo, paso a paso
 
-1. Modelo y API en `modules/<área>/<proceso>/`.
-2. Rutas del backend simulado en `RUTAS` y datos iniciales en `mock-db.ts`.
-3. Pantallas con las plantillas: `siaf-documents-records-page` (configuración + filas), `siaf-solicitude-page-layout`
+1. Modelo y datos en `modules/<área>/<proceso>/`; su estado en `core/state/`. Si llama a una API, sus rutas en `RUTAS`.
+2. Pantallas con las plantillas: `siaf-documents-records-page` (configuración + filas), `siaf-solicitude-page-layout`
    y `siaf-query-report-page` (configuración + `(queried)` + `(exported)`: el archivo lo genera la pantalla).
-4. Rutas en `modules/<área>/<área>.routes.ts` y en `app.routes.ts`.
-5. Hojas en `DEFAULT_PROCESS_TREE`.
-6. Tipo de documento en `/tipos-documento` (simulado), `ROUTE_BY_PROCESO` en `layout/shell/app-shell.component.ts` y
-   `resolveRoute` en `layout/notifications-panel` y `layout/tray-notifications-view`.
+3. Rutas en `modules/<área>/<área>.routes.ts` y en `app.routes.ts`.
+4. Hojas en `DEFAULT_PROCESS_TREE`.
+5. `createDocumentOptions` en `layout/shell/app-shell.component.ts` y sus avisos en
+   `core/realtime/notifications-state.service.ts`.
 
 ## Componentes y diseño
 

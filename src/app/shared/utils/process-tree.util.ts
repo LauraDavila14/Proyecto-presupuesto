@@ -35,12 +35,6 @@ export interface ProcessMenuNode {
  * Árbol de procesos del taller. La mayoría de las hojas son ejemplos de cómo se ve un proceso
  * planificado («Próximamente»). Para sumar un proceso: una hoja con `moduleRoute` (Documentos y
  * registros) y otra para sus consultas, y sus rutas en `app.routes.ts`.
- *
- * Nota: «Gestión de tesorería» (Registro de cuentas bancarias) se sacó de este árbol a pedido, pero
- * su código y sus rutas en `modules/tesoreria/cuentas-bancarias/` siguen intactos — solo dejó de
- * aparecer en el menú «Procesos». Sus migas de pan usan `findProcessPathById('registro-cuentas-bancarias-documentos'
- * | 'registro-cuentas-bancarias-consultas')`, que ahora no encuentra esos ids: si se vuelve a acceder a esas
- * pantallas (por URL directa), la miga de pan del proceso queda vacía.
  */
 export const DEFAULT_PROCESS_TREE: ProcessMenuNode[] = [
   // Rama del árbol de "Procesos presupuesto" según el nodo de Figma "Sidenav with tree view"

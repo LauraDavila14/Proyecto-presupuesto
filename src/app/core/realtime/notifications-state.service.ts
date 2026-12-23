@@ -61,6 +61,16 @@ export class NotificationsStateService {
   readonly loading = signal(false).asReadonly();
   readonly hasUnread = computed(() => this.unreadCount() > 0);
 
+  /** Todo vuelve a estar sin leer. */
+  reiniciar(): void {
+    this.leidas.set({});
+    try {
+      localStorage.removeItem(CLAVE_NOTIFICACIONES_LEIDAS);
+    } catch {
+      // Sin almacenamiento disponible: basta con lo que hay en memoria.
+    }
+  }
+
   /** Sin conexión que abrir ni cerrar: se conservan porque la sesión los llama. */
   start(): void {}
   stop(): void {}

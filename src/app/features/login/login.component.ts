@@ -8,10 +8,15 @@ import { MessageBoxComponent } from '../../shared/ui/message-box/message-box.com
 import { TabItem, TabsComponent } from '../../shared/ui/tabs/tabs.component';
 import { TextFieldComponent } from '../../shared/ui/text-field/text-field.component';
 import { AuthService } from '../../core/auth/auth.service';
+import { mapRolCodigo } from '../../core/auth/role.model';
+import { esDelFlujoRree } from '../../core/state/clasificador-solicitudes.service';
 import { reiniciarDatosDemo } from '../../mock/mock-db';
-import { CONTRASENA_DEMO, USUARIOS_DEMO } from '../../mock/usuarios-demo';
+import { CONTRASENA_DEMO, USUARIOS_DEMO, UsuarioDemo } from '../../mock/usuarios-demo';
 
 type LoginTab = 'entidades' | 'proveedores';
+
+const recorreRree = (usuario: UsuarioDemo): boolean =>
+  usuario.perfiles.some((p) => esDelFlujoRree(mapRolCodigo(p.rolCodigo), p.entidadId));
 
 @Component({
   selector: 'siaf-login',
@@ -236,7 +241,8 @@ export class LoginComponent {
 
   // ── Taller: usuarios de demostración (src/app/mock/usuarios-demo.ts) ──
   readonly contrasenaDemo = CONTRASENA_DEMO;
-  readonly usuariosDemo: ListItem[] = USUARIOS_DEMO.map((u) => ({
+  /** Primero los del recorrido de Relaciones Exteriores; el resto, en su orden. */
+  readonly usuariosDemo: ListItem[] = [...USUARIOS_DEMO].sort((a, b) => Number(recorreRree(b)) - Number(recorreRree(a))).map((u) => ({
     id: u.dni,
     title: `${u.nombres} ${u.apellidoPaterno} ${u.apellidoMaterno}`,
     description: `DNI ${u.dni} · ${u.descripcion}`,

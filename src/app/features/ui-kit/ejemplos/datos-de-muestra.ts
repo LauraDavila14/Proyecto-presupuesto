@@ -16,7 +16,7 @@ import { Observable, of } from 'rxjs';
 
 import { AperturaContableApiService, ConfiguracionAmbitoResponse } from '../../../core/api/apertura-contable-api.service';
 import { PerfilItem } from '../../../core/api/auth-api.service';
-import { NotificacionResponse, NotificacionesApiService } from '../../../core/api/notificaciones-api.service';
+import { NotificacionResponse } from '../../../core/api/notificaciones-api.service';
 import { CuentaContableResponse, CuentaHistorialEntry, PlanesApiService } from '../../../core/api/planes-api.service';
 import { SolicitudResponse, SolicitudesApiService } from '../../../core/api/solicitudes-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -155,11 +155,22 @@ const CONFIGURACION_APERTURA_DE_MUESTRA = [
 
 // ── Notificaciones ───────────────────────────────────────────────────
 
-/** Sin `documento`: al hacer clic el componente no navega y el catálogo no se abandona. */
+/** En el catálogo, al hacer clic no hay shell que abra la bandeja y no se abandona la pantalla. */
+const aviso = (id: string, numero: string, mensaje: string, leida: boolean, horas: number): NotificacionResponse => ({
+  id,
+  tipo: `DOCUMENTO_${mensaje.toUpperCase()}`,
+  titulo: 'Solicitud de Clasificador Programático',
+  mensaje,
+  leida,
+  leidaEn: leida ? hace(horas) : null,
+  createdAt: hace(horas),
+  documento: { id, numero },
+});
+
 export const NOTIFICACIONES_DE_MUESTRA: NotificacionResponse[] = [
-  { id: 'n1', tipo: 'APROBACION', titulo: 'Solicitud aprobada', mensaje: 'PCC-SCC-00001-2026-MEF-DGCP fue aprobada.', leida: false, leidaEn: null, createdAt: hace(0.3), documento: null },
-  { id: 'n2', tipo: 'OBSERVACION', titulo: 'Solicitud observada', mensaje: 'PAA-SRAA-00012-2026-MEF-DGCP tiene observaciones.', leida: false, leidaEn: null, createdAt: hace(5), documento: null },
-  { id: 'n3', tipo: 'VERIFICACION', titulo: 'Documento por aprobar', mensaje: 'Llegó una solicitud de catálogo de eventos.', leida: true, leidaEn: hace(20), createdAt: hace(30), documento: null },
+  aviso('n1', '0002', 'Aprobado', false, 0.3),
+  aviso('n2', '0002', 'Verificado', false, 5),
+  aviso('n3', '0001', 'Elaborado', true, 30),
 ];
 
 // ── Bandeja ──────────────────────────────────────────────────────────
@@ -224,7 +235,6 @@ export const PROVEEDORES_HISTORIAL_DE_MUESTRA: Provider[] = [
 /** Servicios falsos del shell: notificaciones, bandeja y sesión. Los almacenes de señales van reales, sembrados. */
 export const PROVEEDORES_SHELL_DE_MUESTRA: Provider[] = [
   { provide: NotificationsStateService, useClass: EstadoNotificacionesDeMuestra },
-  { provide: NotificacionesApiService, useValue: { obtenerHistorial: () => nada(NOTIFICACIONES_DE_MUESTRA), marcarLeidas: () => nada(undefined) } },
   {
     provide: SolicitudesFacadeService,
     useValue: { cargarBandejaCreador: () => undefined, cargarBandejaAprobador: () => undefined, recargarBandeja: () => undefined },

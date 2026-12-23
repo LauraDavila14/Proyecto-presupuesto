@@ -1,28 +1,25 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
-import { NotificacionesApiService, NotificacionResponse } from '../../core/api/notificaciones-api.service';
-import { NotificationsStateService } from '../../core/realtime/notifications-state.service';
+import { NotificacionResponse } from '../../core/api/notificaciones-api.service';
+import { NotificationsStateService, fechaYHora } from '../../core/realtime/notifications-state.service';
+import { ShellNavigationService } from '../shell/shell-navigation.service';
 import { TableControlsComponent } from '../../shared/components/table-controls/table-controls.component';
 
 type FiltroLeidas = 'todas' | 'leidas' | 'no_leidas';
 
 /**
- * Sección Notificaciones de la bandeja: historial paginado con filtro Todas / No leídas / Leídas
- * y acción "Marcar todas como leídas".
+ * Sección Notificaciones de la bandeja: lista paginada con filtro Todas / No leídas / Leídas y acción "Marcar todas
+ * como leídas".
  *
- * El historial completo lo trae `NotificacionesApiService` (con skeletons mientras carga), mientras que
- * el marcado masivo pasa por `NotificationsStateService` para que la campana del navbar quede en cero.
- * Al hacer clic navega al documento resolviendo la ruta del proceso por el código del catálogo (SCMPC,
- * SRAA, STAA, SCA, CAM…), con fallback a Plan de Cuentas.
+ * Muestra las mismas notificaciones que la campana (`NotificationsStateService`). Al hacer clic en una la marca como
+ * leída y abre Bandeja › Recibidos, donde está la solicitud.
  *
  * @usar
  * - Como sección Notificaciones de la Bandeja en `siaf-app-shell`: se pinta cuando `siaf-tray-menu` emite
  *   «Notificaciones».
- * - Para revisar el historial completo, filtrar leídas o no leídas y abrir el documento de cada notificación (plan de
- *   cuentas, asientos de ajuste, tipos y clases de ajuste, apertura contable).
+ * - Para revisar todas las notificaciones, filtrar leídas o no leídas e ir a la solicitud de cada una.
  * @evitar
  * - Para un vistazo rápido desde cualquier pantalla: usar la campana de `siaf-navbar`, que abre
  *   `siaf-notifications-panel`.
@@ -31,8 +28,7 @@ type FiltroLeidas = 'todas' | 'leidas' | 'no_leidas';
  * @teclado
  * - **Tab**: recorre el Inicio de la ruta (sin acción), «Marcar todas como leídas» si hay no leídas, las tres pestañas
  *   de filtro (cada una es una parada), la paginación de arriba, las notificaciones y la de abajo.
- * - **Enter / Espacio**: en una pestaña aplica el filtro y vuelve a la página 1; en una notificación abre su documento,
- *   si lo tiene; en «Marcar todas como leídas», las marca.
+ * - **Enter / Espacio**: en una pestaña aplica el filtro y vuelve a la página 1; en una notificación abre Recibidos; en «Marcar todas como leídas», las marca.
  * - La paginación sigue `siaf-table-controls` y `siaf-pagination`.
  * @accesibilidad
  * - **Pendiente · 1.3.1 Información y relaciones (A)**: `h1`, `h2` y notificaciones en lista `ul`/`li`, pero la ruta de
@@ -109,20 +105,7 @@ type FiltroLeidas = 'todas' | 'leidas' | 'no_leidas';
           </header>
 
           <div class="flex flex-col gap-siaf-md px-siaf-lg pb-siaf-lg pt-siaf-md">
-            @if (loading() && all().length === 0) {
-              <ul class="m-0 flex list-none flex-col gap-0 p-0" aria-busy="true">
-                @for (i of skeletonRows; track $index) {
-                  <li class="flex items-start gap-siaf-md border-b border-[var(--sys-color-divider-default)] px-siaf-sm py-siaf-md">
-                    <span class="mt-1 inline-block size-2 shrink-0 rounded-full bg-[var(--sys-color-bg-surfaces-surface-low)] siaf-skeleton-pulse"></span>
-                    <span class="flex min-w-0 flex-1 flex-col gap-2">
-                      <span class="h-3 w-1/2 rounded bg-[var(--sys-color-bg-surfaces-surface-low)] siaf-skeleton-pulse"></span>
-                      <span class="h-3 w-full rounded bg-[var(--sys-color-bg-surfaces-surface-low)] siaf-skeleton-pulse"></span>
-                      <span class="h-2 w-1/4 rounded bg-[var(--sys-color-bg-surfaces-surface-low)] siaf-skeleton-pulse"></span>
-                    </span>
-                  </li>
-                }
-              </ul>
-            } @else if (pagedItems().length === 0) {
+            @if (pagedItems().length === 0) {
               <div class="flex flex-col items-center gap-siaf-sm py-siaf-xl text-center">
                 <siaf-icon class="text-[var(--sys-color-text-neutral-low)]" name="notifications_off" [size]="40" />
                 <p class="m-0 text-sm text-[var(--sys-color-text-neutral-medium)]">
@@ -156,25 +139,12 @@ type FiltroLeidas = 'todas' | 'leidas' | 'no_leidas';
                       <span class="flex min-w-0 flex-1 flex-col gap-1">
                         <span class="flex flex-wrap items-baseline justify-between gap-siaf-xs">
                           <strong class="text-sm font-bold leading-tight text-text">{{ notif.titulo }}</strong>
-                          <span class="text-[11px] uppercase tracking-wide text-[var(--sys-color-text-neutral-low)]">
-                            {{ formatDate(notif.createdAt) }}
+                          <span class="text-[11px] tabular-nums text-[var(--sys-color-text-neutral-low)]">
+                            {{ fechaYHora(notif.createdAt).fecha }} {{ fechaYHora(notif.createdAt).hora }}
                           </span>
                         </span>
+                        <strong class="text-xs font-bold text-text">Nº {{ notif.documento?.numero }}</strong>
                         <span class="text-xs leading-normal text-[var(--sys-color-text-neutral-medium)]">{{ notif.mensaje }}</span>
-                        @if (notif.documento?.numero || notif.documento?.catDocumento?.codigo || notif.solicitud?.numeroSolicitud || notif.solicitud?.tipoDocumento?.codigo) {
-                          <span class="flex flex-wrap items-center gap-siaf-xs">
-                            @if (notif.documento?.catDocumento?.codigo || notif.solicitud?.tipoDocumento?.codigo) {
-                              <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: var(--sys-color-bg-brand-accent)">
-                                {{ notif.documento?.catDocumento?.codigo ?? notif.solicitud!.tipoDocumento!.codigo }}
-                              </span>
-                            }
-                            @if (notif.documento?.numero || notif.solicitud?.numeroSolicitud) {
-                              <strong class="text-[11px] font-bold uppercase tracking-wide text-text">
-                                {{ notif.documento?.numero ?? notif.solicitud!.numeroSolicitud }}
-                              </strong>
-                            }
-                          </span>
-                        }
                       </span>
                     </button>
                   </li>
@@ -201,29 +171,18 @@ type FiltroLeidas = 'todas' | 'leidas' | 'no_leidas';
       </section>
     </section>
   `,
-  styles: [`
-    @keyframes siaf-skeleton-pulse-kf {
-      0%, 100% { opacity: 0.5; }
-      50% { opacity: 0.85; }
-    }
-    .siaf-skeleton-pulse {
-      animation: siaf-skeleton-pulse-kf 1.5s ease-in-out infinite;
-    }
-  `],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TrayNotificationsViewComponent implements OnInit {
-  private readonly api = inject(NotificacionesApiService);
+export class TrayNotificationsViewComponent {
   private readonly state = inject(NotificationsStateService);
-  private readonly router = inject(Router);
+  private readonly shell = inject(ShellNavigationService);
 
-  readonly loading = signal(false);
-  readonly all = signal<NotificacionResponse[]>([]);
+  readonly all = this.state.notifications;
   readonly filtro = signal<FiltroLeidas>('todas');
   readonly page = signal(1);
   readonly pageSize = signal(10);
   readonly rowsPerPageOptions = [10, 25, 50, 100];
-  readonly skeletonRows = Array.from({ length: 6 });
+  readonly fechaYHora = fechaYHora;
 
   readonly filtroOpciones: { label: string; value: FiltroLeidas }[] = [
     { label: 'Todas', value: 'todas' },
@@ -249,20 +208,6 @@ export class TrayNotificationsViewComponent implements OnInit {
     return this.filtered().slice(start, start + this.pageSize());
   });
 
-  ngOnInit(): void {
-    void this.cargar();
-  }
-
-  async cargar(): Promise<void> {
-    this.loading.set(true);
-    try {
-      const list = await this.api.obtenerHistorial().toPromise();
-      this.all.set(list ?? []);
-    } finally {
-      this.loading.set(false);
-    }
-  }
-
   setFiltro(value: FiltroLeidas): void {
     this.filtro.set(value);
     this.page.set(1);
@@ -283,30 +228,10 @@ export class TrayNotificationsViewComponent implements OnInit {
 
   async onMarkAllRead(): Promise<void> {
     await this.state.marcarLeidas();
-    // Refrescar local: marcar todas como leídas en la lista mostrada
-    this.all.update((list) => list.map((n) => ({ ...n, leida: true, leidaEn: new Date().toISOString() })));
   }
 
   onClick(notif: NotificacionResponse): void {
-    // En el modelo v2 el documento vive en `documento`; fallback a `solicitud` legacy.
-    const docId = notif.documento?.id ?? notif.solicitud?.id;
-    if (!docId) return;
-    void this.router.navigate([this.resolveRoute(notif), docId]);
-  }
-
-  formatDate(iso: string): string {
-    const d = new Date(iso);
-    const diffMin = Math.floor((Date.now() - d.getTime()) / 60000);
-    if (diffMin < 1) return 'Ahora';
-    if (diffMin < 60) return `Hace ${diffMin} min`;
-    if (diffMin < 1440) return `Hace ${Math.floor(diffMin / 60)} h`;
-    return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  }
-
-  private resolveRoute(notif: NotificacionResponse): string {
-    // Taller: el único documento es la Solicitud de Registro de Cuenta Bancaria (SRCB).
-    const codigo = (notif.documento?.catDocumento?.codigo ?? notif.solicitud?.tipoDocumento?.codigo ?? '').toUpperCase();
-    const rutas: Record<string, string> = { SRCB: '/procesos/registro-cuentas-bancarias/solicitud' };
-    return rutas[codigo] ?? '/procesos/registro-cuentas-bancarias/solicitud';
+    if (notif.documento) void this.state.marcarLeidaPorDocumento(notif.documento.id);
+    this.shell.openTray('Recibidos');
   }
 }

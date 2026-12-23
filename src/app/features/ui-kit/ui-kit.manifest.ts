@@ -8138,7 +8138,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "capa": "layout",
     "importacion": "@siaf/layout/notifications-panel/notifications-panel.component",
     "archivo": "src/app/layout/notifications-panel/notifications-panel.component.ts",
-    "descripcion": "Desplegable de notificaciones que abre la campana del navbar (lista, skeleton, vacío y \"marcar leídas\").\n\nLee y muta el estado compartido de `NotificationsStateService` — la misma fuente del contador de la\ncampana — y no hace HTTP por su cuenta. Al tocar una notificación resuelve la ruta del documento por\ncódigo de tipo (SCC, SCMPC, SRAA, STAA, SCA, CAM) y navega, conservando compatibilidad con el campo\nviejo `solicitud` además del actual `documento`.",
+    "descripcion": "Desplegable de notificaciones que abre la campana del navbar: las tres más recientes, con su número, estado, fecha y\nhora, y «Ver todas las notificaciones».\n\nLee `NotificationsStateService` — la misma fuente del contador de la campana. Al tocar una notificación la marca como\nleída y abre Bandeja › Recibidos, que es donde está la solicitud.",
     "usaSesion": true,
     "proyectaContenido": false,
     "entradas": [
@@ -8157,36 +8157,20 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "descripcion": null
       }
     ],
-    "usar": "- Solo como desplegable de la campana de `siaf-navbar`, que lo pinta al abrirse y lo quita al recibir `closed`.\n- Para revisar de un vistazo las notificaciones recientes y saltar al documento (SCC, SCMPC, SRAA, STAA, SCA o CAM)\n  sin pasar por la bandeja.",
+    "usar": "- Solo como desplegable de la campana de `siaf-navbar`, que lo pinta al abrirse y lo quita al recibir `closed`.\n- Para revisar de un vistazo lo que le llegó a quien tiene la sesión y saltar a su bandeja.",
     "evitar": "- Para el historial completo, con filtro y paginación: usar `siaf-tray-notifications-view` (Bandeja › Notificaciones).\n- Para avisar el resultado de una acción del usuario: usar `siaf-snackbar` o `siaf-alert`.\n- Suelto en una pantalla: `open` no lo oculta (lo decide quien lo pinta) y su posición supone la campana del navbar.",
-    "teclado": "- **Tab**: al abrir, el foco entra en «Marcar todas como leídas», si hay no leídas, o en la primera notificación;\n  luego recorre cada notificación y puede salir del panel (no atrapa el foco: no es modal).\n- **Escape**: cierra el panel (emite `closed`) y el foco vuelve a la campana.\n- **Enter / Espacio**: en una notificación, emite `closed` y, si tiene documento, lo abre; en «Marcar todas como\n  leídas», las marca.",
-    "accesibilidad": "- **1.3.1 Información y relaciones (A)**: encabezado `h3` y notificaciones en lista `ul`/`li`; cada una es un\n  `<button>` cuyo nombre reúne título, fecha, mensaje y número del documento.\n- **Pendiente · 1.4.3 Contraste mínimo (AA)**: título `text-text` 16.29:1 / 16.53:1, mensaje `text-neutral-medium`\n  14.53:1 / 12.87:1, fecha `text-neutral-low` 5.01:1 / 8.86:1 y código blanco sobre `bg-brand-accent` 4.89:1 / 5.65:1;\n  pero «Marcar todas como leídas» usa la clase `text-brand-primary` (azul de fondo de marca) y en oscuro queda en\n  2.66:1.\n- **1.4.11 Contraste no textual (AA)**: el contorno de foco es el azul del kit (`border-states-focus`, 5.35:1 claro\n  / 10.15:1 oscuro sobre la superficie).\n- **Pendiente · 2.4.3 Orden del foco (A)**: con `siafFoco` (sin atrapar Tab) el foco entra al abrir y Escape cierra\n  devolviéndolo a la campana, pero al marcar todas como leídas el botón desaparece y el foco se pierde.\n- **2.4.7 Foco visible (AA)**: «Marcar todas como leídas» y cada notificación muestran un contorno azul de 2 px con\n  `focus-visible`.\n- **4.1.2 Nombre, función y valor (A)**: el panel es `role=\"dialog\"` con `aria-label=\"Notificaciones\"`, y la campana\n  de `siaf-navbar` publica `aria-expanded` y `aria-haspopup=\"dialog\"`.\n- **Pendiente · 4.1.3 Mensajes de estado (AA)**: la carga se marca con `role=\"status\"` y `aria-live=\"polite\"`, pero no\n  se anuncia el resultado: ni el vacío «No tienes notificaciones nuevas.» ni el marcado de todas como leídas.",
+    "teclado": "- **Tab**: al abrir, el foco entra en la primera notificación; luego recorre las demás y «Ver todas las\n  notificaciones», y puede salir del panel (no atrapa el foco: no es modal).\n- **Escape**: cierra el panel (emite `closed`) y el foco vuelve a la campana.\n- **Enter / Espacio**: en una notificación, emite `closed` y abre Recibidos; en «Ver todas las notificaciones», abre\n  el historial.",
+    "accesibilidad": "- **1.3.1 Información y relaciones (A)**: encabezado `h3` y notificaciones en lista `ul`/`li`; cada una es un\n  `<button>` cuyo nombre reúne título, número, estado, fecha y hora.\n- **1.4.3 Contraste mínimo (AA)**: título, número, estado y fecha usan `text-text` (16.29:1 / 16.53:1) sobre la\n  superficie.\n- **2.4.7 Foco visible (AA)**: cada botón muestra un contorno azul de 2 px con `focus-visible`.\n- **4.1.2 Nombre, función y valor (A)**: el panel es `role=\"dialog\"` con `aria-label=\"Notificaciones\"`, y la campana\n  de `siaf-navbar` publica `aria-expanded` y `aria-haspopup=\"dialog\"`.",
     "figma": [],
     "aria": {
       "roles": [
-        "dialog",
-        "status"
+        "dialog"
       ],
       "atributos": [
-        "aria-hidden",
-        "aria-label",
-        "aria-live"
+        "aria-label"
       ]
     },
     "tokens": [
-      {
-        "token": "--sys-color-bg-brand-accent",
-        "via": [
-          "var()"
-        ]
-      },
-      {
-        "token": "--sys-color-bg-brand-primary",
-        "via": [
-          "bg-brand-primary",
-          "text-brand-primary"
-        ]
-      },
       {
         "token": "--sys-color-bg-surfaces-surface",
         "via": [
@@ -8197,12 +8181,6 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "token": "--sys-color-bg-surfaces-surface-high",
         "via": [
           "bg-surface-muted"
-        ]
-      },
-      {
-        "token": "--sys-color-bg-surfaces-surface-low",
-        "via": [
-          "var()"
         ]
       },
       {
@@ -8239,13 +8217,15 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "token": "--sys-gap-base-md",
         "via": [
           "gap-siaf-md",
-          "px-siaf-md"
+          "p-siaf-md"
         ]
       },
       {
         "token": "--sys-gap-base-sm",
         "via": [
           "gap-siaf-sm",
+          "mt-siaf-sm",
+          "px-siaf-sm",
           "py-siaf-sm"
         ]
       },
@@ -8258,7 +8238,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
       {
         "token": "--sys-gap-base-xs",
         "via": [
-          "gap-siaf-xs"
+          "pb-siaf-xs"
         ]
       },
       {
@@ -15069,14 +15049,14 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
     "capa": "layout",
     "importacion": "@siaf/layout/tray-notifications-view/tray-notifications-view.component",
     "archivo": "src/app/layout/tray-notifications-view/tray-notifications-view.component.ts",
-    "descripcion": "Sección Notificaciones de la bandeja: historial paginado con filtro Todas / No leídas / Leídas\ny acción \"Marcar todas como leídas\".\n\nEl historial completo lo trae `NotificacionesApiService` (con skeletons mientras carga), mientras que\nel marcado masivo pasa por `NotificationsStateService` para que la campana del navbar quede en cero.\nAl hacer clic navega al documento resolviendo la ruta del proceso por el código del catálogo (SCMPC,\nSRAA, STAA, SCA, CAM…), con fallback a Plan de Cuentas.",
+    "descripcion": "Sección Notificaciones de la bandeja: lista paginada con filtro Todas / No leídas / Leídas y acción \"Marcar todas\ncomo leídas\".\n\nMuestra las mismas notificaciones que la campana (`NotificationsStateService`). Al hacer clic en una la marca como\nleída y abre Bandeja › Recibidos, donde está la solicitud.",
     "usaSesion": true,
     "proyectaContenido": false,
     "entradas": [],
     "eventos": [],
-    "usar": "- Como sección Notificaciones de la Bandeja en `siaf-app-shell`: se pinta cuando `siaf-tray-menu` emite\n  «Notificaciones».\n- Para revisar el historial completo, filtrar leídas o no leídas y abrir el documento de cada notificación (plan de\n  cuentas, asientos de ajuste, tipos y clases de ajuste, apertura contable).",
+    "usar": "- Como sección Notificaciones de la Bandeja en `siaf-app-shell`: se pinta cuando `siaf-tray-menu` emite\n  «Notificaciones».\n- Para revisar todas las notificaciones, filtrar leídas o no leídas e ir a la solicitud de cada una.",
     "evitar": "- Para un vistazo rápido desde cualquier pantalla: usar la campana de `siaf-navbar`, que abre\n  `siaf-notifications-panel`.\n- Para las demás secciones de la bandeja (Recibidos, Enviados, Borradores, Papelera): usar `siaf-tray-documents-view`.\n- Para el historial de un documento o registro: usar `siaf-document-history-panel` o `siaf-action-tracker`.",
-    "teclado": "- **Tab**: recorre el Inicio de la ruta (sin acción), «Marcar todas como leídas» si hay no leídas, las tres pestañas\n  de filtro (cada una es una parada), la paginación de arriba, las notificaciones y la de abajo.\n- **Enter / Espacio**: en una pestaña aplica el filtro y vuelve a la página 1; en una notificación abre su documento,\n  si lo tiene; en «Marcar todas como leídas», las marca.\n- La paginación sigue `siaf-table-controls` y `siaf-pagination`.",
+    "teclado": "- **Tab**: recorre el Inicio de la ruta (sin acción), «Marcar todas como leídas» si hay no leídas, las tres pestañas\n  de filtro (cada una es una parada), la paginación de arriba, las notificaciones y la de abajo.\n- **Enter / Espacio**: en una pestaña aplica el filtro y vuelve a la página 1; en una notificación abre Recibidos; en «Marcar todas como leídas», las marca.\n- La paginación sigue `siaf-table-controls` y `siaf-pagination`.",
     "accesibilidad": "- **Pendiente · 1.3.1 Información y relaciones (A)**: `h1`, `h2` y notificaciones en lista `ul`/`li`, pero la ruta de\n  navegación es un `nav` hecho a mano, sin `ol`/`li` ni `aria-current` (`siaf-breadcrumb` ya lo resuelve), y leída o\n  no leída solo se ve por el punto azul, que es `aria-hidden`.\n- **Pendiente · 1.4.3 Contraste mínimo (AA)**: título `text-text` 16.29:1 / 16.53:1, mensaje `text-neutral-medium`\n  14.53:1 / 12.87:1, fecha y pestañas inactivas `text-neutral-low` 5.01:1 / 8.86:1 y pestaña activa blanca sobre\n  `bg-brand-primary` 8.79:1 / 6.67:1; pero «Marcar todas como leídas» usa la clase `text-brand-primary` (azul de\n  fondo de marca) y en oscuro queda en 2.66:1.\n- **Pendiente · 1.4.11 Contraste no textual (AA)**: en oscuro, el punto de no leída, el relleno de la pestaña activa y\n  el contorno de foco, todos en `brand-primary`, quedan en 2.66:1 sobre la superficie.\n- **Pendiente · 2.4.3 Orden del foco (A)**: al usar «Marcar todas como leídas» el botón desaparece y el foco se pierde.\n- **2.4.7 Foco visible (AA)**: las notificaciones y «Marcar todas como leídas» muestran un contorno azul de 2 px con\n  `focus-visible`; las pestañas y el Inicio de la ruta no tienen estilo propio y quedan con el anillo del navegador.\n- **Pendiente · 4.1.2 Nombre, función y valor (A)**: el filtro es `role=\"tablist\"` con `role=\"tab\"` y `aria-selected`,\n  pero sin `role=\"tabpanel\"` ni flechas, y cada pestaña es una parada de Tab; `siaf-tabs` ya lo resuelve.\n- **Pendiente · 4.1.3 Mensajes de estado (AA)**: la carga solo marca `aria-busy`, y no se anuncian el resultado de\n  filtrar, el vacío «No hay notificaciones para mostrar.» ni el marcado de todas como leídas.",
     "figma": [],
     "aria": {
@@ -15085,19 +15065,12 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "tablist"
       ],
       "atributos": [
-        "aria-busy",
         "aria-hidden",
         "aria-label",
         "aria-selected"
       ]
     },
     "tokens": [
-      {
-        "token": "--sys-color-bg-brand-accent",
-        "via": [
-          "var()"
-        ]
-      },
       {
         "token": "--sys-color-bg-brand-primary",
         "via": [
@@ -15115,12 +15088,6 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "token": "--sys-color-bg-surfaces-surface-high",
         "via": [
           "bg-surface-muted"
-        ]
-      },
-      {
-        "token": "--sys-color-bg-surfaces-surface-low",
-        "via": [
-          "var()"
         ]
       },
       {

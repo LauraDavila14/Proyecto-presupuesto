@@ -1,84 +1,104 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
-import { NotificacionesApiService, NotificacionResponse } from '../api/notificaciones-api.service';
-import { NotificationsSocketService } from './notifications-socket.service';
+import { NotificacionResponse } from '../api/notificaciones-api.service';
+import { CurrentUserService } from '../auth/current-user.service';
+import { PermissionService } from '../auth/permission.service';
+import { ClasificadorSolicitudesService, SolicitudClasificador, historialDeSolicitud } from '../state/clasificador-solicitudes.service';
+
+/** Clave de `localStorage` con lo que cada persona ya leyó. */
+export const CLAVE_NOTIFICACIONES_LEIDAS = 'taller-siaf-rp:notificaciones-leidas';
 
 /**
- * Estado global de notificaciones del usuario actual.
- * - Carga inicial desde REST al startear.
- * - Se suscribe al socket: cada `notification:new` se prepende a la lista y aumenta el contador.
- * - `marcarLeidas()` limpia el contador y la lista vía REST.
+ * Notificaciones de quien tiene la sesión: una por cada solicitud del clasificador programático que está en sus
+ * Recibidos (le llegó para atenderla o le devolvieron la respuesta). Salen de las propias solicitudes, así que se
+ * actualizan solas; aquí solo se guarda cuáles se leyeron.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationsStateService {
-  private readonly api = inject(NotificacionesApiService);
-  private readonly socket = inject(NotificationsSocketService);
+  private readonly solicitudes = inject(ClasificadorSolicitudesService);
+  private readonly permisos = inject(PermissionService);
+  private readonly usuario = inject(CurrentUserService);
 
-  private readonly _notifications = signal<NotificacionResponse[]>([]);
-  private readonly _unreadCount = signal(0);
-  private readonly _loading = signal(false);
+  private readonly leidas = signal<Record<string, string[]>>(leer());
 
-  readonly notifications = this._notifications.asReadonly();
-  readonly unreadCount = this._unreadCount.asReadonly();
-  readonly loading = this._loading.asReadonly();
-  readonly hasUnread = computed(() => this._unreadCount() > 0);
+  /** De la más reciente a la más antigua. */
+  readonly notifications = computed<NotificacionResponse[]>(() => {
+    const leidas = new Set(this.leidas()[this.persona()] ?? []);
+    return this.solicitudes
+      .bandeja(this.permisos.currentRole(), this.usuario.user().entidadId, 'Recibidos')
+      .map((s) => aNotificacion(s))
+      .map((n) => ({ ...n, leida: leidas.has(n.id) }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || (b.documento?.numero ?? '').localeCompare(a.documento?.numero ?? ''));
+  });
 
-  private socketSub: { unsubscribe: () => void } | null = null;
+  readonly unreadCount = computed(() => this.notifications().filter((n) => !n.leida).length);
+  readonly loading = signal(false).asReadonly();
+  readonly hasUnread = computed(() => this.unreadCount() > 0);
 
-  /** Inicia: conecta socket, carga lista, queda escuchando eventos. */
-  start(): void {
-    this.socket.connect();
-    void this.refresh();
-
-    if (!this.socketSub) {
-      const sub = this.socket.notification$.subscribe((notif) => {
-        this._notifications.update((list) => [notif, ...list]);
-        this._unreadCount.update((n) => n + 1);
-      });
-      this.socketSub = sub;
-    }
-  }
-
-  /** Detiene: desconecta socket y limpia el estado local. */
-  stop(): void {
-    this.socketSub?.unsubscribe();
-    this.socketSub = null;
-    this.socket.disconnect();
-    this._notifications.set([]);
-    this._unreadCount.set(0);
-  }
-
-  /** Recarga lista + contador desde el backend (REST). */
-  async refresh(): Promise<void> {
-    this._loading.set(true);
-    try {
-      const [list, counter] = await Promise.all([
-        this.api.obtener().toPromise(),
-        this.api.contarNoLeidas().toPromise(),
-      ]);
-      this._notifications.set(list ?? []);
-      this._unreadCount.set(counter?.total ?? 0);
-    } finally {
-      this._loading.set(false);
-    }
-  }
+  /** Sin conexión que abrir ni cerrar: se conservan porque la sesión los llama. */
+  start(): void {}
+  stop(): void {}
+  async refresh(): Promise<void> {}
 
   async marcarLeidas(): Promise<void> {
-    await this.api.marcarLeidas().toPromise();
-    this._notifications.set([]);
-    this._unreadCount.set(0);
+    this.anotar(this.notifications().map((n) => n.id));
   }
 
-  /** Marca como leídas las notificaciones no leídas asociadas a un documento. */
+  /** Marca como leídas las notificaciones de un documento. */
   async marcarLeidaPorDocumento(documentoId: string): Promise<void> {
-    const noLeidas = this._notifications().filter((n) => !n.leida && n.documento?.id === documentoId);
-    if (noLeidas.length === 0) return;
-
-    await this.api.marcarLeidaPorDocumento(documentoId).toPromise();
-    const leidaEn = new Date().toISOString();
-    this._notifications.update((list) =>
-      list.map((n) => (!n.leida && n.documento?.id === documentoId) ? { ...n, leida: true, leidaEn } : n)
-    );
-    this._unreadCount.update((n) => Math.max(0, n - noLeidas.length));
+    this.anotar(this.notifications().filter((n) => n.documento?.id === documentoId).map((n) => n.id));
   }
+
+  private persona(): string {
+    return this.usuario.user().nombreCompleto || this.usuario.user().name;
+  }
+
+  private anotar(ids: string[]): void {
+    const persona = this.persona();
+    const previas = this.leidas()[persona] ?? [];
+    const nuevas = ids.filter((id) => !previas.includes(id));
+    if (!nuevas.length) return;
+    const todas = { ...this.leidas(), [persona]: [...previas, ...nuevas] };
+    this.leidas.set(todas);
+    try {
+      localStorage.setItem(CLAVE_NOTIFICACIONES_LEIDAS, JSON.stringify(todas));
+    } catch {
+      // Sin almacenamiento disponible: lo leído se recuerda solo mientras dure la sesión.
+    }
+  }
+}
+
+/** El aviso cambia con cada paso: si la solicitud vuelve a llegar, cuenta como nuevo. */
+function aNotificacion(s: SolicitudClasificador): NotificacionResponse {
+  const paso = historialDeSolicitud(s).at(-1);
+  const [dia = '', hora = '00:00:00'] = (paso?.fecha ?? s.fecha).split(/\s+/);
+  const [d, m, a] = dia.split('/').map(Number);
+  const [h, min, seg = 0] = hora.split(':').map(Number);
+  return {
+    id: `${s.id}:${s.estado}:${paso?.fecha ?? s.fecha}`,
+    tipo: `DOCUMENTO_${s.estado.toUpperCase()}`,
+    titulo: 'Solicitud de Clasificador Programático',
+    mensaje: s.estado,
+    leida: false,
+    leidaEn: null,
+    createdAt: new Date(a, m - 1, d, h, min, seg).toISOString(),
+    documento: { id: s.id, numero: s.numero },
+  };
+}
+
+function leer(): Record<string, string[]> {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_NOTIFICACIONES_LEIDAS) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** «19/08/25» y «08:00:59», como se muestran en la lista de notificaciones. */
+export function fechaYHora(iso: string): { fecha: string; hora: string } {
+  const f = new Date(iso);
+  return {
+    fecha: f.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: '2-digit' }),
+    hora: f.toLocaleTimeString('es-PE', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+  };
 }

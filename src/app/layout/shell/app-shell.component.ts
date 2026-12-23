@@ -250,6 +250,14 @@ export class AppShellComponent implements OnInit {
         this.cambios.markForCheck();
       });
 
+    this.shellNavigation.trayRequested$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((seccion) => {
+        this.closeFloatingPanels();
+        this.onTrayItemSelected(seccion);
+        this.cambios.markForCheck();
+      });
+
     this.shellNavigation.processMenuRequested$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.openProcessMenu());

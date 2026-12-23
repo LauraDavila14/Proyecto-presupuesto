@@ -14776,12 +14776,6 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         ]
       },
       {
-        "token": "--sys-color-border-states-focus",
-        "via": [
-          "var()"
-        ]
-      },
-      {
         "token": "--sys-color-divider-default",
         "via": [
           "var()"
@@ -14853,8 +14847,7 @@ export const MANIFIESTO_UI_KIT: readonly FichaComponente[] = [
         "token": "--sys-gap-base-xs",
         "via": [
           "gap-siaf-xs",
-          "px-siaf-xs",
-          "py-siaf-xs"
+          "px-siaf-xs"
         ]
       },
       {

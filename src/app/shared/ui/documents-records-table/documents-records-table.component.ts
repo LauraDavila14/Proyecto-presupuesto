@@ -120,9 +120,9 @@ export type DocumentsRecordsSelectionChange = {
             </tr>
           }
           @for (row of grupoFilas && !grupoAbierto ? [] : rows; track rowTrackValue(row, $index)) {
-            <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.h-12]="activeTab === 'records' && !compacta" [class.h-10]="compacta" [class.cursor-pointer]="seAbre(row)" (click)="abrirDesdeFila($event, row)" [attr.tabindex]="seAbre(row) ? 0 : null" (keydown.enter)="abrirDesdeFila($event, row)">
+            <tr class="border-b border-[var(--sys-color-divider-default)] bg-surface hover:bg-[var(--sys-color-bg-states-light-hover)]" [class.h-12]="activeTab === 'records' && !compacta" [class.h-10]="compacta && activeTab !== 'records'" [class.h-8]="filasBajas" [class.cursor-pointer]="seAbre(row)" (click)="abrirDesdeFila($event, row)" [attr.tabindex]="seAbre(row) ? 0 : null" (keydown.enter)="abrirDesdeFila($event, row)">
               @if (conCasillas) {
-                <td class="px-siaf-sm py-siaf-xs" [class.h-[58px]]="activeTab === 'documents' && !compacta" [class.h-10]="compacta">
+                <td class="px-siaf-sm" [class.py-siaf-xs]="!filasBajas" [class.py-0.5]="filasBajas" [class.h-[58px]]="activeTab === 'documents' && !compacta" [class.h-10]="compacta && activeTab !== 'records'">
                   <input
                     class="size-4 disabled:cursor-not-allowed"
                     type="checkbox"
@@ -133,7 +133,7 @@ export type DocumentsRecordsSelectionChange = {
                 </td>
               }
               @for (column of columns; track column.key; let i = $index) {
-                <td [class.px-siaf-md]="!compacta" [class.px-siaf-xs]="compacta" [class.py-siaf-sm]="!compacta" [class.py-siaf-xxs]="compacta" [class.border-l]="iniciaGrupo(i)" [class.border-[var(--sys-color-divider-default)]]="iniciaGrupo(i)" [ngClass]="[column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left', column.kind === 'document-link' ? 'max-w-[440px]' : '']">
+                <td [class.px-siaf-md]="!compacta" [class.px-siaf-xs]="compacta" [class.py-siaf-sm]="!compacta" [class.py-siaf-xxs]="compacta && activeTab !== 'records'" [class.py-0.5]="filasBajas" [class.border-l]="iniciaGrupo(i)" [class.border-[var(--sys-color-divider-default)]]="iniciaGrupo(i)" [ngClass]="[column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left', column.kind === 'document-link' ? 'max-w-[440px]' : '']">
                   @if (column.kind === 'document-link') {
                     <span class="flex min-w-0 items-center gap-siaf-xs">
                       <a class="min-w-0 flex-1 truncate text-sm leading-normal text-text hover:text-brand-primary" siafTooltip [routerLink]="documentRoute(row)" (click)="onDocumentClick(row)">{{ row[column.key] }}</a>
@@ -157,8 +157,8 @@ export type DocumentsRecordsSelectionChange = {
               <td aria-hidden="true"></td>
               }
 @if (historial) {
-              <td class="sticky right-0 border-l border-[var(--sys-color-divider-strong)] bg-surface px-siaf-sm" [class.py-siaf-xs]="!compacta" [class.py-siaf-xxs]="compacta">
-                <button class="inline-flex size-8 items-center justify-center rounded-siaf-md transition hover:bg-surface-muted active:bg-[var(--sys-color-bg-states-dark-pressed)]" type="button" [attr.aria-label]="activeTab === 'records' ? 'Historial de registro' : 'Historial de documento'" [siafTooltip]="activeTab === 'records' ? 'Historial de registro' : 'Historial de documento'" (click)="historyOpened.emit(row)">
+              <td class="sticky right-0 border-l border-[var(--sys-color-divider-strong)] bg-surface px-siaf-sm" [class.py-siaf-xs]="!compacta" [class.py-siaf-xxs]="compacta && activeTab !== 'records'" [class.py-0]="filasBajas">
+                <button class="inline-flex items-center justify-center rounded-siaf-md transition hover:bg-surface-muted active:bg-[var(--sys-color-bg-states-dark-pressed)]" [class.size-8]="!filasBajas" [class.size-7]="filasBajas" type="button" [attr.aria-label]="activeTab === 'records' ? 'Historial de registro' : 'Historial de documento'" [siafTooltip]="activeTab === 'records' ? 'Historial de registro' : 'Historial de documento'" (click)="historyOpened.emit(row)">
                   <siaf-icon name="history" [size]="20" />
                 </button>
               </td>
@@ -184,6 +184,10 @@ export class DocumentsRecordsTableComponent {
   @Input() mayusculas = false;
   /** Filas más bajas y columnas ajustadas a su contenido; el espacio que sobra queda al final. */
   @Input() compacta = false;
+  /** En Registros, la tabla compacta reduce además el alto de cada fila. */
+  get filasBajas(): boolean {
+    return this.compacta && this.activeTab === 'records';
+  }
   /** Las filas de Registros también emiten `rowOpened`. */
   @Input() abrirRegistros = false;
   /** Fila de grupo desplegable sobre las filas (con chevron); vacío = lista plana. */

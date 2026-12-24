@@ -99,12 +99,48 @@ const PARAMETROS: QueryReportParameterField[] = [
   { key: 'fechaHasta', label: 'Fecha hasta', type: 'date', icon: 'calendar_today' },
 ];
 
-/** Configuración de «Consultas y reportes» del clasificador programático, sin las columnas que se hayan ocultado. */
-export function configDeConsulta(ocultas: readonly string[]): QueryReportConfig {
+/** Parámetro «Vigencia en procesos»: sus opciones son las columnas de vigencia de cada proceso. */
+export const PARAMETRO_VIGENCIA_EN_PROCESOS = 'vigenciaProcesos';
+
+const campo = (key: string): QueryReportParameterField => PARAMETROS.find((p) => p.key === key)!;
+
+/** Parámetros de los roles de Relaciones Exteriores (Figma, «Parámetros de consulta»). */
+const PARAMETROS_RREE: QueryReportParameterField[] = [
+  campo('categoria'),
+  campo('programa'),
+  lista('tipoProducto', 'Tipo Producto / Proyecto', 'label'),
+  campo('producto'),
+  lista('tipoActividad', 'Tipo Actividad / Acción inversión / Obra', 'sell'),
+  campo('actividad'),
+  campo('finalidad'),
+  campo('funcion'),
+  campo('division'),
+  campo('grupoFuncional'),
+  {
+    key: PARAMETRO_VIGENCIA_EN_PROCESOS,
+    label: 'Vigencia en procesos',
+    type: 'select-multiple',
+    icon: 'event_note',
+    options: [
+      { value: 'vigenciaProgramacion', label: 'Programación' },
+      { value: 'vigenciaGestion', label: 'Gestión' },
+      { value: 'vigenciaEvaluacion', label: 'Evaluación' },
+    ],
+  },
+  { ...campo('vigente'), label: 'Estado de vigencia' },
+  campo('fechaDesde'),
+  campo('fechaHasta'),
+];
+
+/**
+ * Configuración de «Consultas y reportes» del clasificador programático, sin las columnas que se hayan ocultado. `rree`
+ * cambia los parámetros por los de Relaciones Exteriores.
+ */
+export function configDeConsulta(ocultas: readonly string[], rree = false): QueryReportConfig {
   return {
     title: 'Consultas y reportes del clasificador programático',
     breadcrumbs: [{ label: 'Inicio', href: '/panel' }, { label: 'Clasificadores y catálogos', href: '/panel' }, { label: 'Clasificador programático' }],
-    parameterFields: PARAMETROS,
+    parameterFields: rree ? PARAMETROS_RREE : PARAMETROS,
     columns: COLUMNAS_CONSULTA.filter((c) => !ocultas.includes(c.key)),
     rowKey: 'recordId',
     excelLayouts: true,

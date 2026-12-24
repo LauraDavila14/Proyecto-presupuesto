@@ -1,5 +1,5 @@
 import type { QueryReportColumn, QueryReportParameters, QueryReportRow } from '../../../../shared/types/query-report.types';
-import { FILAS_CONSULTA, valorDeParametro } from '../config/clasificador-programatico-consultas.config';
+import { FILAS_CONSULTA, PARAMETRO_VIGENCIA_EN_PROCESOS, valorDeParametro } from '../config/clasificador-programatico-consultas.config';
 import { Reporte, TonoReporte, gruposDe, tramosDe } from './reporte-clasificador.util';
 
 /** dd/mm/aaaa → aaaa-mm-dd, para comparar con lo que entrega el calendario. */
@@ -7,16 +7,20 @@ const aIso = (fecha: string): string => fecha.split('/').reverse().join('-');
 
 /**
  * Registros que cumplen los parámetros. En las listas vale cualquiera de los elegidos; las fechas dejan los registros
- * vigentes en algún momento del rango (sin «Fecha hasta», el registro sigue vigente).
+ * vigentes en algún momento del rango (sin «Fecha hasta», el registro sigue vigente). «Vigencia en procesos» deja los
+ * vigentes en alguno de los procesos elegidos.
  */
 export function consultarClasificador(parametros: QueryReportParameters): QueryReportRow[] {
-  const { fechaDesde, fechaHasta, ...listas } = parametros;
+  const { fechaDesde, fechaHasta, [PARAMETRO_VIGENCIA_EN_PROCESOS]: procesos, ...listas } = parametros;
   return FILAS_CONSULTA.filter((fila) => {
     const cumpleListas = Object.entries(listas).every(([clave, valores]) => !valores.length || (valores as string[]).includes(valorDeParametro(fila, clave)));
     const empieza = aIso(fila['fechaDesde']);
     const termina = fila['fechaHasta'] === '-' ? '' : aIso(fila['fechaHasta']);
+    // Basta con que esté vigente en uno de los procesos elegidos.
+    const cumpleProcesos = !procesos?.length || (procesos as string[]).some((columna) => fila[columna] === 'Si');
     return (
       cumpleListas &&
+      cumpleProcesos &&
       (typeof fechaHasta !== 'string' || !fechaHasta || empieza <= fechaHasta) &&
       (typeof fechaDesde !== 'string' || !fechaDesde || !termina || termina >= fechaDesde)
     );

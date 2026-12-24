@@ -149,3 +149,20 @@ describe('Consultas del clasificador programático', () => {
     expect(el.querySelectorAll('tbody tr').length).toBe(10);
   });
 });
+
+describe('Parámetros de consulta de Relaciones Exteriores', () => {
+  it('suman los tipos y juntan la vigencia en procesos', () => {
+    expect(configDeConsulta([], true).parameterFields.map((c) => c.label)).toEqual([
+      'Categoría presupuestaria', 'Programa', 'Tipo Producto / Proyecto', 'Producto / Proyecto', 'Tipo Actividad / Acción inversión / Obra',
+      'Actividad / Acción inversión / Obra', 'Finalidad', 'Función', 'División funcional', 'Grupo funcional', 'Vigencia en procesos',
+      'Estado de vigencia', 'Fecha desde', 'Fecha hasta',
+    ]);
+    expect(configDeConsulta([]).parameterFields.map((c) => c.label)).toContain('Programación');
+  });
+
+  it('filtran por tipo y por vigencia en alguno de los procesos', () => {
+    const obras = consultarClasificador({ tipoActividad: ['OBRA'], vigenciaProcesos: ['vigenciaGestion'] });
+    expect(obras.length).toBeGreaterThan(0);
+    expect(obras.every((f) => f['tipoActividad'] === 'OBRA')).toBeTrue();
+  });
+});

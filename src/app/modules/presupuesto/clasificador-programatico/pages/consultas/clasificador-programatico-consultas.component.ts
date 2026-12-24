@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 
 import { CurrentUserService } from '../../../../../core/auth/current-user.service';
+import { ENTIDAD_FLUJO_RREE } from '../../../../../core/state/clasificador-solicitudes.service';
 import { QueryReportExportEvent, QueryReportPageComponent } from '../../../../../shared/components/query-report-page/query-report-page.component';
 import type { QueryReportParameters, QueryReportResult, QueryReportRow } from '../../../../../shared/types/query-report.types';
 import { GRUPOS_DE_COLUMNAS, configDeConsulta } from '../../config/clasificador-programatico-consultas.config';
@@ -74,9 +75,11 @@ export class ClasificadorProgramaticoConsultasComponent {
     const fields = [{ label: 'Año', value: consulta.anio }];
     return { rows, summary: { label: 'Registros', icon: 'app_registration', title: 'Total registros', description: String(rows.length), fields } };
   });
-  readonly config = computed(() => configDeConsulta(this.ocultas()));
+  private readonly sesion = inject(CurrentUserService);
+  /** Por entidad y no por flujo: el Evaluador atiende a Relaciones Exteriores, pero es de la DGPP. */
+  readonly config = computed(() => configDeConsulta(this.ocultas(), this.sesion.user().entidadId === ENTIDAD_FLUJO_RREE));
 
-  private readonly usuario = inject(CurrentUserService).persona;
+  private readonly usuario = this.sesion.persona;
   private readonly pagina = viewChild.required(QueryReportPageComponent);
 
   readonly favoritos = signal<FavoritoConsulta[]>(leerFavoritos(this.usuario));

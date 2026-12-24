@@ -186,7 +186,7 @@ interface FiltrosCadena {
   template: `
     <siaf-side-panel
       [open]="open"
-      [title]="unica ? 'Seleccionar cadena de actividad predeterminada' : 'Seleccionar cadena'"
+      [title]="soloPredeterminadas() ? 'Seleccionar cadena de actividad predeterminada' : 'Seleccionar cadena'"
       [showFooter]="!detalle()"
       [confirmDisabled]="marcadas().length === 0"
       [showNav]="filtrosAbiertos()"
@@ -201,7 +201,7 @@ interface FiltrosCadena {
     >
       <div class="flex min-h-full">
         <div class="flex min-w-0 flex-1 flex-col gap-siaf-md" [class.pr-siaf-md]="!!detalle()">
-          @if (!unica) {
+          @if (!soloPredeterminadas()) {
             <div class="flex flex-wrap items-center gap-siaf-md" role="group" aria-label="Tipo de cadena">
               <siaf-radio-group name="cadena-tipo" [inline]="true" [options]="opcionesTipo()" [value]="aplicados().tipo" (valueChange)="cambiarTipo($any($event))" />
             </div>
@@ -329,6 +329,11 @@ export class CadenaSearchPanelComponent {
 
   /** Se elige una sola cadena de actividad predeterminada (DGPP con APNOP). */
   @Input() unica = false;
+
+  /** La cadena única de APNOP es de actividad predeterminada: sin elegir el tipo de cadena. */
+  soloPredeterminadas(): boolean {
+    return this.unica && this.categoriaSig() === 'APNOP';
+  }
 
   private readonly categoriaSig = signal('PP');
 

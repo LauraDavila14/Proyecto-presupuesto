@@ -123,7 +123,7 @@ export class EntidadesElegidasComponent {
         e.area,
         e.pliego,
         e.unidad,
-        ...(cadena ? [cadena.categoria, 'ACTIVIDAD', codigoNombre(cadena.actividad).split(' ')[0], cadena.funcion.codigo, cadena.division.codigo, cadena.grupo.codigo] : []),
+        ...(cadena ? [cadena.categoria, cadena.tipo === 'inversion' ? 'ACCIÓN INVERSIÓN' : 'ACTIVIDAD', codigoNombre(cadena.actividad).split(' ')[0], cadena.funcion.codigo, cadena.division.codigo, cadena.grupo.codigo] : []),
       ],
     }));
   });

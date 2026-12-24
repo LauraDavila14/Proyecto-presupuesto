@@ -790,7 +790,9 @@ export class ClasificadorProgramaticoRequestComponent {
   }
 
   // ── Una cadena para varias entidades (DGPP con APNOP y «Seleccionar cadena») ──
-  readonly cadenaUnica = computed(() => this.identificaEntidad() && this.categoria() === 'APNOP' && this.criterio() === 'buscar');
+  readonly cadenaUnica = computed(
+    () => this.identificaEntidad() && (['PP', 'AC'].includes(this.categoria()) || (this.categoria() === 'APNOP' && this.criterio() === 'buscar')),
+  );
   readonly opcionesMasEntidades: RadioOption[] = [{ label: 'Sí', value: 'si' }, { label: 'No', value: 'no' }];
   readonly masEntidades = signal(false);
   readonly entidadesExtra = signal<EntidadClasificada[]>([]);
@@ -811,7 +813,9 @@ export class ClasificadorProgramaticoRequestComponent {
   detalleDeCadena(cadena: CadenaProgramatica): { etiqueta: string; valor: string }[] {
     return [
       { etiqueta: 'Categoría presupuestaria', valor: `${cadena.categoria} - ${NOMBRE_CATEGORIA[cadena.categoria]}` },
-      { etiqueta: 'Actividad', valor: codigoNombre(cadena.actividad) },
+      ...(cadena.programa ? [{ etiqueta: 'Programa presupuestal', valor: codigoNombre(cadena.programa) }] : []),
+      ...(cadena.producto ? [{ etiqueta: cadena.tipo === 'inversion' ? 'Inversión' : cadena.categoria === 'PP' ? 'Producto' : 'Proyecto', valor: codigoNombre(cadena.producto) }] : []),
+      { etiqueta: cadena.tipo === 'inversion' ? 'AI / Obra' : 'Actividad', valor: codigoNombre(cadena.actividad) },
       { etiqueta: 'Función', valor: codigoNombre(cadena.funcion) },
       { etiqueta: 'División funcional', valor: codigoNombre(cadena.division) },
       { etiqueta: 'Grupo funcional', valor: codigoNombre(cadena.grupo) },
@@ -915,6 +919,8 @@ export class ClasificadorProgramaticoRequestComponent {
     if (categoria === this.categoria()) return;
     this.categoria.set(categoria);
     this.criterio.set('buscar');
+    this.masEntidades.set(false);
+    this.entidadesExtra.set([]);
     this.cadenasElegidas.set([]);
     this.cadenasMarcadas.set([]);
     this.seleccion.set(this.seleccionVacia());

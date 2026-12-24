@@ -1,6 +1,7 @@
 import type { QueryReportColumn, QueryReportConfig, QueryReportParameterField, QueryReportRow } from '../../../../shared/types/query-report.types';
 import { conPuntoTrasCodigo } from '../models/clasificador-programatico.model';
 import { etiquetaDe } from '../pages/solicitud/ver-clasificador/etiquetas-registro';
+import { ENTIDADES_CLASIFICADAS } from '../models/entidades.mock';
 import { VER_CLASIFICADOR_COLUMNAS, VER_CLASIFICADOR_FILAS } from './clasificador-programatico-documents.config';
 
 /** Anchos de la grilla en px: angostos, con los encabezados y datos largos cortados. */
@@ -28,6 +29,25 @@ export const FILAS_CONSULTA: QueryReportRow[] = VER_CLASIFICADOR_FILAS.map(
       vigente: 'Si',
     }) as QueryReportRow,
 );
+
+/** Para la DGPP cada registro es de una entidad: todas tienen al menos uno. */
+export const FILAS_CONSULTA_DGPP: QueryReportRow[] = ENTIDADES_CLASIFICADAS.map((entidad, i) => {
+  const fila = FILAS_CONSULTA[i % FILAS_CONSULTA.length];
+  return {
+    ...fila,
+    recordId: `${fila['recordId']}|${entidad.id}`,
+    ambito: entidad.subgrupo,
+    entidad: entidad.id,
+    codigo: entidad.codigo,
+    pliego: entidad.pliego,
+    unidad: entidad.unidad,
+  };
+});
+
+const COLUMNAS_INSTITUCIONALES: QueryReportColumn[] = [
+  { key: 'pliego', label: 'Entidad / Pliego', group: 'Institucional', width: 220 },
+  { key: 'unidad', label: 'Unidad ejecutora', group: 'Institucional', width: 180 },
+];
 
 /** Opciones del panel «Columnas visibles»: cada una muestra u oculta una o más columnas de la grilla. */
 export const GRUPOS_DE_COLUMNAS: { nombre: string; columnas: { nombre: string; claves: string[] }[] }[] = [
@@ -69,7 +89,7 @@ export const GRUPOS_DE_COLUMNAS: { nombre: string; columnas: { nombre: string; c
 
 /** Valor con el que un registro se compara contra lo elegido en un parámetro. */
 export const valorDeParametro = (fila: QueryReportRow, clave: string): string =>
-  clave === 'categoria' || clave.startsWith('vigen') ? fila[clave] : conPuntoTrasCodigo(etiquetaDe(fila, clave));
+  ['categoria', 'ambito', 'entidad'].includes(clave) || clave.startsWith('vigen') ? fila[clave] : conPuntoTrasCodigo(etiquetaDe(fila, clave));
 
 const lista = (key: string, label: string, icon: string, appliedLabel?: string): QueryReportParameterField => ({
   key,
@@ -132,16 +152,52 @@ const PARAMETROS_RREE: QueryReportParameterField[] = [
   campo('fechaHasta'),
 ];
 
+/** Parámetros de quien crea en la DGPP. */
+const PARAMETROS_DGPP: QueryReportParameterField[] = [
+  {
+    key: PARAMETRO_VIGENCIA_EN_PROCESOS,
+    label: 'Proceso',
+    type: 'select-multiple',
+    icon: 'event_note',
+    options: [
+      { value: 'vigenciaProgramacion', label: 'Programación' },
+      { value: 'vigenciaGestion', label: 'Gestión' },
+      { value: 'vigenciaEvaluacion', label: 'Evaluación' },
+    ],
+  },
+  campo('categoria'),
+  {
+    key: 'ambito',
+    label: 'Ámbito de aplicación institucional',
+    type: 'select-multiple',
+    icon: 'account_balance',
+    options: [
+      { value: 'GN', label: 'Gobierno Nacional' },
+      { value: 'GR', label: 'Gobiernos Regionales' },
+      { value: 'GL', label: 'Gobiernos Locales' },
+    ],
+  },
+  {
+    key: 'entidad',
+    label: 'Entidades',
+    type: 'select-multiple',
+    icon: 'apartment',
+    dependsOn: 'ambito',
+    options: ENTIDADES_CLASIFICADAS.map((e) => ({ value: e.id, label: `${e.codigo}. ${e.unidad}`, group: e.subgrupo })),
+  },
+];
+
 /**
  * Configuración de «Consultas y reportes» del clasificador programático, sin las columnas que se hayan ocultado. `rree`
- * cambia los parámetros por los de Relaciones Exteriores.
+ * de Relaciones Exteriores y el creador de la DGPP tienen sus propios parámetros; a este se le suman las columnas de la
+ * entidad.
  */
-export function configDeConsulta(ocultas: readonly string[], rree = false): QueryReportConfig {
+export function configDeConsulta(ocultas: readonly string[], perfil?: 'rree' | 'dgpp'): QueryReportConfig {
   return {
     title: 'Consultas y reportes del clasificador programático',
     breadcrumbs: [{ label: 'Inicio', href: '/panel' }, { label: 'Clasificadores y catálogos', href: '/panel' }, { label: 'Clasificador programático' }],
-    parameterFields: rree ? PARAMETROS_RREE : PARAMETROS,
-    columns: COLUMNAS_CONSULTA.filter((c) => !ocultas.includes(c.key)),
+    parameterFields: perfil === 'rree' ? PARAMETROS_RREE : perfil === 'dgpp' ? PARAMETROS_DGPP : PARAMETROS,
+    columns: [...(perfil === 'dgpp' ? COLUMNAS_INSTITUCIONALES : []), ...COLUMNAS_CONSULTA.filter((c) => !ocultas.includes(c.key))],
     rowKey: 'recordId',
     excelLayouts: true,
     compact: true,

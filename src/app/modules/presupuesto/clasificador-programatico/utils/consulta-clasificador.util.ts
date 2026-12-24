@@ -10,9 +10,9 @@ const aIso = (fecha: string): string => fecha.split('/').reverse().join('-');
  * vigentes en algún momento del rango (sin «Fecha hasta», el registro sigue vigente). «Vigencia en procesos» deja los
  * vigentes en alguno de los procesos elegidos.
  */
-export function consultarClasificador(parametros: QueryReportParameters): QueryReportRow[] {
+export function consultarClasificador(parametros: QueryReportParameters, filas: readonly QueryReportRow[] = FILAS_CONSULTA): QueryReportRow[] {
   const { fechaDesde, fechaHasta, [PARAMETRO_VIGENCIA_EN_PROCESOS]: procesos, ...listas } = parametros;
-  return FILAS_CONSULTA.filter((fila) => {
+  return filas.filter((fila) => {
     const cumpleListas = Object.entries(listas).every(([clave, valores]) => !valores.length || (valores as string[]).includes(valorDeParametro(fila, clave)));
     const empieza = aIso(fila['fechaDesde']);
     const termina = fila['fechaHasta'] === '-' ? '' : aIso(fila['fechaHasta']);

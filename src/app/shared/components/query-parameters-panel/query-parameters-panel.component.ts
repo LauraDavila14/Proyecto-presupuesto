@@ -27,6 +27,8 @@ let siguienteId = 0;
  *   aplicados.
  * - `select-multiple` para criterios con varias opciones (entidades, fuentes de financiamiento): la lista trae
  *   casillas y «Seleccionar todo».
+ * - `dependsOn` cuando una lista se acota con otra (entidades según su ámbito): al cambiar la primera, lo elegido que
+ *   ya no corresponde se descarta.
  * @evitar
  * - Para refinar un resultado ya consultado (condiciones, agrupar): eso es «Filtros avanzados».
  * - Para elegir registros de un catálogo largo con búsqueda: usar `siaf-selection-side-nav`.
@@ -117,7 +119,7 @@ let siguienteId = 0;
                       [label]="campo.label"
                       [required]="!!campo.required"
                       [autoSuccess]="false"
-                      [options]="campo.options ?? []"
+                      [options]="opcionesDe(campo)"
                       [value]="lista(campo.key)"
                       (valueChange)="cambiar(campo.key, $event)"
                     />
@@ -176,7 +178,25 @@ export class QueryParametersPanelComponent implements OnChanges {
   }
 
   cambiar(clave: string, valor: string | number | string[]): void {
-    this.borrador.update((actual) => ({ ...actual, [clave]: Array.isArray(valor) ? valor : String(valor) }));
+    this.borrador.update((actual) => {
+      const nuevo: QueryReportParameters = { ...actual, [clave]: Array.isArray(valor) ? valor : String(valor) };
+      for (const campo of this.campos().filter((c) => c.dependsOn === clave)) {
+        const validas = new Set(this.opcionesSegun(campo, nuevo).map((o) => String(o.value)));
+        const elegidas = nuevo[campo.key];
+        if (Array.isArray(elegidas)) nuevo[campo.key] = elegidas.filter((v) => validas.has(v));
+      }
+      return nuevo;
+    });
+  }
+
+  opcionesDe(campo: QueryReportParameterField) {
+    return this.opcionesSegun(campo, this.borrador());
+  }
+
+  private opcionesSegun(campo: QueryReportParameterField, valores: QueryReportParameters) {
+    const opciones = campo.options ?? [];
+    const grupos = campo.dependsOn ? valores[campo.dependsOn] : undefined;
+    return grupos?.length ? opciones.filter((o) => o.group && grupos.includes(o.group)) : opciones;
   }
 
   limpiar(): void {

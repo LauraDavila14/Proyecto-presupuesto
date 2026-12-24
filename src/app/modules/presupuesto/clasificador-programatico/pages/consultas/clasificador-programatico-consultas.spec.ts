@@ -1,3 +1,4 @@
+import { FILAS_CONSULTA_DGPP } from '../../config/clasificador-programatico-consultas.config';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
@@ -152,7 +153,7 @@ describe('Consultas del clasificador programático', () => {
 
 describe('Parámetros de consulta de Relaciones Exteriores', () => {
   it('suman los tipos y juntan la vigencia en procesos', () => {
-    expect(configDeConsulta([], true).parameterFields.map((c) => c.label)).toEqual([
+    expect(configDeConsulta([], 'rree').parameterFields.map((c) => c.label)).toEqual([
       'Categoría presupuestaria', 'Programa', 'Tipo Producto / Proyecto', 'Producto / Proyecto', 'Tipo Actividad / Acción inversión / Obra',
       'Actividad / Acción inversión / Obra', 'Finalidad', 'Función', 'División funcional', 'Grupo funcional', 'Vigencia en procesos',
       'Estado de vigencia', 'Fecha desde', 'Fecha hasta',
@@ -166,3 +167,18 @@ describe('Parámetros de consulta de Relaciones Exteriores', () => {
     expect(obras.every((f) => f['tipoActividad'] === 'OBRA')).toBeTrue();
   });
 });
+
+describe('Parámetros de consulta de quien crea en la DGPP', () => {
+  it('son proceso, categoría, ámbito y entidades, y la grilla muestra la entidad', () => {
+    const config = configDeConsulta([], 'dgpp');
+    expect(config.parameterFields.map((c) => c.label)).toEqual(['Proceso', 'Categoría presupuestaria', 'Ámbito de aplicación institucional', 'Entidades']);
+    expect(config.columns.slice(0, 2).map((c) => c.key)).toEqual(['pliego', 'unidad']);
+  });
+
+  it('filtran por ámbito y por entidad', () => {
+    const locales = consultarClasificador({ ambito: ['GL'] }, FILAS_CONSULTA_DGPP);
+    expect(locales.length).toBe(3);
+    expect(consultarClasificador({ entidad: [locales[0]['entidad']] }, FILAS_CONSULTA_DGPP).length).toBe(1);
+  });
+});
+

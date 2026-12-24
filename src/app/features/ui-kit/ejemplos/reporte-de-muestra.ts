@@ -11,14 +11,26 @@ export const CAMPOS_PARAMETROS_DE_MUESTRA: QueryReportParameterField[] = [
   { key: 'desde', label: 'Fecha desde', type: 'date', required: true, icon: 'calendar_today' },
   { key: 'hasta', label: 'Fecha hasta', type: 'date', required: true, icon: 'event' },
   {
+    key: 'sector',
+    label: 'Sector',
+    type: 'select-multiple',
+    icon: 'domain',
+    options: [
+      { label: 'Comercio exterior', value: 'comercio' },
+      { label: 'Educación', value: 'educacion' },
+      { label: 'Economía', value: 'economia' },
+    ],
+  },
+  {
     key: 'entidades',
     label: 'Entidades',
     type: 'select-multiple',
     icon: 'apartment',
+    dependsOn: 'sector',
     options: [
-      { label: 'MINCETUR', value: 'mincetur' },
-      { label: 'IPD', value: 'ipd' },
-      { label: 'MEF', value: 'mef' },
+      { label: 'MINCETUR', value: 'mincetur', group: 'comercio' },
+      { label: 'IPD', value: 'ipd', group: 'educacion' },
+      { label: 'MEF', value: 'mef', group: 'economia' },
     ],
   },
   {

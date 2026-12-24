@@ -12,7 +12,10 @@ export interface QueryReportParameterField {
   label: string;
   /** `date` usa el selector de fecha; `select-multiple`, la lista con casillas y «Seleccionar todo». */
   type: 'date' | 'select' | 'select-multiple';
-  options?: TextFieldOption[];
+  /** Con `dependsOn`, `group` dice a qué valor del otro campo pertenece cada opción. */
+  options?: (TextFieldOption & { group?: string })[];
+  /** Clave de otro campo de lista: solo se ofrecen las opciones de lo elegido en él; sin elegir nada, todas. */
+  dependsOn?: string;
   required?: boolean;
   /** Ícono de Material Icons de su tarjeta en «Parámetros aplicados». */
   icon: string;

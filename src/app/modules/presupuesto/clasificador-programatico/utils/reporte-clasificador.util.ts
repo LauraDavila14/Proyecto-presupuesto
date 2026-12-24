@@ -158,7 +158,11 @@ export function resumenDeConsulta(parametros: QueryReportParameters): string {
     ['vigenciaProgramacion', 'P'],
     ['vigenciaGestion', 'G'],
     ['vigenciaEvaluacion', 'E'],
-  ].flatMap(([clave, sigla]) => (lista(clave).length ? [`${sigla} ${lista(clave).join('/').toUpperCase()}`] : []));
+  ].flatMap(([clave, sigla]) => {
+    // O se eligió Si / No en el proceso, o el proceso en «Vigencia en procesos».
+    if (lista(clave).length) return [`${sigla} ${lista(clave).join('/').toUpperCase()}`];
+    return lista('vigenciaProcesos').includes(clave) ? [sigla] : [];
+  });
   const { fechaDesde, fechaHasta } = parametros;
   const desde = typeof fechaDesde === 'string' && fechaDesde ? fecha(fechaDesde) : '';
   const hasta = typeof fechaHasta === 'string' && fechaHasta ? fecha(fechaHasta) : '';
@@ -166,6 +170,8 @@ export function resumenDeConsulta(parametros: QueryReportParameters): string {
     `Categoría: ${categorias.length && categorias.length < 3 ? categorias.join(', ') : 'TODAS'}`,
     `Estado de Vigencia: ${lista('vigente').join(', ').toUpperCase() || 'TODOS'}`,
     `Vigencia en Procesos: ${procesos.join(', ') || 'TODOS'}`,
+    ...(lista('ambito').length ? [`Ámbito: ${lista('ambito').join(', ')}`] : []),
+    ...(lista('entidad').length ? [`Entidades: ${lista('entidad').length}`] : []),
     `Rango de fechas: ${desde || hasta ? `${desde || '—'} al ${hasta || '—'}` : '—'}`,
   ].join(' · ');
 }
@@ -178,8 +184,17 @@ export function armarReporte(
   parametros: QueryReportParameters,
   emitido = new Date(),
 ): Reporte {
-  const institucional = simple({ grupo: 'Institucional', tono: 'azul', tramo: 1 }, 'Código entidad / pliego, UE y mancomunidades', 1.4, () => CODIGO_UNIDAD);
-  const columnas = [institucional, ...visibles.flatMap((c) => POR_COLUMNA[c.key] ?? []), ...COLUMNAS_DE_INVERSION];
+  // Con varias entidades (la consulta de la DGPP), cada fila lleva la suya.
+  const porEntidad = visibles.some((c) => c.key === 'unidad');
+  const base = { grupo: 'Institucional', tono: 'azul' as const, tramo: 1 as const };
+  const institucional = porEntidad
+    ? [
+        simple(base, 'Código entidad / pliego, UE y mancomunidades', 1.4, (f) => f['codigo']),
+        simple(base, 'Entidad / Pliego', 2.4, (f) => f['pliego']),
+        simple(base, 'Unidad ejecutora', 2, (f) => f['unidad']),
+      ]
+    : [simple(base, 'Código entidad / pliego, UE y mancomunidades', 1.4, () => CODIGO_UNIDAD)];
+  const columnas = [...institucional, ...visibles.flatMap((c) => POR_COLUMNA[c.key] ?? []), ...COLUMNAS_DE_INVERSION];
   columnas.sort((a, b) => a.tramo - b.tramo);
   const finales = diseno === 'lineal' ? aLineal(columnas) : columnas;
   const vista = diseno === 'natural' ? 'Natural' : 'Lineal';
@@ -190,7 +205,7 @@ export function armarReporte(
       diseno === 'natural'
         ? 'Código y nombre de cada componente en columnas separadas (formato Excel, PDF y CSV).'
         : 'Código y nombre de cada componente en una sola columna «código - nombre» (formato Excel, PDF y CSV).',
-    cabecera: [...ENTIDAD, resumenDeConsulta(parametros), emitido.toLocaleString('es-PE', { hour12: false }).replace(',', '')],
+    cabecera: [...(porEntidad ? ['DIRECCIÓN GENERAL DE PRESUPUESTO PÚBLICO'] : ENTIDAD), resumenDeConsulta(parametros), emitido.toLocaleString('es-PE', { hour12: false }).replace(',', '')],
     columnas: finales,
     filas: filas.map((fila) => finales.map((c) => c.valor(fila))),
   };

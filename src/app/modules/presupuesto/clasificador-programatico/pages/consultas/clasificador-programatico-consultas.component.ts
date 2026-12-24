@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 
+import { PermissionService } from '../../../../../core/auth/permission.service';
 import { CurrentUserService } from '../../../../../core/auth/current-user.service';
-import { ENTIDAD_FLUJO_RREE } from '../../../../../core/state/clasificador-solicitudes.service';
+import { ENTIDAD_FLUJO_DGPP, ENTIDAD_FLUJO_RREE } from '../../../../../core/state/clasificador-solicitudes.service';
 import { QueryReportExportEvent, QueryReportPageComponent } from '../../../../../shared/components/query-report-page/query-report-page.component';
 import type { QueryReportParameters, QueryReportResult, QueryReportRow } from '../../../../../shared/types/query-report.types';
-import { GRUPOS_DE_COLUMNAS, configDeConsulta } from '../../config/clasificador-programatico-consultas.config';
+import { FILAS_CONSULTA_DGPP, GRUPOS_DE_COLUMNAS, configDeConsulta } from '../../config/clasificador-programatico-consultas.config';
 import { consultarClasificador, exportarCsv } from '../../utils/consulta-clasificador.util';
 import { Reporte, armarReporte } from '../../utils/reporte-clasificador.util';
 import { FavoritoConsulta, guardarFavoritos, leerFavoritos } from '../../utils/favoritos-consulta.util';
@@ -76,8 +77,14 @@ export class ClasificadorProgramaticoConsultasComponent {
     return { rows, summary: { label: 'Registros', icon: 'app_registration', title: 'Total registros', description: String(rows.length), fields } };
   });
   private readonly sesion = inject(CurrentUserService);
+  private readonly permisos = inject(PermissionService);
   /** Por entidad y no por flujo: el Evaluador atiende a Relaciones Exteriores, pero es de la DGPP. */
-  readonly config = computed(() => configDeConsulta(this.ocultas(), this.sesion.user().entidadId === ENTIDAD_FLUJO_RREE));
+  private readonly perfil = computed(() => {
+    const entidad = this.sesion.user().entidadId;
+    if (entidad === ENTIDAD_FLUJO_RREE) return 'rree';
+    return entidad === ENTIDAD_FLUJO_DGPP && this.permisos.currentRole() === 'creator' ? 'dgpp' : undefined;
+  });
+  readonly config = computed(() => configDeConsulta(this.ocultas(), this.perfil()));
 
   private readonly usuario = this.sesion.persona;
   private readonly pagina = viewChild.required(QueryReportPageComponent);
@@ -151,7 +158,7 @@ export class ClasificadorProgramaticoConsultasComponent {
     this.condiciones.set([]);
     const hasta = parametros['fechaHasta'] || parametros['fechaDesde'];
     const anio = typeof hasta === 'string' && hasta ? hasta.slice(0, 4) : String(new Date().getFullYear());
-    this.consulta.set({ filas: consultarClasificador(parametros), anio });
+    this.consulta.set({ filas: consultarClasificador(parametros, this.perfil() === 'dgpp' ? FILAS_CONSULTA_DGPP : undefined), anio });
   }
 
   aplicarFiltros(condiciones: CondicionFiltro[]): void {
